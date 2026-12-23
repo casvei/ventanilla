@@ -201,6 +201,8 @@ importers:
         specifier: 5.1.2
         version: 5.1.2(vite@8.4.5)
 
+  packages/graph-schema: {}
+
 packages:
 
   '@cacheable/memory@2.2.2':
