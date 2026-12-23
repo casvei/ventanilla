@@ -2,8 +2,6 @@
 
 Working name. Guidance on Spanish public-administration procedures: a versioned knowledge graph of procedures pointing to official sources, navigated by an open-weight LLM that cites every claim, plus a client-only step checklist ("libreta").
 
-Tooling and layout are set by the monorepo skeleton below. Product stack decisions are left to the first epic.
-
 ## Layout
 
 - `packages/graph-schema`: graph schema package (`@ventanilla/graph-schema`).
