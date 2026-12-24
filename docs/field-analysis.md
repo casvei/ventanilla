@@ -2045,6 +2045,8 @@ Registration with the public employment service for the person's home address: t
 | `law-3-2023` | `Norm` | [Ley 3/2023, de Empleo](https://www.boe.es/buscar/act.php?id=BOE-A-2023-5365) |
 | `law-3-2023-art-3` | `Article` | Art. 3, basic concepts including jobseekers and the activity agreement |
 | `law-3-2023-art-58` | `Article` | Art. 58, commitments of jobseekers |
+| `rdl-8-2015` | `Norm` | [Real Decreto Legislativo 8/2015](https://www.boe.es/buscar/act.php?id=BOE-A-2015-11724) |
+| `rdl-8-2015-art-299` | `Article` | Art. 299, duties of jobseekers and benefit claimants |
 | `sepe-jobseeker-card-faq` | `OfficialPage` | [SEPE FAQ on the jobseeker card](https://www.sepe.es/HomeSepe/preguntas-frecuentes/detalle-pregunta?detail=/preguntas/prestaciones-por-desempleo/las-10-preguntas-mas-frecuentes/como-solicito-la-tarjeta-de-demanda-de-empleo) |
 | `sepe-unemployment-faq` | `OfficialPage` | [SEPE FAQ on unemployment benefits](https://www.sepe.es/HomeSepe/preguntas-frecuentes/preguntas-frecuentes-prestaciones-desempleo.html) |
 
@@ -2058,9 +2060,10 @@ Edges:
 - `register-at-employment-office` `done_at` → `sepe-jobseeker-card-faq`
 - `renew-jobseeker-registration` `done_at` → `sepe-unemployment-faq`
 - `jobseeker-registration` `competence_of` → `regional-employment-service`, `sepe`
-- `jobseeker-registration` `regulated_by` → `law-3-2023-art-3`, `law-3-2023-art-58`
+- `jobseeker-registration` `regulated_by` → `law-3-2023-art-3`, `law-3-2023-art-58`, `rdl-8-2015-art-299`
 - `law-3-2023-art-3` `part_of` → `law-3-2023`
 - `law-3-2023-art-58` `part_of` → `law-3-2023`
+- `rdl-8-2015-art-299` `part_of` → `rdl-8-2015`
 
 | Covered by vocabulary 1.0 | What is missing |
 |---|---|
@@ -2091,6 +2094,8 @@ nodes:
   - {id: law-3-2023, type: Norm}
   - {id: law-3-2023-art-3, type: Article}
   - {id: law-3-2023-art-58, type: Article}
+  - {id: rdl-8-2015, type: Norm}
+  - {id: rdl-8-2015-art-299, type: Article}
   - {id: sepe-jobseeker-card-faq, type: OfficialPage}
   - {id: sepe-unemployment-faq, type: OfficialPage}
 edges:
@@ -2111,6 +2116,8 @@ edges:
   - {from: jobseeker-registration, relation: regulated_by, to: law-3-2023-art-58}
   - {from: law-3-2023-art-3, relation: part_of, to: law-3-2023}
   - {from: law-3-2023-art-58, relation: part_of, to: law-3-2023}
+  - {from: jobseeker-registration, relation: regulated_by, to: rdl-8-2015-art-299}
+  - {from: rdl-8-2015-art-299, relation: part_of, to: rdl-8-2015}
 ```
 
 ### Claiming the contributory unemployment benefit (*Prestación contributiva por desempleo*)
