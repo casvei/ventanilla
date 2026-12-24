@@ -1,0 +1,9 @@
+nodes:
+  - id: Bad_Id
+    type: Step
+    title: A title
+    description: Does a thing.
+    url: https://example.org/Bad_Id
+    locator: page
+    scope: state
+    status: needs_review
