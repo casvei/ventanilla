@@ -4055,7 +4055,7 @@ Citizens of the EU, the European Economic Area or Switzerland who will live in S
 | `not-working-in-spain` | `Requirement` | The person does not work in Spain |
 | `enrolment-proof` | `Document` | Enrolment at a recognised or publicly funded educational centre |
 | `is-student` | `Requirement` | The person is a student |
-| `municipal-register-registration` | `Procedure` | Registration in the municipal register |
+| `municipal-register-registration` | `Procedure` | Registration in the register of the municipality of residence; the entry analysed covers the city of Madrid only |
 
 Edges:
 
@@ -4228,7 +4228,7 @@ A relative who is not an EU, EEA or Swiss national and who accompanies or joins 
 | `stable-partnership-proof` | `Document` | Proof of a lasting relationship and time living together, or a birth certificate of a common child |
 | `unregistered-partner` | `Requirement` | The applicant is the citizen's unregistered partner |
 | `eu-citizen-registration-certificate` | `Procedure` | EU citizen registration certificate |
-| `municipal-register-registration` | `Procedure` | Registration in the municipal register |
+| `municipal-register-registration` | `Procedure` | Registration in the register of the municipality of residence; the entry analysed covers the city of Madrid only |
 
 Edges:
 
