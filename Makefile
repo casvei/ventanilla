@@ -17,3 +17,4 @@ test: node_modules/.install.stamp
 tests: test
 
 harness: lint typecheck test
+	pnpm graph validate graph/
