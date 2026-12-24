@@ -2485,3 +2485,528 @@ edges:
   - {from: rd-295-2009-art-14, relation: part_of, to: rd-295-2009}
   - {from: rdl-2-2015-art-48, relation: part_of, to: rdl-2-2015}
 ```
+
+## Housing
+
+### Lodging a tenancy deposit, Comunidad de Madrid (*Depósito de fianzas de arrendamiento en la Comunidad de Madrid, régimen general*)
+
+In the Comunidad de Madrid the landlord of a home or other urban property must lodge the tenant's cash deposit with the regional social housing agency within 30 days of the contract. The landlord fills in a self-assessment online and pays by card, from a Banco Santander account or at one of its branches; the contract itself does not have to be attached. Lodging carries no fee and earns no interest. Other regions have their own rules.
+
+- **Competent agency:** Agencia de Vivienda Social de la Comunidad de Madrid, under the Consejería de Vivienda, Transportes e Infraestructuras (regional)
+- **Regulating norm:** [Ley 29/1994, de 24 de noviembre, de Arrendamientos Urbanos, art. 36](https://www.boe.es/buscar/act.php?id=BOE-A-1994-26003)
+- **Regulating norm:** [Decreto 181/1996, de 5 de diciembre (régimen de depósito de fianzas de arrendamientos en la Comunidad de Madrid), art. 4](https://www.bocm.es/boletin/CM_Orden_BOCM/2016/11/24/BOCM-20161124-20.PDF)
+- **Regulating norm:** [Decreto 181/1996, de 5 de diciembre (régimen de depósito de fianzas de arrendamientos en la Comunidad de Madrid), art. 6](https://www.bocm.es/boletin/CM_Orden_BOCM/2016/11/24/BOCM-20161124-20.PDF)
+- **Regulating norm:** [Decreto 181/1996, de 5 de diciembre (régimen de depósito de fianzas de arrendamientos en la Comunidad de Madrid), art. 8](https://www.bocm.es/boletin/CM_Orden_BOCM/2016/11/24/BOCM-20161124-20.PDF)
+- **Official page:** [Depósito de fianzas en Régimen General](https://sede.comunidad.madrid/impuestos-tasas-precios-publicos/deposito-fianzas-regimen-general)
+- **Official page:** [Fianzas de arrendamiento](https://www.comunidad.madrid/vivienda/fianzas-arrendamiento)
+- **Official page:** [Resolución 2170/2017, modelos de solicitud de fianzas de arrendamientos (BOCM)](https://www.bocm.es/boletin/CM_Orden_BOCM/2017/08/01/BOCM-20170801-7.PDF)
+
+| Node | Type | What it is |
+|---|---|---|
+| `tenancy-deposit-lodging` | `Procedure` | Lodging a tenancy deposit, general regime, Comunidad de Madrid |
+| `letting-a-property` | `LifeEvent` | Letting a home or other urban property |
+| `agencia-vivienda-social-madrid` | `Agency` | Agencia de Vivienda Social de la Comunidad de Madrid |
+| `consejeria-vivienda-madrid` | `Agency` | Consejería de Vivienda, Transportes e Infraestructuras |
+| `lau-art-36` | `Article` | Cash deposit required when a lease is signed |
+| `lau` | `Norm` | [Ley 29/1994, de 24 de noviembre, de Arrendamientos Urbanos](https://www.boe.es/buscar/act.php?id=BOE-A-1994-26003) |
+| `decreto-181-1996-art-4` | `Article` | Where and when the deposit is lodged (wording of Decreto 111/2016) |
+| `decreto-181-1996` | `Norm` | [Decreto 181/1996, de 5 de diciembre (régimen de depósito de fianzas de arrendamientos en la Comunidad de Madrid)](https://www.bocm.es/boletin/CM_Orden_BOCM/2016/11/24/BOCM-20161124-20.PDF) |
+| `decreto-181-1996-art-6` | `Article` | Surcharge for late payment (wording of Decreto 111/2016) |
+| `decreto-181-1996-art-8` | `Article` | Proof of the deposit and contents of the form (wording of Decreto 111/2016) |
+| `madrid-deposit-procedure-page` | `OfficialPage` | [Depósito de fianzas en Régimen General](https://sede.comunidad.madrid/impuestos-tasas-precios-publicos/deposito-fianzas-regimen-general) |
+| `madrid-deposit-information-page` | `OfficialPage` | [Fianzas de arrendamiento](https://www.comunidad.madrid/vivienda/fianzas-arrendamiento) |
+| `bocm-deposit-forms-page` | `OfficialPage` | [Resolución 2170/2017, modelos de solicitud de fianzas de arrendamientos (BOCM)](https://www.bocm.es/boletin/CM_Orden_BOCM/2017/08/01/BOCM-20170801-7.PDF) |
+| `complete-deposit-form` | `Step` | Complete and file the self-assessment for the deposit |
+| `modelo-251` | `FormOrFee` | Modelo 251, deposit of tenancy deposits |
+| `online` | `Channel` | Online |
+| `in-person` | `Channel` | In person |
+| `pay-through-gateway` | `Step` | Pay through the payment gateway of the application |
+| `has-card-or-santander-account` | `Requirement` | The landlord has a credit card or an account at Banco Santander to pay with |
+| `pay-at-bank-branch` | `Step` | Print the form and pay at a Banco Santander branch |
+| `no-card-or-santander-account` | `Requirement` | The landlord has no credit card and no account at Banco Santander |
+| `offset-earlier-deposit` | `Step` | Move an earlier deposit to the new contract and pay or recover the difference |
+| `earlier-deposit-same-landlord` | `Requirement` | A deposit is already lodged for an earlier contract of the same landlord |
+| `update-deposit` | `Step` | Update the lodged amount |
+| `deposit-amount-changed` | `Requirement` | The deposit amount of the contract has gone up or down with the rent |
+| `modelo-252` | `FormOrFee` | Modelo 252, offsetting or updating tenancy deposits |
+| `book-registry-appointment` | `Step` | Book an appointment at the registry office |
+| `office-requires-appointment` | `Requirement` | The paper filing is at a registry office that requires an appointment |
+| `tenancy-deposit-refund` | `Procedure` | Refund of the lodged deposit |
+| `tenancy-deposit-holder-change` | `Procedure` | Change of the holder of a lodged deposit |
+
+Edges:
+
+- `letting-a-property` `involves` → `tenancy-deposit-lodging`
+- `tenancy-deposit-lodging` `competence_of` → `agencia-vivienda-social-madrid`, `consejeria-vivienda-madrid`
+- `tenancy-deposit-lodging` `regulated_by` → `lau-art-36`, `decreto-181-1996-art-4`, `decreto-181-1996-art-6`, `decreto-181-1996-art-8`
+- `lau-art-36` `part_of` → `lau`
+- `decreto-181-1996-art-4` `part_of` → `decreto-181-1996`
+- `decreto-181-1996-art-6` `part_of` → `decreto-181-1996`
+- `decreto-181-1996-art-8` `part_of` → `decreto-181-1996`
+- `tenancy-deposit-lodging` `has_step` → `complete-deposit-form`, `pay-through-gateway`, `pay-at-bank-branch`, `offset-earlier-deposit`, `update-deposit`, `book-registry-appointment`
+- `complete-deposit-form` `requires` → `modelo-251`
+- `complete-deposit-form` `via` → `online`, `in-person`
+- `complete-deposit-form` `done_at` → `madrid-deposit-procedure-page`, `madrid-deposit-information-page`, `bocm-deposit-forms-page`
+- `book-registry-appointment` `applies_if` → `office-requires-appointment`
+- `book-registry-appointment` `done_at` → `madrid-deposit-procedure-page`
+- `pay-through-gateway` `applies_if` → `has-card-or-santander-account`
+- `pay-through-gateway` `via` → `online`
+- `pay-through-gateway` `done_at` → `madrid-deposit-procedure-page`
+- `pay-at-bank-branch` `applies_if` → `no-card-or-santander-account`
+- `pay-at-bank-branch` `requires` → `modelo-251`
+- `pay-at-bank-branch` `via` → `in-person`
+- `pay-at-bank-branch` `done_at` → `madrid-deposit-procedure-page`
+- `offset-earlier-deposit` `applies_if` → `earlier-deposit-same-landlord`
+- `offset-earlier-deposit` `requires` → `modelo-252`
+- `offset-earlier-deposit` `via` → `online`
+- `offset-earlier-deposit` `done_at` → `madrid-deposit-procedure-page`, `madrid-deposit-information-page`, `bocm-deposit-forms-page`
+- `update-deposit` `applies_if` → `deposit-amount-changed`
+- `update-deposit` `requires` → `modelo-252`
+- `update-deposit` `via` → `online`
+- `update-deposit` `done_at` → `madrid-deposit-procedure-page`, `madrid-deposit-information-page`, `bocm-deposit-forms-page`
+- `complete-deposit-form` `precedes` → `pay-through-gateway`, `pay-at-bank-branch`
+- `tenancy-deposit-refund` `requires` → `tenancy-deposit-lodging`
+- `tenancy-deposit-holder-change` `requires` → `tenancy-deposit-lodging`
+
+| Covered by vocabulary 1.0 | What is missing |
+|---|---|
+| partial | The deposit is one month of rent for a home and two months for other uses: an amount that depends on the use cannot be expressed.<br>The 30-day limit from the day after the contract is signed (the procedure page says business days, the information page and the decree just days) cannot be expressed as a deadline.<br>Late payment carries a 2% surcharge, or 5% after more than a year: effects of missing a deadline cannot be expressed.<br>Lodging is compulsory for landlords and sublandlords: who must carry out a procedure cannot be expressed.<br>A garage space let on its own needs no deposit, and public administrations among others are exempt: Procedure to Requirement is not an allowed pair.<br>Landlords with five or more contracts whose deposits reach 6,000 euros may use a special agreed regime instead, and utility companies must: an alternative procedure cannot be expressed.<br>Companies and others bound to deal electronically may not file in person: a condition on a Channel cannot be expressed.<br>Paying from a bank account through the gateway needs prior electronic identification: a Document cannot carry its own condition.<br>The receipt that proves the deposit is the outcome of the procedure: what a step produces cannot be expressed.<br>The national provision that lets regions require lodging is an additional provision of the law, not an article: it cannot be an Article node. |
+
+```yaml
+procedure: tenancy-deposit-lodging
+domain: housing
+coverage: "partial"
+missing:
+  - "The deposit is one month of rent for a home and two months for other uses: an amount that depends on the use cannot be expressed."
+  - "The 30-day limit from the day after the contract is signed (the procedure page says business days, the information page and the decree just days) cannot be expressed as a deadline."
+  - "Late payment carries a 2% surcharge, or 5% after more than a year: effects of missing a deadline cannot be expressed."
+  - "Lodging is compulsory for landlords and sublandlords: who must carry out a procedure cannot be expressed."
+  - "A garage space let on its own needs no deposit, and public administrations among others are exempt: Procedure to Requirement is not an allowed pair."
+  - "Landlords with five or more contracts whose deposits reach 6,000 euros may use a special agreed regime instead, and utility companies must: an alternative procedure cannot be expressed."
+  - "Companies and others bound to deal electronically may not file in person: a condition on a Channel cannot be expressed."
+  - "Paying from a bank account through the gateway needs prior electronic identification: a Document cannot carry its own condition."
+  - "The receipt that proves the deposit is the outcome of the procedure: what a step produces cannot be expressed."
+  - "The national provision that lets regions require lodging is an additional provision of the law, not an article: it cannot be an Article node."
+nodes:
+  - {id: tenancy-deposit-lodging, type: Procedure}
+  - {id: letting-a-property, type: LifeEvent}
+  - {id: agencia-vivienda-social-madrid, type: Agency}
+  - {id: consejeria-vivienda-madrid, type: Agency}
+  - {id: lau-art-36, type: Article}
+  - {id: lau, type: Norm}
+  - {id: decreto-181-1996-art-4, type: Article}
+  - {id: decreto-181-1996, type: Norm}
+  - {id: decreto-181-1996-art-6, type: Article}
+  - {id: decreto-181-1996-art-8, type: Article}
+  - {id: madrid-deposit-procedure-page, type: OfficialPage}
+  - {id: madrid-deposit-information-page, type: OfficialPage}
+  - {id: bocm-deposit-forms-page, type: OfficialPage}
+  - {id: complete-deposit-form, type: Step}
+  - {id: modelo-251, type: FormOrFee}
+  - {id: online, type: Channel}
+  - {id: in-person, type: Channel}
+  - {id: pay-through-gateway, type: Step}
+  - {id: has-card-or-santander-account, type: Requirement}
+  - {id: pay-at-bank-branch, type: Step}
+  - {id: no-card-or-santander-account, type: Requirement}
+  - {id: offset-earlier-deposit, type: Step}
+  - {id: earlier-deposit-same-landlord, type: Requirement}
+  - {id: update-deposit, type: Step}
+  - {id: deposit-amount-changed, type: Requirement}
+  - {id: modelo-252, type: FormOrFee}
+  - {id: book-registry-appointment, type: Step}
+  - {id: office-requires-appointment, type: Requirement}
+  - {id: tenancy-deposit-refund, type: Procedure}
+  - {id: tenancy-deposit-holder-change, type: Procedure}
+edges:
+  - {from: letting-a-property, relation: involves, to: tenancy-deposit-lodging}
+  - {from: tenancy-deposit-lodging, relation: competence_of, to: agencia-vivienda-social-madrid}
+  - {from: tenancy-deposit-lodging, relation: competence_of, to: consejeria-vivienda-madrid}
+  - {from: tenancy-deposit-lodging, relation: regulated_by, to: lau-art-36}
+  - {from: tenancy-deposit-lodging, relation: regulated_by, to: decreto-181-1996-art-4}
+  - {from: tenancy-deposit-lodging, relation: regulated_by, to: decreto-181-1996-art-6}
+  - {from: tenancy-deposit-lodging, relation: regulated_by, to: decreto-181-1996-art-8}
+  - {from: lau-art-36, relation: part_of, to: lau}
+  - {from: decreto-181-1996-art-4, relation: part_of, to: decreto-181-1996}
+  - {from: decreto-181-1996-art-6, relation: part_of, to: decreto-181-1996}
+  - {from: decreto-181-1996-art-8, relation: part_of, to: decreto-181-1996}
+  - {from: tenancy-deposit-lodging, relation: has_step, to: complete-deposit-form}
+  - {from: tenancy-deposit-lodging, relation: has_step, to: pay-through-gateway}
+  - {from: tenancy-deposit-lodging, relation: has_step, to: pay-at-bank-branch}
+  - {from: tenancy-deposit-lodging, relation: has_step, to: offset-earlier-deposit}
+  - {from: tenancy-deposit-lodging, relation: has_step, to: update-deposit}
+  - {from: tenancy-deposit-lodging, relation: has_step, to: book-registry-appointment}
+  - {from: complete-deposit-form, relation: requires, to: modelo-251}
+  - {from: complete-deposit-form, relation: via, to: online}
+  - {from: complete-deposit-form, relation: via, to: in-person}
+  - {from: complete-deposit-form, relation: done_at, to: madrid-deposit-procedure-page}
+  - {from: complete-deposit-form, relation: done_at, to: madrid-deposit-information-page}
+  - {from: complete-deposit-form, relation: done_at, to: bocm-deposit-forms-page}
+  - {from: book-registry-appointment, relation: applies_if, to: office-requires-appointment}
+  - {from: book-registry-appointment, relation: done_at, to: madrid-deposit-procedure-page}
+  - {from: pay-through-gateway, relation: applies_if, to: has-card-or-santander-account}
+  - {from: pay-through-gateway, relation: via, to: online}
+  - {from: pay-through-gateway, relation: done_at, to: madrid-deposit-procedure-page}
+  - {from: pay-at-bank-branch, relation: applies_if, to: no-card-or-santander-account}
+  - {from: pay-at-bank-branch, relation: requires, to: modelo-251}
+  - {from: pay-at-bank-branch, relation: via, to: in-person}
+  - {from: pay-at-bank-branch, relation: done_at, to: madrid-deposit-procedure-page}
+  - {from: offset-earlier-deposit, relation: applies_if, to: earlier-deposit-same-landlord}
+  - {from: offset-earlier-deposit, relation: requires, to: modelo-252}
+  - {from: offset-earlier-deposit, relation: via, to: online}
+  - {from: offset-earlier-deposit, relation: done_at, to: madrid-deposit-procedure-page}
+  - {from: offset-earlier-deposit, relation: done_at, to: madrid-deposit-information-page}
+  - {from: offset-earlier-deposit, relation: done_at, to: bocm-deposit-forms-page}
+  - {from: update-deposit, relation: applies_if, to: deposit-amount-changed}
+  - {from: update-deposit, relation: requires, to: modelo-252}
+  - {from: update-deposit, relation: via, to: online}
+  - {from: update-deposit, relation: done_at, to: madrid-deposit-procedure-page}
+  - {from: update-deposit, relation: done_at, to: madrid-deposit-information-page}
+  - {from: update-deposit, relation: done_at, to: bocm-deposit-forms-page}
+  - {from: complete-deposit-form, relation: precedes, to: pay-through-gateway}
+  - {from: complete-deposit-form, relation: precedes, to: pay-at-bank-branch}
+  - {from: tenancy-deposit-refund, relation: requires, to: tenancy-deposit-lodging}
+  - {from: tenancy-deposit-holder-change, relation: requires, to: tenancy-deposit-lodging}
+```
+
+### Transfer tax on buying a second-hand home, Comunidad de Madrid (*Impuesto sobre Transmisiones Patrimoniales Onerosas (modelo 600)*)
+
+The buyer self-assesses the tax on form 600 within 30 business days of the deed or contract, online or at an office by appointment. The general rate for real estate is 6%, with a 10% reduction of the tax due for a habitual home worth up to 250,000 euros and a 4% rate for large families. The base is the Cadastre reference value, or the declared value or price if higher.
+
+- **Competent agency:** Comunidad de Madrid (regional tax administration)
+- **Regulating norm:** [Real Decreto Legislativo 1/1993, de 24 de septiembre (texto refundido de la Ley del Impuesto sobre Transmisiones Patrimoniales y Actos Jurídicos Documentados), art. 7](https://www.boe.es/buscar/act.php?id=BOE-A-1993-25359)
+- **Regulating norm:** [Real Decreto Legislativo 1/1993, de 24 de septiembre (texto refundido de la Ley del Impuesto sobre Transmisiones Patrimoniales y Actos Jurídicos Documentados), art. 8](https://www.boe.es/buscar/act.php?id=BOE-A-1993-25359)
+- **Regulating norm:** [Real Decreto Legislativo 1/1993, de 24 de septiembre (texto refundido de la Ley del Impuesto sobre Transmisiones Patrimoniales y Actos Jurídicos Documentados), art. 10](https://www.boe.es/buscar/act.php?id=BOE-A-1993-25359)
+- **Regulating norm:** [Real Decreto 828/1995, de 29 de mayo (Reglamento del Impuesto sobre Transmisiones Patrimoniales y Actos Jurídicos Documentados), art. 102](https://www.boe.es/buscar/act.php?id=BOE-A-1995-15071)
+- **Official page:** [Transmisiones Patrimoniales Onerosas](https://www.comunidad.madrid/atencion-contribuyente/transmisiones-patrimoniales-onerosas)
+
+| Node | Type | What it is |
+|---|---|---|
+| `resale-home-transfer-tax` | `Procedure` | Transfer tax on buying a second-hand home, Comunidad de Madrid |
+| `home-purchase` | `LifeEvent` | Buying a home |
+| `comunidad-madrid` | `Agency` | Comunidad de Madrid, tax administration |
+| `rdl-1-1993-art-7` | `Article` | Transfers subject to the tax |
+| `rdl-1-1993` | `Norm` | [Real Decreto Legislativo 1/1993, de 24 de septiembre (texto refundido de la Ley del Impuesto sobre Transmisiones Patrimoniales y Actos Jurídicos Documentados)](https://www.boe.es/buscar/act.php?id=BOE-A-1993-25359) |
+| `rdl-1-1993-art-8` | `Article` | The acquirer is the taxpayer |
+| `rdl-1-1993-art-10` | `Article` | Tax base: reference value of real estate |
+| `rd-828-1995-art-102` | `Article` | Filing deadline |
+| `rd-828-1995` | `Norm` | [Real Decreto 828/1995, de 29 de mayo (Reglamento del Impuesto sobre Transmisiones Patrimoniales y Actos Jurídicos Documentados)](https://www.boe.es/buscar/act.php?id=BOE-A-1995-15071) |
+| `madrid-transfer-tax-page` | `OfficialPage` | [Transmisiones Patrimoniales Onerosas](https://www.comunidad.madrid/atencion-contribuyente/transmisiones-patrimoniales-onerosas) |
+| `self-assess-and-pay-transfer-tax` | `Step` | Complete form 600 and pay the tax |
+| `modelo-600` | `FormOrFee` | Modelo 600, self-assessment of the transfer tax |
+| `sale-not-subject-to-vat` | `Requirement` | The sale is not subject to VAT, as in a second-hand sale by a private person |
+| `online` | `Channel` | Online |
+| `in-person` | `Channel` | In person |
+| `file-transfer-tax-return` | `Step` | File the self-assessment with the deed or contract |
+| `acquisition-deed` | `Document` | Public deed (first copy and simple copy) or other document of the sale |
+
+Edges:
+
+- `home-purchase` `involves` → `resale-home-transfer-tax`
+- `resale-home-transfer-tax` `competence_of` → `comunidad-madrid`
+- `resale-home-transfer-tax` `regulated_by` → `rdl-1-1993-art-7`, `rdl-1-1993-art-8`, `rdl-1-1993-art-10`, `rd-828-1995-art-102`
+- `rdl-1-1993-art-7` `part_of` → `rdl-1-1993`
+- `rdl-1-1993-art-8` `part_of` → `rdl-1-1993`
+- `rdl-1-1993-art-10` `part_of` → `rdl-1-1993`
+- `rd-828-1995-art-102` `part_of` → `rd-828-1995`
+- `resale-home-transfer-tax` `has_step` → `self-assess-and-pay-transfer-tax`, `file-transfer-tax-return`
+- `self-assess-and-pay-transfer-tax` `requires` → `modelo-600`
+- `self-assess-and-pay-transfer-tax` `applies_if` → `sale-not-subject-to-vat`
+- `self-assess-and-pay-transfer-tax` `via` → `online`, `in-person`
+- `self-assess-and-pay-transfer-tax` `done_at` → `madrid-transfer-tax-page`
+- `file-transfer-tax-return` `requires` → `acquisition-deed`, `modelo-600`
+- `file-transfer-tax-return` `applies_if` → `sale-not-subject-to-vat`
+- `file-transfer-tax-return` `via` → `online`, `in-person`
+- `file-transfer-tax-return` `done_at` → `madrid-transfer-tax-page`
+- `self-assess-and-pay-transfer-tax` `precedes` → `file-transfer-tax-return`
+
+| Covered by vocabulary 1.0 | What is missing |
+|---|---|
+| partial | The 30 business day deadline counted from the deed cannot be expressed.<br>The 6% general rate, the 10% reduction and the 4% large-family rate, with their conditions, cannot be expressed.<br>The tax base rule (the highest of reference value, declared value and price) cannot be expressed.<br>The taxpayer is the buyer: who must carry out a step cannot be expressed.<br>The region competent is the one where the property is: territorial competence of an Agency cannot be expressed. |
+
+```yaml
+procedure: resale-home-transfer-tax
+domain: housing
+coverage: "partial"
+missing:
+  - "The 30 business day deadline counted from the deed cannot be expressed."
+  - "The 6% general rate, the 10% reduction and the 4% large-family rate, with their conditions, cannot be expressed."
+  - "The tax base rule (the highest of reference value, declared value and price) cannot be expressed."
+  - "The taxpayer is the buyer: who must carry out a step cannot be expressed."
+  - "The region competent is the one where the property is: territorial competence of an Agency cannot be expressed."
+nodes:
+  - {id: resale-home-transfer-tax, type: Procedure}
+  - {id: home-purchase, type: LifeEvent}
+  - {id: comunidad-madrid, type: Agency}
+  - {id: rdl-1-1993-art-7, type: Article}
+  - {id: rdl-1-1993, type: Norm}
+  - {id: rdl-1-1993-art-8, type: Article}
+  - {id: rdl-1-1993-art-10, type: Article}
+  - {id: rd-828-1995-art-102, type: Article}
+  - {id: rd-828-1995, type: Norm}
+  - {id: madrid-transfer-tax-page, type: OfficialPage}
+  - {id: self-assess-and-pay-transfer-tax, type: Step}
+  - {id: modelo-600, type: FormOrFee}
+  - {id: sale-not-subject-to-vat, type: Requirement}
+  - {id: online, type: Channel}
+  - {id: in-person, type: Channel}
+  - {id: file-transfer-tax-return, type: Step}
+  - {id: acquisition-deed, type: Document}
+edges:
+  - {from: home-purchase, relation: involves, to: resale-home-transfer-tax}
+  - {from: resale-home-transfer-tax, relation: competence_of, to: comunidad-madrid}
+  - {from: resale-home-transfer-tax, relation: regulated_by, to: rdl-1-1993-art-7}
+  - {from: rdl-1-1993-art-7, relation: part_of, to: rdl-1-1993}
+  - {from: resale-home-transfer-tax, relation: regulated_by, to: rdl-1-1993-art-8}
+  - {from: rdl-1-1993-art-8, relation: part_of, to: rdl-1-1993}
+  - {from: resale-home-transfer-tax, relation: regulated_by, to: rdl-1-1993-art-10}
+  - {from: rdl-1-1993-art-10, relation: part_of, to: rdl-1-1993}
+  - {from: resale-home-transfer-tax, relation: regulated_by, to: rd-828-1995-art-102}
+  - {from: rd-828-1995-art-102, relation: part_of, to: rd-828-1995}
+  - {from: resale-home-transfer-tax, relation: has_step, to: self-assess-and-pay-transfer-tax}
+  - {from: self-assess-and-pay-transfer-tax, relation: requires, to: modelo-600}
+  - {from: self-assess-and-pay-transfer-tax, relation: applies_if, to: sale-not-subject-to-vat}
+  - {from: self-assess-and-pay-transfer-tax, relation: via, to: online}
+  - {from: self-assess-and-pay-transfer-tax, relation: via, to: in-person}
+  - {from: self-assess-and-pay-transfer-tax, relation: done_at, to: madrid-transfer-tax-page}
+  - {from: resale-home-transfer-tax, relation: has_step, to: file-transfer-tax-return}
+  - {from: file-transfer-tax-return, relation: requires, to: acquisition-deed}
+  - {from: file-transfer-tax-return, relation: requires, to: modelo-600}
+  - {from: file-transfer-tax-return, relation: applies_if, to: sale-not-subject-to-vat}
+  - {from: file-transfer-tax-return, relation: via, to: online}
+  - {from: file-transfer-tax-return, relation: via, to: in-person}
+  - {from: file-transfer-tax-return, relation: done_at, to: madrid-transfer-tax-page}
+  - {from: self-assess-and-pay-transfer-tax, relation: precedes, to: file-transfer-tax-return}
+```
+
+### Declaring a change of owner to the Cadastre (*Declaración catastral por alteración de la titularidad (modelo 900D)*)
+
+Whoever acquires a property must declare it to the Cadastre within two months. No declaration is needed when the deed is public or registration has been requested and the cadastral reference was proven, because notaries and registrars pass the information on, or when the seller has asked in time to be removed as owner.
+
+- **Competent agency:** Dirección General del Catastro (state)
+- **Regulating norm:** [Real Decreto Legislativo 1/2004, de 5 de marzo (texto refundido de la Ley del Catastro Inmobiliario), art. 13](https://www.boe.es/buscar/act.php?id=BOE-A-2004-4163)
+- **Regulating norm:** [Real Decreto Legislativo 1/2004, de 5 de marzo (texto refundido de la Ley del Catastro Inmobiliario), art. 14](https://www.boe.es/buscar/act.php?id=BOE-A-2004-4163)
+- **Regulating norm:** [Real Decreto Legislativo 1/2004, de 5 de marzo (texto refundido de la Ley del Catastro Inmobiliario), art. 16](https://www.boe.es/buscar/act.php?id=BOE-A-2004-4163)
+- **Official page:** [Portal del Catastro: Procedimientos y trámites](https://www.catastro.hacienda.gob.es/es-ES/procedimientos_tramites.html)
+- **Official page:** [Portal del Catastro: Preguntas frecuentes](https://www.catastro.hacienda.gob.es/es-es/faqs.html)
+
+| Node | Type | What it is |
+|---|---|---|
+| `cadastral-ownership-change` | `Procedure` | Declaring a change of owner to the Cadastre |
+| `home-purchase` | `LifeEvent` | Buying a home |
+| `cadastre` | `Agency` | Dirección General del Catastro |
+| `rdl-1-2004-art-13` | `Article` | Duty to declare |
+| `rdl-1-2004` | `Norm` | [Real Decreto Legislativo 1/2004, de 5 de marzo (texto refundido de la Ley del Catastro Inmobiliario)](https://www.boe.es/buscar/act.php?id=BOE-A-2004-4163) |
+| `rdl-1-2004-art-14` | `Article` | Communications by notaries and registrars |
+| `rdl-1-2004-art-16` | `Article` | Acts to be declared or communicated |
+| `cadastre-procedures-page` | `OfficialPage` | [Portal del Catastro: Procedimientos y trámites](https://www.catastro.hacienda.gob.es/es-ES/procedimientos_tramites.html) |
+| `cadastre-faq-page` | `OfficialPage` | [Portal del Catastro: Preguntas frecuentes](https://www.catastro.hacienda.gob.es/es-es/faqs.html) |
+| `file-cadastral-declaration` | `Step` | File the declaration of the acquisition |
+| `proof-of-acquisition` | `Document` | Deed, registry certificate or note, court ruling or private contract showing the acquisition |
+| `modelo-900d` | `FormOrFee` | Modelo 900D, cadastral declaration |
+| `not-exempt-from-cadastral-declaration` | `Requirement` | The acquisition is not covered by an exemption (notary or registrar communication with a proven cadastral reference, or the seller's removal request) |
+| `online` | `Channel` | Online |
+| `in-person` | `Channel` | In person |
+
+Edges:
+
+- `home-purchase` `involves` → `cadastral-ownership-change`
+- `cadastral-ownership-change` `competence_of` → `cadastre`
+- `cadastral-ownership-change` `regulated_by` → `rdl-1-2004-art-13`, `rdl-1-2004-art-14`, `rdl-1-2004-art-16`
+- `rdl-1-2004-art-13` `part_of` → `rdl-1-2004`
+- `rdl-1-2004-art-14` `part_of` → `rdl-1-2004`
+- `rdl-1-2004-art-16` `part_of` → `rdl-1-2004`
+- `cadastral-ownership-change` `has_step` → `file-cadastral-declaration`
+- `file-cadastral-declaration` `requires` → `proof-of-acquisition`, `modelo-900d`
+- `file-cadastral-declaration` `applies_if` → `not-exempt-from-cadastral-declaration`
+- `file-cadastral-declaration` `via` → `online`, `in-person`
+- `file-cadastral-declaration` `done_at` → `cadastre-procedures-page`, `cadastre-faq-page`
+
+| Covered by vocabulary 1.0 | What is missing |
+|---|---|
+| partial | The two-month deadline from the day after the acquisition cannot be expressed.<br>The exemption is a set of alternative and combined conditions: a Requirement is a single node with no and/or structure.<br>Notaries and registrars communicating the change to the Cadastre is a step by a third party that replaces the procedure: neither the actor nor the replacement can be expressed.<br>Electronic filing is compulsory for some declarants: a condition on a Channel cannot be expressed.<br>A representative must also prove representation: a Document cannot carry its own condition. |
+
+```yaml
+procedure: cadastral-ownership-change
+domain: housing
+coverage: "partial"
+missing:
+  - "The two-month deadline from the day after the acquisition cannot be expressed."
+  - "The exemption is a set of alternative and combined conditions: a Requirement is a single node with no and/or structure."
+  - "Notaries and registrars communicating the change to the Cadastre is a step by a third party that replaces the procedure: neither the actor nor the replacement can be expressed."
+  - "Electronic filing is compulsory for some declarants: a condition on a Channel cannot be expressed."
+  - "A representative must also prove representation: a Document cannot carry its own condition."
+nodes:
+  - {id: cadastral-ownership-change, type: Procedure}
+  - {id: home-purchase, type: LifeEvent}
+  - {id: cadastre, type: Agency}
+  - {id: rdl-1-2004-art-13, type: Article}
+  - {id: rdl-1-2004, type: Norm}
+  - {id: rdl-1-2004-art-14, type: Article}
+  - {id: rdl-1-2004-art-16, type: Article}
+  - {id: cadastre-procedures-page, type: OfficialPage}
+  - {id: cadastre-faq-page, type: OfficialPage}
+  - {id: file-cadastral-declaration, type: Step}
+  - {id: proof-of-acquisition, type: Document}
+  - {id: modelo-900d, type: FormOrFee}
+  - {id: not-exempt-from-cadastral-declaration, type: Requirement}
+  - {id: online, type: Channel}
+  - {id: in-person, type: Channel}
+edges:
+  - {from: home-purchase, relation: involves, to: cadastral-ownership-change}
+  - {from: cadastral-ownership-change, relation: competence_of, to: cadastre}
+  - {from: cadastral-ownership-change, relation: regulated_by, to: rdl-1-2004-art-13}
+  - {from: rdl-1-2004-art-13, relation: part_of, to: rdl-1-2004}
+  - {from: cadastral-ownership-change, relation: regulated_by, to: rdl-1-2004-art-14}
+  - {from: rdl-1-2004-art-14, relation: part_of, to: rdl-1-2004}
+  - {from: cadastral-ownership-change, relation: regulated_by, to: rdl-1-2004-art-16}
+  - {from: rdl-1-2004-art-16, relation: part_of, to: rdl-1-2004}
+  - {from: cadastral-ownership-change, relation: has_step, to: file-cadastral-declaration}
+  - {from: file-cadastral-declaration, relation: requires, to: proof-of-acquisition}
+  - {from: file-cadastral-declaration, relation: requires, to: modelo-900d}
+  - {from: file-cadastral-declaration, relation: applies_if, to: not-exempt-from-cadastral-declaration}
+  - {from: file-cadastral-declaration, relation: via, to: online}
+  - {from: file-cadastral-declaration, relation: via, to: in-person}
+  - {from: file-cadastral-declaration, relation: done_at, to: cadastre-procedures-page}
+  - {from: file-cadastral-declaration, relation: done_at, to: cadastre-faq-page}
+```
+
+### Registration in the municipal register, city of Madrid (*Alta y cambio de domicilio en el Padrón Municipal*)
+
+Everyone living in Spain must be registered in the municipal register (padrón) of the municipality where they habitually live. In Madrid the request is made online with electronic identification, or at a citizen service office by appointment, which can be booked online, by phone or at an office. The city has up to three months to decide.
+
+- **Competent agency:** Ayuntamiento de Madrid (municipal; Servicio de Padrón de Habitantes)
+- **Regulating norm:** [Ley 7/1985, de 2 de abril, Reguladora de las Bases del Régimen Local, art. 15](https://www.boe.es/buscar/act.php?id=BOE-A-1985-5392)
+- **Regulating norm:** [Ley 7/1985, de 2 de abril, Reguladora de las Bases del Régimen Local, art. 16](https://www.boe.es/buscar/act.php?id=BOE-A-1985-5392)
+- **Official page:** [Padrón Municipal. Empadronamiento (altas y cambios de domicilio)](https://sede.madrid.es/portal/site/tramites/menuitem.62876cb64654a55e2dbd7003a8a409a0/?vgnextoid=3e3debb41f6e2410VgnVCM2000000c205a0aRCRD&vgnextchannel=d6e537c190180210VgnVCM100000c90da8c0RCRD&vgnextfmt=default)
+- **Official page:** [Trámites de Padrón con cita previa](https://www.madrid.es/portales/munimadrid/es/Inicio/Sistema-municipal-de-cita-previa/Proteccion-de-datos-y-regulacion/Tramites-de-Padron-y-censo-electoral-con-cita-previa/?vgnextfmt=default&vgnextoid=3da7968042610810VgnVCM1000001d4a900aRCRD&vgnextchannel=ccb1bd2618d30810VgnVCM1000001d4a900aRCRD)
+- **Official page:** [Padrón Municipal de Habitantes, hoja padronal](https://sede.madrid.es/UnidadesDescentralizadas/UDCEstadistica/TramitesMunicipales/Ficheros/Hoja_padronal.pdf)
+
+| Node | Type | What it is |
+|---|---|---|
+| `municipal-register-registration` | `Procedure` | Registration in the municipal register, city of Madrid |
+| `moving-home` | `LifeEvent` | Moving home |
+| `ayuntamiento-madrid` | `Agency` | Ayuntamiento de Madrid |
+| `lbrl-art-15` | `Article` | Duty to register where one habitually lives |
+| `lbrl-7-1985` | `Norm` | [Ley 7/1985, de 2 de abril, Reguladora de las Bases del Régimen Local](https://www.boe.es/buscar/act.php?id=BOE-A-1985-5392) |
+| `lbrl-art-16` | `Article` | The municipal register and its mandatory data |
+| `madrid-padron-page` | `OfficialPage` | [Padrón Municipal. Empadronamiento (altas y cambios de domicilio)](https://sede.madrid.es/portal/site/tramites/menuitem.62876cb64654a55e2dbd7003a8a409a0/?vgnextoid=3e3debb41f6e2410VgnVCM2000000c205a0aRCRD&vgnextchannel=d6e537c190180210VgnVCM100000c90da8c0RCRD&vgnextfmt=default) |
+| `madrid-padron-appointment-page` | `OfficialPage` | [Trámites de Padrón con cita previa](https://www.madrid.es/portales/munimadrid/es/Inicio/Sistema-municipal-de-cita-previa/Proteccion-de-datos-y-regulacion/Tramites-de-Padron-y-censo-electoral-con-cita-previa/?vgnextfmt=default&vgnextoid=3da7968042610810VgnVCM1000001d4a900aRCRD&vgnextchannel=ccb1bd2618d30810VgnVCM1000001d4a900aRCRD) |
+| `madrid-padron-sheet-page` | `OfficialPage` | [Padrón Municipal de Habitantes, hoja padronal](https://sede.madrid.es/UnidadesDescentralizadas/UDCEstadistica/TramitesMunicipales/Ficheros/Hoja_padronal.pdf) |
+| `book-register-appointment` | `Step` | Book an appointment at a citizen service office |
+| `attends-in-person` | `Requirement` | The person chooses to do the procedure in person |
+| `online` | `Channel` | Online |
+| `by-phone` | `Channel` | By phone |
+| `submit-register-request` | `Step` | Submit the registration or change-of-address request |
+| `identity-document` | `Document` | DNI, NIE, passport or residence permit, depending on nationality and age |
+| `proof-of-home-use` | `Document` | Proof of the right to use the home (lease, deed, land registry note or the holder's authorisation) |
+| `municipal-register-sheet` | `FormOrFee` | Hoja padronal, the registration request form |
+| `in-person` | `Channel` | In person |
+| `provide-consents` | `Step` | Other people give the consents the request needs, within 5 calendar days |
+| `consent-required` | `Requirement` | The request needs the consent of other people |
+| `declare-former-residents` | `Step` | Sign a sworn statement about registered people who no longer live at the address |
+| `former-residents-declaration` | `FormOrFee` | Declaración responsable para el empadronamiento |
+| `former-residents-registered` | `Requirement` | People registered at the address no longer live there |
+
+Edges:
+
+- `moving-home` `involves` → `municipal-register-registration`
+- `municipal-register-registration` `competence_of` → `ayuntamiento-madrid`
+- `municipal-register-registration` `regulated_by` → `lbrl-art-15`, `lbrl-art-16`
+- `lbrl-art-15` `part_of` → `lbrl-7-1985`
+- `lbrl-art-16` `part_of` → `lbrl-7-1985`
+- `municipal-register-registration` `has_step` → `book-register-appointment`, `submit-register-request`, `provide-consents`, `declare-former-residents`
+- `book-register-appointment` `applies_if` → `attends-in-person`
+- `book-register-appointment` `via` → `online`, `by-phone`, `in-person`
+- `book-register-appointment` `done_at` → `madrid-padron-page`, `madrid-padron-appointment-page`, `madrid-padron-sheet-page`
+- `submit-register-request` `requires` → `identity-document`, `proof-of-home-use`, `municipal-register-sheet`
+- `submit-register-request` `via` → `online`, `in-person`
+- `submit-register-request` `done_at` → `madrid-padron-page`, `madrid-padron-appointment-page`, `madrid-padron-sheet-page`
+- `provide-consents` `applies_if` → `consent-required`
+- `provide-consents` `via` → `online`
+- `provide-consents` `done_at` → `madrid-padron-page`
+- `declare-former-residents` `requires` → `former-residents-declaration`
+- `declare-former-residents` `applies_if` → `former-residents-registered`
+- `declare-former-residents` `via` → `online`, `in-person`
+- `declare-former-residents` `done_at` → `madrid-padron-page`
+- `book-register-appointment` `precedes` → `submit-register-request`
+- `submit-register-request` `precedes` → `provide-consents`
+
+| Covered by vocabulary 1.0 | What is missing |
+|---|---|
+| partial | The three-month limit for the city to decide and the 5-day limit for consents cannot be expressed as deadlines.<br>Which documents are needed depends on nationality, age and the title to the home: a Document cannot carry its own condition or alternatives.<br>Non-EU nationals without long-term residence must renew every two years or the entry lapses: recurrence and expiry cannot be expressed.<br>The duty to register applies to everyone living in the municipality: Procedure to Requirement is not an allowed pair.<br>The city starts a removal file for registered people who no longer live at the address: an action by the agency on third parties cannot be expressed.<br>Appointments are limited to one address each and one per person every 30 days, in the name of an adult taking part: limits on a channel or step cannot be expressed.<br>Foreign documents from outside the EU must carry an apostille: a condition on a Document cannot be expressed.<br>The new entry cancels any earlier municipal registration: an effect on an existing registration cannot be expressed. |
+
+```yaml
+procedure: municipal-register-registration
+domain: housing
+coverage: "partial"
+missing:
+  - "The three-month limit for the city to decide and the 5-day limit for consents cannot be expressed as deadlines."
+  - "Which documents are needed depends on nationality, age and the title to the home: a Document cannot carry its own condition or alternatives."
+  - "Non-EU nationals without long-term residence must renew every two years or the entry lapses: recurrence and expiry cannot be expressed."
+  - "The duty to register applies to everyone living in the municipality: Procedure to Requirement is not an allowed pair."
+  - "The city starts a removal file for registered people who no longer live at the address: an action by the agency on third parties cannot be expressed."
+  - "Appointments are limited to one address each and one per person every 30 days, in the name of an adult taking part: limits on a channel or step cannot be expressed."
+  - "Foreign documents from outside the EU must carry an apostille: a condition on a Document cannot be expressed."
+  - "The new entry cancels any earlier municipal registration: an effect on an existing registration cannot be expressed."
+nodes:
+  - {id: municipal-register-registration, type: Procedure}
+  - {id: moving-home, type: LifeEvent}
+  - {id: ayuntamiento-madrid, type: Agency}
+  - {id: lbrl-art-15, type: Article}
+  - {id: lbrl-7-1985, type: Norm}
+  - {id: lbrl-art-16, type: Article}
+  - {id: madrid-padron-page, type: OfficialPage}
+  - {id: madrid-padron-appointment-page, type: OfficialPage}
+  - {id: madrid-padron-sheet-page, type: OfficialPage}
+  - {id: book-register-appointment, type: Step}
+  - {id: attends-in-person, type: Requirement}
+  - {id: online, type: Channel}
+  - {id: by-phone, type: Channel}
+  - {id: submit-register-request, type: Step}
+  - {id: identity-document, type: Document}
+  - {id: proof-of-home-use, type: Document}
+  - {id: municipal-register-sheet, type: FormOrFee}
+  - {id: in-person, type: Channel}
+  - {id: provide-consents, type: Step}
+  - {id: consent-required, type: Requirement}
+  - {id: declare-former-residents, type: Step}
+  - {id: former-residents-declaration, type: FormOrFee}
+  - {id: former-residents-registered, type: Requirement}
+edges:
+  - {from: moving-home, relation: involves, to: municipal-register-registration}
+  - {from: municipal-register-registration, relation: competence_of, to: ayuntamiento-madrid}
+  - {from: municipal-register-registration, relation: regulated_by, to: lbrl-art-15}
+  - {from: lbrl-art-15, relation: part_of, to: lbrl-7-1985}
+  - {from: municipal-register-registration, relation: regulated_by, to: lbrl-art-16}
+  - {from: lbrl-art-16, relation: part_of, to: lbrl-7-1985}
+  - {from: municipal-register-registration, relation: has_step, to: book-register-appointment}
+  - {from: book-register-appointment, relation: applies_if, to: attends-in-person}
+  - {from: book-register-appointment, relation: via, to: online}
+  - {from: book-register-appointment, relation: via, to: by-phone}
+  - {from: book-register-appointment, relation: via, to: in-person}
+  - {from: book-register-appointment, relation: done_at, to: madrid-padron-page}
+  - {from: book-register-appointment, relation: done_at, to: madrid-padron-appointment-page}
+  - {from: book-register-appointment, relation: done_at, to: madrid-padron-sheet-page}
+  - {from: municipal-register-registration, relation: has_step, to: submit-register-request}
+  - {from: submit-register-request, relation: requires, to: identity-document}
+  - {from: submit-register-request, relation: requires, to: proof-of-home-use}
+  - {from: submit-register-request, relation: requires, to: municipal-register-sheet}
+  - {from: submit-register-request, relation: via, to: online}
+  - {from: submit-register-request, relation: via, to: in-person}
+  - {from: submit-register-request, relation: done_at, to: madrid-padron-page}
+  - {from: submit-register-request, relation: done_at, to: madrid-padron-appointment-page}
+  - {from: submit-register-request, relation: done_at, to: madrid-padron-sheet-page}
+  - {from: municipal-register-registration, relation: has_step, to: provide-consents}
+  - {from: provide-consents, relation: applies_if, to: consent-required}
+  - {from: provide-consents, relation: via, to: online}
+  - {from: provide-consents, relation: done_at, to: madrid-padron-page}
+  - {from: municipal-register-registration, relation: has_step, to: declare-former-residents}
+  - {from: declare-former-residents, relation: requires, to: former-residents-declaration}
+  - {from: declare-former-residents, relation: applies_if, to: former-residents-registered}
+  - {from: declare-former-residents, relation: via, to: online}
+  - {from: declare-former-residents, relation: via, to: in-person}
+  - {from: declare-former-residents, relation: done_at, to: madrid-padron-page}
+  - {from: book-register-appointment, relation: precedes, to: submit-register-request}
+  - {from: submit-register-request, relation: precedes, to: provide-consents}
+```
