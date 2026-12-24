@@ -3831,3 +3831,745 @@ edges:
   - {from: legalise-certificate, relation: done_at, to: pag-succession-page}
   - {from: last-wills-certificate, relation: requires, to: death-registration}
 ```
+
+## Immigration
+
+### Foreigner identity number on request (*Asignación de NIE a instancia del interesado*)
+
+A foreigner who deals with Spain for economic, professional or social reasons, and is not in Spain irregularly, asks the police for a foreigner identity number, stating the reasons. The request is made in Spain or, from abroad, through a Spanish consulate, on form EX15 with the fee paid on form 790 code 012. The legal time limit is five days, and silence means refusal.
+
+- **Competent agency:** Dirección General de la Policía (state police); applications from abroad go through Spanish consular offices to the Comisaría General de Extranjería y Fronteras
+- **Regulating norm:** [Real Decreto 1155/2024, de 19 de noviembre (Reglamento de la Ley Orgánica 4/2000, sobre derechos y libertades de los extranjeros en España), art. 205](https://www.boe.es/buscar/act.php?id=BOE-A-2024-24099)
+- **Official page:** [Asignación de NIE a instancia de interesado](https://sede.policia.gob.es/portalCiudadano/_es/tramites_extranjeria_tramite_asignacion_nie.php)
+- **Official page:** [Foreigner Identity Number (NIE), Consulate of Spain in Washington](https://www.exteriores.gob.es/Consulados/washington/en/ServiciosConsulares/Paginas/Consular/NIE.aspx)
+- **Official page:** [Tasas de extranjería](https://sede.policia.gob.es/portalCiudadano/_es/tramites_extranjeria_tasas.php)
+
+| Node | Type | What it is |
+|---|---|---|
+| `nie-assignment` | `Procedure` | Foreigner identity number on request |
+| `dgp` | `Agency` | Dirección General de la Policía (state police directorate) |
+| `rd-1155-2024-art-205` | `Article` | Foreigner identity number: who receives it and how it is requested |
+| `rd-1155-2024` | `Norm` | [Real Decreto 1155/2024, de 19 de noviembre (Reglamento de la Ley Orgánica 4/2000, sobre derechos y libertades de los extranjeros en España)](https://www.boe.es/buscar/act.php?id=BOE-A-2024-24099) |
+| `police-nie-page` | `OfficialPage` | [Asignación de NIE a instancia de interesado](https://sede.policia.gob.es/portalCiudadano/_es/tramites_extranjeria_tramite_asignacion_nie.php) |
+| `washington-consulate-nie-page` | `OfficialPage` | [Foreigner Identity Number (NIE), Consulate of Spain in Washington](https://www.exteriores.gob.es/Consulados/washington/en/ServiciosConsulares/Paginas/Consular/NIE.aspx) |
+| `police-immigration-fees-page` | `OfficialPage` | [Tasas de extranjería](https://sede.policia.gob.es/portalCiudadano/_es/tramites_extranjeria_tasas.php) |
+| `pay-nie-fee` | `Step` | Complete form 790 code 012 and pay the fee |
+| `apply-in-spain` | `Step` | Apply in Spain at the police directorate, an immigration office or a police station |
+| `apply-at-consulate` | `Step` | Apply through the Spanish consular office |
+| `modelo-790-012` | `FormOrFee` | Modelo 790 code 012, police fee payment (9.84 euros for this request) |
+| `online` | `Channel` | Online |
+| `in-person` | `Channel` | In person |
+| `ex15` | `FormOrFee` | Form EX15, application for NIE and certificates |
+| `fee-receipt` | `Document` | Proof of payment of the fee |
+| `applicant-in-spain` | `Requirement` | The applicant is in Spain |
+| `passport-or-eu-id` | `Document` | Valid passport, or national identity document for EU nationals, with a copy |
+| `consular-residence-proof` | `Document` | Proof of residence in the consular district, as listed by the Washington consulate |
+| `applicant-outside-spain` | `Requirement` | The applicant is not in Spain |
+
+Edges:
+
+- `nie-assignment` `competence_of` → `dgp`
+- `nie-assignment` `regulated_by` → `rd-1155-2024-art-205`
+- `rd-1155-2024-art-205` `part_of` → `rd-1155-2024`
+- `nie-assignment` `has_step` → `pay-nie-fee`, `apply-in-spain`, `apply-at-consulate`
+- `pay-nie-fee` `requires` → `modelo-790-012`
+- `pay-nie-fee` `via` → `online`, `in-person`
+- `pay-nie-fee` `done_at` → `police-nie-page`, `police-immigration-fees-page`, `washington-consulate-nie-page`
+- `apply-in-spain` `requires` → `ex15`, `fee-receipt`
+- `apply-in-spain` `applies_if` → `applicant-in-spain`
+- `apply-in-spain` `via` → `in-person`
+- `apply-in-spain` `done_at` → `police-nie-page`
+- `apply-at-consulate` `requires` → `ex15`, `modelo-790-012`, `passport-or-eu-id`, `consular-residence-proof`
+- `apply-at-consulate` `applies_if` → `applicant-outside-spain`
+- `apply-at-consulate` `via` → `in-person`
+- `apply-at-consulate` `done_at` → `washington-consulate-nie-page`, `police-nie-page`
+- `pay-nie-fee` `precedes` → `apply-in-spain`, `apply-at-consulate`
+
+| Covered by vocabulary 1.0 | What is missing |
+|---|---|
+| partial | The applicant must not be in Spain irregularly: a condition on the whole procedure, and Procedure to Requirement is not an allowed pair.<br>The reasons for the request must be stated in it: data items cannot be expressed.<br>The five-day time limit to decide cannot be expressed as a deadline.<br>Silence after the time limit means refusal: the effect of no answer cannot be expressed.<br>The 9.84 euro amount cannot be expressed as data.<br>A representative needs a power of attorney and identification: a Document cannot carry its own condition.<br>A minor or incapacitated applicant also needs proof of the family tie or guardianship: a Document cannot carry its own condition.<br>Consular documents, payment methods and processing times differ between consulates: a rule local to one office cannot be expressed.<br>The police also assigns the number on its own initiative in other immigration procedures: an action started by the agency cannot be expressed.<br>The number identifies the holder but gives no right of residence: the result of a procedure and its effects cannot be expressed. |
+
+```yaml
+procedure: nie-assignment
+domain: immigration
+coverage: "partial"
+missing:
+  - "The applicant must not be in Spain irregularly: a condition on the whole procedure, and Procedure to Requirement is not an allowed pair."
+  - "The reasons for the request must be stated in it: data items cannot be expressed."
+  - "The five-day time limit to decide cannot be expressed as a deadline."
+  - "Silence after the time limit means refusal: the effect of no answer cannot be expressed."
+  - "The 9.84 euro amount cannot be expressed as data."
+  - "A representative needs a power of attorney and identification: a Document cannot carry its own condition."
+  - "A minor or incapacitated applicant also needs proof of the family tie or guardianship: a Document cannot carry its own condition."
+  - "Consular documents, payment methods and processing times differ between consulates: a rule local to one office cannot be expressed."
+  - "The police also assigns the number on its own initiative in other immigration procedures: an action started by the agency cannot be expressed."
+  - "The number identifies the holder but gives no right of residence: the result of a procedure and its effects cannot be expressed."
+nodes:
+  - {id: nie-assignment, type: Procedure}
+  - {id: dgp, type: Agency}
+  - {id: rd-1155-2024-art-205, type: Article}
+  - {id: rd-1155-2024, type: Norm}
+  - {id: police-nie-page, type: OfficialPage}
+  - {id: washington-consulate-nie-page, type: OfficialPage}
+  - {id: police-immigration-fees-page, type: OfficialPage}
+  - {id: pay-nie-fee, type: Step}
+  - {id: apply-in-spain, type: Step}
+  - {id: apply-at-consulate, type: Step}
+  - {id: modelo-790-012, type: FormOrFee}
+  - {id: online, type: Channel}
+  - {id: in-person, type: Channel}
+  - {id: ex15, type: FormOrFee}
+  - {id: fee-receipt, type: Document}
+  - {id: applicant-in-spain, type: Requirement}
+  - {id: passport-or-eu-id, type: Document}
+  - {id: consular-residence-proof, type: Document}
+  - {id: applicant-outside-spain, type: Requirement}
+edges:
+  - {from: nie-assignment, relation: competence_of, to: dgp}
+  - {from: nie-assignment, relation: regulated_by, to: rd-1155-2024-art-205}
+  - {from: rd-1155-2024-art-205, relation: part_of, to: rd-1155-2024}
+  - {from: nie-assignment, relation: has_step, to: pay-nie-fee}
+  - {from: pay-nie-fee, relation: requires, to: modelo-790-012}
+  - {from: pay-nie-fee, relation: via, to: online}
+  - {from: pay-nie-fee, relation: via, to: in-person}
+  - {from: pay-nie-fee, relation: done_at, to: police-nie-page}
+  - {from: pay-nie-fee, relation: done_at, to: police-immigration-fees-page}
+  - {from: pay-nie-fee, relation: done_at, to: washington-consulate-nie-page}
+  - {from: nie-assignment, relation: has_step, to: apply-in-spain}
+  - {from: apply-in-spain, relation: requires, to: ex15}
+  - {from: apply-in-spain, relation: requires, to: fee-receipt}
+  - {from: apply-in-spain, relation: applies_if, to: applicant-in-spain}
+  - {from: apply-in-spain, relation: via, to: in-person}
+  - {from: apply-in-spain, relation: done_at, to: police-nie-page}
+  - {from: nie-assignment, relation: has_step, to: apply-at-consulate}
+  - {from: apply-at-consulate, relation: requires, to: ex15}
+  - {from: apply-at-consulate, relation: requires, to: modelo-790-012}
+  - {from: apply-at-consulate, relation: requires, to: passport-or-eu-id}
+  - {from: apply-at-consulate, relation: requires, to: consular-residence-proof}
+  - {from: apply-at-consulate, relation: applies_if, to: applicant-outside-spain}
+  - {from: apply-at-consulate, relation: via, to: in-person}
+  - {from: apply-at-consulate, relation: done_at, to: washington-consulate-nie-page}
+  - {from: apply-at-consulate, relation: done_at, to: police-nie-page}
+  - {from: pay-nie-fee, relation: precedes, to: apply-in-spain}
+  - {from: pay-nie-fee, relation: precedes, to: apply-at-consulate}
+```
+
+### EU citizen registration certificate (*Certificado de registro de ciudadano de la Unión Europea*)
+
+Citizens of the EU, the European Economic Area or Switzerland who will live in Spain for more than three months apply in person for entry in the central register of foreigners, within three months of arriving. They show a passport or identity card and evidence for their situation (worker, self-employed, student or person with own means), and receive the certificate immediately.
+
+- **Competent agency:** Dirección General de la Policía (state police); filed at the province's immigration office or, failing that, a police station
+- **Regulating norm:** [Real Decreto 240/2007, de 16 de febrero (entrada, libre circulación y residencia en España de ciudadanos de la Unión Europea y del Espacio Económico Europeo), art. 7](https://www.boe.es/buscar/act.php?id=BOE-A-2007-4184)
+- **Official page:** [Certificado de registro de ciudadano de la Unión Europea](https://sede.policia.gob.es/portalCiudadano/_es/tramites_extranjeria_tramite_certificadoregistro_ciudadanoue.php)
+- **Official page:** [Inscribirte como residente](https://administracion.gob.es/tu-espacio-europeo/derechos-obligaciones/ciudadanos/residencia/obtencion-residencia/inscribirte-residente)
+- **Official page:** [Tasas de extranjería](https://sede.policia.gob.es/portalCiudadano/_es/tramites_extranjeria_tasas.php)
+
+| Node | Type | What it is |
+|---|---|---|
+| `eu-citizen-registration-certificate` | `Procedure` | EU citizen registration certificate |
+| `moving-to-spain` | `LifeEvent` | Coming to live in Spain |
+| `dgp` | `Agency` | Dirección General de la Policía (state police directorate) |
+| `rd-240-2007-art-7` | `Article` | Residence over three months and registration in the central register of foreigners |
+| `rd-240-2007` | `Norm` | [Real Decreto 240/2007, de 16 de febrero (entrada, libre circulación y residencia en España de ciudadanos de la Unión Europea y del Espacio Económico Europeo)](https://www.boe.es/buscar/act.php?id=BOE-A-2007-4184) |
+| `police-eu-registration-page` | `OfficialPage` | [Certificado de registro de ciudadano de la Unión Europea](https://sede.policia.gob.es/portalCiudadano/_es/tramites_extranjeria_tramite_certificadoregistro_ciudadanoue.php) |
+| `pag-eu-registration-page` | `OfficialPage` | [Inscribirte como residente](https://administracion.gob.es/tu-espacio-europeo/derechos-obligaciones/ciudadanos/residencia/obtencion-residencia/inscribirte-residente) |
+| `police-immigration-fees-page` | `OfficialPage` | [Tasas de extranjería](https://sede.policia.gob.es/portalCiudadano/_es/tramites_extranjeria_tasas.php) |
+| `book-eu-registration-appointment` | `Step` | Ask for an appointment |
+| `pay-eu-registration-fee` | `Step` | Complete form 790 code 012 and pay the fee |
+| `request-eu-registration` | `Step` | Apply in person for registration |
+| `prove-employment` | `Step` | Show that the person is employed |
+| `prove-self-employment` | `Step` | Show that the person is self-employed |
+| `prove-own-means` | `Step` | Show health insurance and sufficient resources |
+| `prove-studies` | `Step` | Show enrolment, health insurance and sufficient resources |
+| `modelo-790-012` | `FormOrFee` | Modelo 790 code 012, police fee payment (12 euros for this certificate) |
+| `online` | `Channel` | Online |
+| `in-person` | `Channel` | In person |
+| `ex18` | `FormOrFee` | Form EX18, application for registration of an EU citizen |
+| `passport-or-national-id` | `Document` | Valid passport or national identity document |
+| `fee-receipt` | `Document` | Proof of payment of the fee |
+| `employment-proof` | `Document` | Employer's statement of hiring or certificate of employment |
+| `is-employee` | `Requirement` | The person is an employee in Spain |
+| `self-employment-proof` | `Document` | Proof of self-employed activity |
+| `is-self-employed` | `Requirement` | The person is self-employed in Spain |
+| `health-insurance` | `Document` | Public or private health insurance covering the stay in Spain |
+| `sufficient-resources-proof` | `Document` | Proof or declaration of sufficient resources |
+| `not-working-in-spain` | `Requirement` | The person does not work in Spain |
+| `enrolment-proof` | `Document` | Enrolment at a recognised or publicly funded educational centre |
+| `is-student` | `Requirement` | The person is a student |
+| `municipal-register-registration` | `Procedure` | Registration in the municipal register |
+
+Edges:
+
+- `moving-to-spain` `involves` → `eu-citizen-registration-certificate`
+- `eu-citizen-registration-certificate` `competence_of` → `dgp`
+- `eu-citizen-registration-certificate` `regulated_by` → `rd-240-2007-art-7`
+- `rd-240-2007-art-7` `part_of` → `rd-240-2007`
+- `eu-citizen-registration-certificate` `has_step` → `book-eu-registration-appointment`, `pay-eu-registration-fee`, `request-eu-registration`, `prove-employment`, `prove-self-employment`, `prove-own-means`, `prove-studies`
+- `book-eu-registration-appointment` `done_at` → `pag-eu-registration-page`
+- `pay-eu-registration-fee` `requires` → `modelo-790-012`
+- `pay-eu-registration-fee` `via` → `online`, `in-person`
+- `pay-eu-registration-fee` `done_at` → `police-eu-registration-page`, `police-immigration-fees-page`
+- `request-eu-registration` `requires` → `ex18`, `passport-or-national-id`, `fee-receipt`
+- `request-eu-registration` `via` → `in-person`
+- `request-eu-registration` `done_at` → `police-eu-registration-page`, `pag-eu-registration-page`
+- `prove-employment` `requires` → `employment-proof`
+- `prove-employment` `applies_if` → `is-employee`
+- `prove-employment` `via` → `in-person`
+- `prove-employment` `done_at` → `pag-eu-registration-page`
+- `prove-self-employment` `requires` → `self-employment-proof`
+- `prove-self-employment` `applies_if` → `is-self-employed`
+- `prove-self-employment` `via` → `in-person`
+- `prove-self-employment` `done_at` → `pag-eu-registration-page`
+- `prove-own-means` `requires` → `health-insurance`, `sufficient-resources-proof`
+- `prove-own-means` `applies_if` → `not-working-in-spain`
+- `prove-own-means` `via` → `in-person`
+- `prove-own-means` `done_at` → `pag-eu-registration-page`
+- `prove-studies` `requires` → `enrolment-proof`, `health-insurance`, `sufficient-resources-proof`
+- `prove-studies` `applies_if` → `is-student`
+- `prove-studies` `via` → `in-person`
+- `prove-studies` `done_at` → `pag-eu-registration-page`
+- `book-eu-registration-appointment` `precedes` → `request-eu-registration`
+- `pay-eu-registration-fee` `precedes` → `request-eu-registration`
+- `eu-citizen-registration-certificate` `requires` → `municipal-register-registration`
+
+| Covered by vocabulary 1.0 | What is missing |
+|---|---|
+| partial | The duty applies to EU, EEA and Swiss citizens staying over three months: a condition on the whole procedure, and Procedure to Requirement is not an allowed pair.<br>The three-month deadline from entry cannot be expressed.<br>Several documents prove the same situation (contract, Social Security registration, commercial registry entry, European health card): alternative documents cannot be expressed.<br>An expired passport or identity card is replaced by a copy and the renewal request: a Document cannot carry its own condition or alternatives.<br>A worker who stops working keeps that status in certain cases: an exception to a condition cannot be expressed.<br>The certificate is issued immediately and carries the identity number: the result of a procedure and its timing cannot be expressed.<br>After five years of continuous legal residence a permanent residence certificate can be requested: an optional later procedure that depends on elapsed time cannot be expressed.<br>The 12 euro amount cannot be expressed as data. |
+
+```yaml
+procedure: eu-citizen-registration-certificate
+domain: immigration
+coverage: "partial"
+missing:
+  - "The duty applies to EU, EEA and Swiss citizens staying over three months: a condition on the whole procedure, and Procedure to Requirement is not an allowed pair."
+  - "The three-month deadline from entry cannot be expressed."
+  - "Several documents prove the same situation (contract, Social Security registration, commercial registry entry, European health card): alternative documents cannot be expressed."
+  - "An expired passport or identity card is replaced by a copy and the renewal request: a Document cannot carry its own condition or alternatives."
+  - "A worker who stops working keeps that status in certain cases: an exception to a condition cannot be expressed."
+  - "The certificate is issued immediately and carries the identity number: the result of a procedure and its timing cannot be expressed."
+  - "After five years of continuous legal residence a permanent residence certificate can be requested: an optional later procedure that depends on elapsed time cannot be expressed."
+  - "The 12 euro amount cannot be expressed as data."
+nodes:
+  - {id: eu-citizen-registration-certificate, type: Procedure}
+  - {id: moving-to-spain, type: LifeEvent}
+  - {id: dgp, type: Agency}
+  - {id: rd-240-2007-art-7, type: Article}
+  - {id: rd-240-2007, type: Norm}
+  - {id: police-eu-registration-page, type: OfficialPage}
+  - {id: pag-eu-registration-page, type: OfficialPage}
+  - {id: police-immigration-fees-page, type: OfficialPage}
+  - {id: book-eu-registration-appointment, type: Step}
+  - {id: pay-eu-registration-fee, type: Step}
+  - {id: request-eu-registration, type: Step}
+  - {id: prove-employment, type: Step}
+  - {id: prove-self-employment, type: Step}
+  - {id: prove-own-means, type: Step}
+  - {id: prove-studies, type: Step}
+  - {id: modelo-790-012, type: FormOrFee}
+  - {id: online, type: Channel}
+  - {id: in-person, type: Channel}
+  - {id: ex18, type: FormOrFee}
+  - {id: passport-or-national-id, type: Document}
+  - {id: fee-receipt, type: Document}
+  - {id: employment-proof, type: Document}
+  - {id: is-employee, type: Requirement}
+  - {id: self-employment-proof, type: Document}
+  - {id: is-self-employed, type: Requirement}
+  - {id: health-insurance, type: Document}
+  - {id: sufficient-resources-proof, type: Document}
+  - {id: not-working-in-spain, type: Requirement}
+  - {id: enrolment-proof, type: Document}
+  - {id: is-student, type: Requirement}
+  - {id: municipal-register-registration, type: Procedure}
+edges:
+  - {from: moving-to-spain, relation: involves, to: eu-citizen-registration-certificate}
+  - {from: eu-citizen-registration-certificate, relation: competence_of, to: dgp}
+  - {from: eu-citizen-registration-certificate, relation: regulated_by, to: rd-240-2007-art-7}
+  - {from: rd-240-2007-art-7, relation: part_of, to: rd-240-2007}
+  - {from: eu-citizen-registration-certificate, relation: has_step, to: book-eu-registration-appointment}
+  - {from: book-eu-registration-appointment, relation: done_at, to: pag-eu-registration-page}
+  - {from: eu-citizen-registration-certificate, relation: has_step, to: pay-eu-registration-fee}
+  - {from: pay-eu-registration-fee, relation: requires, to: modelo-790-012}
+  - {from: pay-eu-registration-fee, relation: via, to: online}
+  - {from: pay-eu-registration-fee, relation: via, to: in-person}
+  - {from: pay-eu-registration-fee, relation: done_at, to: police-eu-registration-page}
+  - {from: pay-eu-registration-fee, relation: done_at, to: police-immigration-fees-page}
+  - {from: eu-citizen-registration-certificate, relation: has_step, to: request-eu-registration}
+  - {from: request-eu-registration, relation: requires, to: ex18}
+  - {from: request-eu-registration, relation: requires, to: passport-or-national-id}
+  - {from: request-eu-registration, relation: requires, to: fee-receipt}
+  - {from: request-eu-registration, relation: via, to: in-person}
+  - {from: request-eu-registration, relation: done_at, to: police-eu-registration-page}
+  - {from: request-eu-registration, relation: done_at, to: pag-eu-registration-page}
+  - {from: eu-citizen-registration-certificate, relation: has_step, to: prove-employment}
+  - {from: prove-employment, relation: requires, to: employment-proof}
+  - {from: prove-employment, relation: applies_if, to: is-employee}
+  - {from: prove-employment, relation: via, to: in-person}
+  - {from: prove-employment, relation: done_at, to: pag-eu-registration-page}
+  - {from: eu-citizen-registration-certificate, relation: has_step, to: prove-self-employment}
+  - {from: prove-self-employment, relation: requires, to: self-employment-proof}
+  - {from: prove-self-employment, relation: applies_if, to: is-self-employed}
+  - {from: prove-self-employment, relation: via, to: in-person}
+  - {from: prove-self-employment, relation: done_at, to: pag-eu-registration-page}
+  - {from: eu-citizen-registration-certificate, relation: has_step, to: prove-own-means}
+  - {from: prove-own-means, relation: requires, to: health-insurance}
+  - {from: prove-own-means, relation: requires, to: sufficient-resources-proof}
+  - {from: prove-own-means, relation: applies_if, to: not-working-in-spain}
+  - {from: prove-own-means, relation: via, to: in-person}
+  - {from: prove-own-means, relation: done_at, to: pag-eu-registration-page}
+  - {from: eu-citizen-registration-certificate, relation: has_step, to: prove-studies}
+  - {from: prove-studies, relation: requires, to: enrolment-proof}
+  - {from: prove-studies, relation: requires, to: health-insurance}
+  - {from: prove-studies, relation: requires, to: sufficient-resources-proof}
+  - {from: prove-studies, relation: applies_if, to: is-student}
+  - {from: prove-studies, relation: via, to: in-person}
+  - {from: prove-studies, relation: done_at, to: pag-eu-registration-page}
+  - {from: book-eu-registration-appointment, relation: precedes, to: request-eu-registration}
+  - {from: pay-eu-registration-fee, relation: precedes, to: request-eu-registration}
+  - {from: eu-citizen-registration-certificate, relation: requires, to: municipal-register-registration}
+```
+
+### Residence card for a family member of an EU citizen (*Tarjeta de residencia de familiar de ciudadano de la Unión*)
+
+A relative who is not an EU, EEA or Swiss national and who accompanies or joins such a citizen in Spain for more than three months applies in person within three months of entry. A receipt proves lawful stay until the card is issued, within three months. The card is valid for up to five years.
+
+- **Competent agency:** Government Delegate or Subdelegate in the province (decides); filed at the immigration office or a police station
+- **Regulating norm:** [Real Decreto 240/2007, de 16 de febrero (entrada, libre circulación y residencia en España de ciudadanos de la Unión Europea y del Espacio Económico Europeo), art. 2](https://www.boe.es/buscar/act.php?id=BOE-A-2007-4184)
+- **Regulating norm:** [Real Decreto 240/2007, de 16 de febrero (entrada, libre circulación y residencia en España de ciudadanos de la Unión Europea y del Espacio Económico Europeo), art. 8](https://www.boe.es/buscar/act.php?id=BOE-A-2007-4184)
+- **Official page:** [Tarjeta de residencia de familiar de ciudadano de la Unión Europea](https://sede.policia.gob.es/portalCiudadano/_es/tramites_extranjeria_tramite_tarjetaresidencia_defamiliardeciudadano.php)
+- **Official page:** [Inscribir a familiares no ciudadanos de la UE](https://administracion.gob.es/tu-espacio-europeo/derechos-obligaciones/ciudadanos/residencia/obtencion-residencia/inscribir-familiares-no-ue)
+- **Official page:** [Tasas de extranjería](https://sede.policia.gob.es/portalCiudadano/_es/tramites_extranjeria_tasas.php)
+
+| Node | Type | What it is |
+|---|---|---|
+| `eu-family-member-residence-card` | `Procedure` | Residence card for a family member of an EU citizen |
+| `moving-to-spain` | `LifeEvent` | Coming to live in Spain |
+| `government-delegation` | `Agency` | Delegación or Subdelegación del Gobierno |
+| `rd-240-2007-art-2` | `Article` | Which family members are covered |
+| `rd-240-2007` | `Norm` | [Real Decreto 240/2007, de 16 de febrero (entrada, libre circulación y residencia en España de ciudadanos de la Unión Europea y del Espacio Económico Europeo)](https://www.boe.es/buscar/act.php?id=BOE-A-2007-4184) |
+| `rd-240-2007-art-8` | `Article` | Residence card of a family member: deadline, documents and validity |
+| `police-family-card-page` | `OfficialPage` | [Tarjeta de residencia de familiar de ciudadano de la Unión Europea](https://sede.policia.gob.es/portalCiudadano/_es/tramites_extranjeria_tramite_tarjetaresidencia_defamiliardeciudadano.php) |
+| `pag-family-card-page` | `OfficialPage` | [Inscribir a familiares no ciudadanos de la UE](https://administracion.gob.es/tu-espacio-europeo/derechos-obligaciones/ciudadanos/residencia/obtencion-residencia/inscribir-familiares-no-ue) |
+| `police-immigration-fees-page` | `OfficialPage` | [Tasas de extranjería](https://sede.policia.gob.es/portalCiudadano/_es/tramites_extranjeria_tasas.php) |
+| `pay-family-card-fee` | `Step` | Complete form 790 code 012 and pay the fee |
+| `apply-for-family-card` | `Step` | Apply for the card in person |
+| `prove-dependency` | `Step` | Show that the relative is dependent |
+| `prove-stable-partnership` | `Step` | Show a lasting unregistered partnership |
+| `modelo-790-012` | `FormOrFee` | Modelo 790 code 012, police fee payment (12 euros for this card) |
+| `online` | `Channel` | Online |
+| `in-person` | `Channel` | In person |
+| `ex19` | `FormOrFee` | Form EX19, application for the family member's card |
+| `passport` | `Document` | Full, valid passport |
+| `family-tie-proof` | `Document` | Proof of the family tie, translated and apostilled or legalised |
+| `sponsor-identification` | `Document` | The EU citizen's registration certificate (the official pages also list a Spanish DNI) |
+| `three-photos` | `Document` | Three recent colour photographs |
+| `fee-receipt` | `Document` | Proof of payment of the fee |
+| `dependency-proof` | `Document` | Proof that the applicant is dependent on the citizen |
+| `dependency-required` | `Requirement` | The relationship requires dependency, such as a parent or a child over 21 |
+| `stable-partnership-proof` | `Document` | Proof of a lasting relationship and time living together, or a birth certificate of a common child |
+| `unregistered-partner` | `Requirement` | The applicant is the citizen's unregistered partner |
+| `eu-citizen-registration-certificate` | `Procedure` | EU citizen registration certificate |
+| `municipal-register-registration` | `Procedure` | Registration in the municipal register |
+
+Edges:
+
+- `moving-to-spain` `involves` → `eu-family-member-residence-card`
+- `eu-family-member-residence-card` `competence_of` → `government-delegation`
+- `eu-family-member-residence-card` `regulated_by` → `rd-240-2007-art-2`, `rd-240-2007-art-8`
+- `rd-240-2007-art-2` `part_of` → `rd-240-2007`
+- `rd-240-2007-art-8` `part_of` → `rd-240-2007`
+- `eu-family-member-residence-card` `has_step` → `pay-family-card-fee`, `apply-for-family-card`, `prove-dependency`, `prove-stable-partnership`
+- `pay-family-card-fee` `requires` → `modelo-790-012`
+- `pay-family-card-fee` `via` → `online`, `in-person`
+- `pay-family-card-fee` `done_at` → `police-family-card-page`, `police-immigration-fees-page`
+- `apply-for-family-card` `requires` → `ex19`, `passport`, `family-tie-proof`, `sponsor-identification`, `three-photos`, `fee-receipt`
+- `apply-for-family-card` `via` → `in-person`
+- `apply-for-family-card` `done_at` → `police-family-card-page`, `pag-family-card-page`
+- `prove-dependency` `requires` → `dependency-proof`
+- `prove-dependency` `applies_if` → `dependency-required`
+- `prove-dependency` `via` → `in-person`
+- `prove-dependency` `done_at` → `pag-family-card-page`, `police-family-card-page`
+- `prove-stable-partnership` `requires` → `stable-partnership-proof`
+- `prove-stable-partnership` `applies_if` → `unregistered-partner`
+- `prove-stable-partnership` `via` → `in-person`
+- `prove-stable-partnership` `done_at` → `pag-family-card-page`
+- `pay-family-card-fee` `precedes` → `apply-for-family-card`
+- `eu-family-member-residence-card` `requires` → `eu-citizen-registration-certificate`, `municipal-register-registration`
+
+| Covered by vocabulary 1.0 | What is missing |
+|---|---|
+| partial | Only relatives who are not EU, EEA or Swiss nationals apply: a condition on the whole procedure, and Procedure to Requirement is not an allowed pair.<br>The registration certificate is obtained by the EU citizen, not by the applicant: who completes a prerequisite procedure cannot be expressed.<br>The three-month deadline to apply from entry cannot be expressed.<br>The three-month limit to issue the card, and refusal by silence, cannot be expressed.<br>The receipt handed over at filing proves lawful stay: the result of a step and its effects cannot be expressed.<br>The five-year validity, or shorter if the citizen stays less, cannot be expressed.<br>The identification of the citizen is one of two documents, and an expired passport is replaced by a copy and the renewal request: alternative documents cannot be expressed.<br>Keeping the right after the citizen's death, departure or a divorce depends on further conditions: events that change an existing right cannot be expressed.<br>A permanent card, valid ten years, can follow five years of residence: an optional later procedure that depends on elapsed time cannot be expressed.<br>The 12 euro amount cannot be expressed as data. |
+
+```yaml
+procedure: eu-family-member-residence-card
+domain: immigration
+coverage: "partial"
+missing:
+  - "Only relatives who are not EU, EEA or Swiss nationals apply: a condition on the whole procedure, and Procedure to Requirement is not an allowed pair."
+  - "The registration certificate is obtained by the EU citizen, not by the applicant: who completes a prerequisite procedure cannot be expressed."
+  - "The three-month deadline to apply from entry cannot be expressed."
+  - "The three-month limit to issue the card, and refusal by silence, cannot be expressed."
+  - "The receipt handed over at filing proves lawful stay: the result of a step and its effects cannot be expressed."
+  - "The five-year validity, or shorter if the citizen stays less, cannot be expressed."
+  - "The identification of the citizen is one of two documents, and an expired passport is replaced by a copy and the renewal request: alternative documents cannot be expressed."
+  - "Keeping the right after the citizen's death, departure or a divorce depends on further conditions: events that change an existing right cannot be expressed."
+  - "A permanent card, valid ten years, can follow five years of residence: an optional later procedure that depends on elapsed time cannot be expressed."
+  - "The 12 euro amount cannot be expressed as data."
+nodes:
+  - {id: eu-family-member-residence-card, type: Procedure}
+  - {id: moving-to-spain, type: LifeEvent}
+  - {id: government-delegation, type: Agency}
+  - {id: rd-240-2007-art-2, type: Article}
+  - {id: rd-240-2007, type: Norm}
+  - {id: rd-240-2007-art-8, type: Article}
+  - {id: police-family-card-page, type: OfficialPage}
+  - {id: pag-family-card-page, type: OfficialPage}
+  - {id: police-immigration-fees-page, type: OfficialPage}
+  - {id: pay-family-card-fee, type: Step}
+  - {id: apply-for-family-card, type: Step}
+  - {id: prove-dependency, type: Step}
+  - {id: prove-stable-partnership, type: Step}
+  - {id: modelo-790-012, type: FormOrFee}
+  - {id: online, type: Channel}
+  - {id: in-person, type: Channel}
+  - {id: ex19, type: FormOrFee}
+  - {id: passport, type: Document}
+  - {id: family-tie-proof, type: Document}
+  - {id: sponsor-identification, type: Document}
+  - {id: three-photos, type: Document}
+  - {id: fee-receipt, type: Document}
+  - {id: dependency-proof, type: Document}
+  - {id: dependency-required, type: Requirement}
+  - {id: stable-partnership-proof, type: Document}
+  - {id: unregistered-partner, type: Requirement}
+  - {id: eu-citizen-registration-certificate, type: Procedure}
+  - {id: municipal-register-registration, type: Procedure}
+edges:
+  - {from: moving-to-spain, relation: involves, to: eu-family-member-residence-card}
+  - {from: eu-family-member-residence-card, relation: competence_of, to: government-delegation}
+  - {from: eu-family-member-residence-card, relation: regulated_by, to: rd-240-2007-art-2}
+  - {from: rd-240-2007-art-2, relation: part_of, to: rd-240-2007}
+  - {from: eu-family-member-residence-card, relation: regulated_by, to: rd-240-2007-art-8}
+  - {from: rd-240-2007-art-8, relation: part_of, to: rd-240-2007}
+  - {from: eu-family-member-residence-card, relation: has_step, to: pay-family-card-fee}
+  - {from: pay-family-card-fee, relation: requires, to: modelo-790-012}
+  - {from: pay-family-card-fee, relation: via, to: online}
+  - {from: pay-family-card-fee, relation: via, to: in-person}
+  - {from: pay-family-card-fee, relation: done_at, to: police-family-card-page}
+  - {from: pay-family-card-fee, relation: done_at, to: police-immigration-fees-page}
+  - {from: eu-family-member-residence-card, relation: has_step, to: apply-for-family-card}
+  - {from: apply-for-family-card, relation: requires, to: ex19}
+  - {from: apply-for-family-card, relation: requires, to: passport}
+  - {from: apply-for-family-card, relation: requires, to: family-tie-proof}
+  - {from: apply-for-family-card, relation: requires, to: sponsor-identification}
+  - {from: apply-for-family-card, relation: requires, to: three-photos}
+  - {from: apply-for-family-card, relation: requires, to: fee-receipt}
+  - {from: apply-for-family-card, relation: via, to: in-person}
+  - {from: apply-for-family-card, relation: done_at, to: police-family-card-page}
+  - {from: apply-for-family-card, relation: done_at, to: pag-family-card-page}
+  - {from: eu-family-member-residence-card, relation: has_step, to: prove-dependency}
+  - {from: prove-dependency, relation: requires, to: dependency-proof}
+  - {from: prove-dependency, relation: applies_if, to: dependency-required}
+  - {from: prove-dependency, relation: via, to: in-person}
+  - {from: prove-dependency, relation: done_at, to: pag-family-card-page}
+  - {from: prove-dependency, relation: done_at, to: police-family-card-page}
+  - {from: eu-family-member-residence-card, relation: has_step, to: prove-stable-partnership}
+  - {from: prove-stable-partnership, relation: requires, to: stable-partnership-proof}
+  - {from: prove-stable-partnership, relation: applies_if, to: unregistered-partner}
+  - {from: prove-stable-partnership, relation: via, to: in-person}
+  - {from: prove-stable-partnership, relation: done_at, to: pag-family-card-page}
+  - {from: pay-family-card-fee, relation: precedes, to: apply-for-family-card}
+  - {from: eu-family-member-residence-card, relation: requires, to: eu-citizen-registration-certificate}
+  - {from: eu-family-member-residence-card, relation: requires, to: municipal-register-registration}
+```
+
+### Spanish nationality by residence (*Nacionalidad española por residencia*)
+
+A foreigner with legal, continuous residence immediately before applying (ten years in general, less in listed cases) who shows good civic conduct and integration applies to the Ministry of Justice, online or on paper, after paying the fee. The ministry has one year to decide and silence means refusal. After a grant, the person has 180 days to take the oath before the Civil Registry and ask for registration.
+
+- **Competent agency:** Ministerio de Justicia
+- **Regulating norm:** [Código Civil (Real Decreto de 24 de julio de 1889), art. 21](https://www.boe.es/buscar/act.php?id=BOE-A-1889-4763)
+- **Regulating norm:** [Código Civil (Real Decreto de 24 de julio de 1889), art. 22](https://www.boe.es/buscar/act.php?id=BOE-A-1889-4763)
+- **Regulating norm:** [Código Civil (Real Decreto de 24 de julio de 1889), art. 23](https://www.boe.es/buscar/act.php?id=BOE-A-1889-4763)
+- **Regulating norm:** [Real Decreto 1004/2015, de 6 de noviembre (procedimiento para la adquisición de la nacionalidad española por residencia), art. 4](https://www.boe.es/buscar/act.php?id=BOE-A-2015-12047)
+- **Regulating norm:** [Real Decreto 1004/2015, de 6 de noviembre (procedimiento para la adquisición de la nacionalidad española por residencia), art. 5](https://www.boe.es/buscar/act.php?id=BOE-A-2015-12047)
+- **Regulating norm:** [Real Decreto 1004/2015, de 6 de noviembre (procedimiento para la adquisición de la nacionalidad española por residencia), art. 6](https://www.boe.es/buscar/act.php?id=BOE-A-2015-12047)
+- **Regulating norm:** [Real Decreto 1004/2015, de 6 de noviembre (procedimiento para la adquisición de la nacionalidad española por residencia), art. 11](https://www.boe.es/buscar/act.php?id=BOE-A-2015-12047)
+- **Regulating norm:** [Real Decreto 1004/2015, de 6 de noviembre (procedimiento para la adquisición de la nacionalidad española por residencia), art. 12](https://www.boe.es/buscar/act.php?id=BOE-A-2015-12047)
+- **Official page:** [Solicitud de nacionalidad española por residencia](https://www.mjusticia.gob.es/es/ciudadania/tramites/solicitud-nacionalidad-espanola-residencia)
+- **Official page:** [Solicitud de nacionalidad española por residencia presencial](https://www.mjusticia.gob.es/es/ciudadania/tramites/solicitud-nacionalidad-residencia-presencial)
+- **Official page:** [Descarga del formulario 790 026](https://www.mjusticia.gob.es/es/ciudadania/tramites/descarga-formulario-790-nacionalidad-espanola-residencia)
+- **Official page:** [Nacionalidad española por residencia (sede electrónica)](https://sede.mjusticia.gob.es/es/tramites/nacionalidad-espanola)
+- **Official page:** [Obtención de la nacionalidad](https://administracion.gob.es/tu-espacio-europeo/derechos-obligaciones/ciudadanos/residencia/obtencion-nacionalidad)
+
+| Node | Type | What it is |
+|---|---|---|
+| `nationality-by-residence` | `Procedure` | Spanish nationality by residence |
+| `ministry-of-justice` | `Agency` | Ministerio de Justicia |
+| `codigo-civil-art-21` | `Article` | Grant of nationality by residence and who may apply |
+| `codigo-civil` | `Norm` | [Código Civil (Real Decreto de 24 de julio de 1889)](https://www.boe.es/buscar/act.php?id=BOE-A-1889-4763) |
+| `codigo-civil-art-22` | `Article` | Required periods of residence, conduct and integration |
+| `codigo-civil-art-23` | `Article` | Oath, renunciation and registration |
+| `rd-1004-2015-art-4` | `Article` | How the procedure starts |
+| `rd-1004-2015` | `Norm` | [Real Decreto 1004/2015, de 6 de noviembre (procedimiento para la adquisición de la nacionalidad española por residencia)](https://www.boe.es/buscar/act.php?id=BOE-A-2015-12047) |
+| `rd-1004-2015-art-5` | `Article` | Requirements and documents |
+| `rd-1004-2015-art-6` | `Article` | Integration tests |
+| `rd-1004-2015-art-11` | `Article` | Proposal, decision and time limit |
+| `rd-1004-2015-art-12` | `Article` | Conditions for the grant to take effect |
+| `mjusticia-nationality-online-page` | `OfficialPage` | [Solicitud de nacionalidad española por residencia](https://www.mjusticia.gob.es/es/ciudadania/tramites/solicitud-nacionalidad-espanola-residencia) |
+| `mjusticia-nationality-paper-page` | `OfficialPage` | [Solicitud de nacionalidad española por residencia presencial](https://www.mjusticia.gob.es/es/ciudadania/tramites/solicitud-nacionalidad-residencia-presencial) |
+| `mjusticia-nationality-fee-page` | `OfficialPage` | [Descarga del formulario 790 026](https://www.mjusticia.gob.es/es/ciudadania/tramites/descarga-formulario-790-nacionalidad-espanola-residencia) |
+| `sede-nationality-page` | `OfficialPage` | [Nacionalidad española por residencia (sede electrónica)](https://sede.mjusticia.gob.es/es/tramites/nacionalidad-espanola) |
+| `pag-nationality-page` | `OfficialPage` | [Obtención de la nacionalidad](https://administracion.gob.es/tu-espacio-europeo/derechos-obligaciones/ciudadanos/residencia/obtencion-nacionalidad) |
+| `pay-nationality-fee` | `Step` | Download form 790 code 026 and pay the fee at a collaborating bank |
+| `pass-ccse-test` | `Step` | Pass the constitutional and sociocultural knowledge test (CCSE) of the Instituto Cervantes |
+| `pass-dele-test` | `Step` | Pass the Spanish language diploma (DELE A2 or higher) |
+| `request-test-waiver` | `Step` | Ask to be excused from the Instituto Cervantes tests |
+| `obtain-minor-authorisation` | `Step` | Obtain the Civil Registry authorisation for the legal representative |
+| `submit-nationality-application` | `Step` | Submit the application with its documents |
+| `provide-minor-documents` | `Step` | Add the documents required for a minor |
+| `add-nationality-documents` | `Step` | Add further documents to an open file |
+| `collect-official-reports` | `Step` | The administration gathers the official reports, including the Interior Ministry's |
+| `check-nationality-file` | `Step` | Check the stage of the file |
+| `take-oath` | `Step` | Swear or promise loyalty to the King and obedience to the Constitution and laws before the Civil Registry |
+| `renounce-former-nationality` | `Step` | Declare renunciation of the former nationality |
+| `register-nationality` | `Step` | Register the acquisition in the Civil Registry |
+| `modelo-790-026` | `FormOrFee` | Modelo 790 code 026, nationality application fee (104.05 euros) |
+| `online` | `Channel` | Online |
+| `in-person` | `Channel` | In person |
+| `dele-not-exempt` | `Requirement` | The applicant is not exempt from the language test, for example as a national of a listed Spanish-speaking country |
+| `test-waiver-form` | `FormOrFee` | Application to be excused from the Instituto Cervantes tests |
+| `literacy-or-learning-difficulty` | `Requirement` | The applicant cannot read or write or has learning difficulties |
+| `representative-authorisation` | `Document` | Civil Registry authorisation for a legal representative |
+| `applicant-under-14` | `Requirement` | The applicant is under 14 |
+| `nationality-application-form` | `FormOrFee` | Standard application form for nationality by residence |
+| `residence-document` | `Document` | Foreigner identity card, EU family member's card or EU registration certificate |
+| `passport` | `Document` | Full, valid passport of the country of origin |
+| `birth-certificate` | `Document` | Birth certificate, legalised and translated |
+| `criminal-record-certificate` | `Document` | Criminal record certificate from the country of origin, legalised and translated |
+| `test-certificates` | `Document` | Instituto Cervantes CCSE and DELE diplomas |
+| `fee-receipt` | `Document` | Proof of payment of the fee, validated by the bank |
+| `by-post` | `Channel` | By post |
+| `integration-centre-certificate` | `Document` | Certificate from a school, residence or care centre showing integration |
+| `representative-identification` | `Document` | Identity document of the legal representative |
+| `applicant-is-minor` | `Requirement` | The applicant is under 18 and not emancipated |
+| `further-documents-to-add` | `Requirement` | There are further documents to add |
+| `applicant-over-14` | `Requirement` | The applicant is over 14 and able to make the declaration |
+| `renunciation-required` | `Requirement` | The applicant is not a national of an Ibero-American country, Andorra, the Philippines, Equatorial Guinea or Portugal, nor a Sephardi |
+
+Edges:
+
+- `nationality-by-residence` `competence_of` → `ministry-of-justice`
+- `nationality-by-residence` `regulated_by` → `codigo-civil-art-21`, `codigo-civil-art-22`, `codigo-civil-art-23`, `rd-1004-2015-art-4`, `rd-1004-2015-art-5`, `rd-1004-2015-art-6`, `rd-1004-2015-art-11`, `rd-1004-2015-art-12`
+- `codigo-civil-art-21` `part_of` → `codigo-civil`
+- `codigo-civil-art-22` `part_of` → `codigo-civil`
+- `codigo-civil-art-23` `part_of` → `codigo-civil`
+- `rd-1004-2015-art-4` `part_of` → `rd-1004-2015`
+- `rd-1004-2015-art-5` `part_of` → `rd-1004-2015`
+- `rd-1004-2015-art-6` `part_of` → `rd-1004-2015`
+- `rd-1004-2015-art-11` `part_of` → `rd-1004-2015`
+- `rd-1004-2015-art-12` `part_of` → `rd-1004-2015`
+- `nationality-by-residence` `has_step` → `pay-nationality-fee`, `pass-ccse-test`, `pass-dele-test`, `request-test-waiver`, `obtain-minor-authorisation`, `submit-nationality-application`, `provide-minor-documents`, `add-nationality-documents`, `collect-official-reports`, `check-nationality-file`, `take-oath`, `renounce-former-nationality`, `register-nationality`
+- `pay-nationality-fee` `requires` → `modelo-790-026`
+- `pay-nationality-fee` `via` → `online`, `in-person`
+- `pay-nationality-fee` `done_at` → `mjusticia-nationality-fee-page`, `sede-nationality-page`
+- `pass-ccse-test` `done_at` → `mjusticia-nationality-online-page`, `pag-nationality-page`
+- `pass-dele-test` `applies_if` → `dele-not-exempt`
+- `pass-dele-test` `done_at` → `mjusticia-nationality-online-page`, `pag-nationality-page`
+- `request-test-waiver` `requires` → `test-waiver-form`
+- `request-test-waiver` `applies_if` → `literacy-or-learning-difficulty`
+- `request-test-waiver` `via` → `online`
+- `request-test-waiver` `done_at` → `sede-nationality-page`
+- `obtain-minor-authorisation` `requires` → `representative-authorisation`
+- `obtain-minor-authorisation` `applies_if` → `applicant-under-14`
+- `obtain-minor-authorisation` `done_at` → `mjusticia-nationality-online-page`
+- `submit-nationality-application` `requires` → `nationality-application-form`, `residence-document`, `passport`, `birth-certificate`, `criminal-record-certificate`, `test-certificates`, `fee-receipt`
+- `submit-nationality-application` `via` → `online`, `in-person`, `by-post`
+- `submit-nationality-application` `done_at` → `mjusticia-nationality-online-page`, `mjusticia-nationality-paper-page`, `sede-nationality-page`
+- `provide-minor-documents` `requires` → `integration-centre-certificate`, `representative-identification`
+- `provide-minor-documents` `applies_if` → `applicant-is-minor`
+- `provide-minor-documents` `done_at` → `mjusticia-nationality-online-page`
+- `add-nationality-documents` `applies_if` → `further-documents-to-add`
+- `add-nationality-documents` `via` → `online`
+- `add-nationality-documents` `done_at` → `sede-nationality-page`
+- `collect-official-reports` `done_at` → `pag-nationality-page`
+- `check-nationality-file` `via` → `online`
+- `check-nationality-file` `done_at` → `sede-nationality-page`
+- `take-oath` `applies_if` → `applicant-over-14`
+- `take-oath` `via` → `in-person`
+- `take-oath` `done_at` → `pag-nationality-page`
+- `renounce-former-nationality` `applies_if` → `renunciation-required`
+- `renounce-former-nationality` `via` → `in-person`
+- `renounce-former-nationality` `done_at` → `pag-nationality-page`
+- `register-nationality` `done_at` → `pag-nationality-page`
+- `pay-nationality-fee` `precedes` → `submit-nationality-application`
+- `pass-ccse-test` `precedes` → `submit-nationality-application`
+- `pass-dele-test` `precedes` → `submit-nationality-application`
+- `obtain-minor-authorisation` `precedes` → `submit-nationality-application`
+- `submit-nationality-application` `precedes` → `add-nationality-documents`, `collect-official-reports`
+- `collect-official-reports` `precedes` → `take-oath`
+- `take-oath` `precedes` → `register-nationality`
+- `renounce-former-nationality` `precedes` → `register-nationality`
+
+| Covered by vocabulary 1.0 | What is missing |
+|---|---|
+| partial | The required residence (ten, five, two or one years, legal, continuous and immediately before applying) is a condition on the whole procedure: Procedure to Requirement is not an allowed pair.<br>Good civic conduct and integration are conditions on the whole procedure: Procedure to Requirement is not an allowed pair.<br>The one-year time limit to decide, and refusal by silence, cannot be expressed.<br>The 180-day deadline after notification of the grant, and the lapse of the grant, cannot be expressed.<br>An online application not signed within two months of creation is deleted: an expiry cannot be expressed.<br>The residence document, and the test certificates that can be replaced by consent to consult them, are alternatives: alternative documents cannot be expressed.<br>Refugees and stateless persons are excused from some documents, the criminal record certificate is asked of adults, and EU nationals can replace the foreign criminal record certificate: a Document cannot carry its own condition or alternatives.<br>A voluntary representative needs a power of attorney: a Document cannot carry its own condition.<br>The fee can only be paid in Spain by a person with a NIE or DNI: a restriction on a FormOrFee cannot be expressed.<br>The 104.05 euro amount cannot be expressed as data.<br>The administration gathers some reports and the applicant takes other steps: who carries out a step cannot be expressed.<br>The Instituto Cervantes runs the tests: a body responsible for one Step cannot be expressed. |
+
+```yaml
+procedure: nationality-by-residence
+domain: immigration
+coverage: "partial"
+missing:
+  - "The required residence (ten, five, two or one years, legal, continuous and immediately before applying) is a condition on the whole procedure: Procedure to Requirement is not an allowed pair."
+  - "Good civic conduct and integration are conditions on the whole procedure: Procedure to Requirement is not an allowed pair."
+  - "The one-year time limit to decide, and refusal by silence, cannot be expressed."
+  - "The 180-day deadline after notification of the grant, and the lapse of the grant, cannot be expressed."
+  - "An online application not signed within two months of creation is deleted: an expiry cannot be expressed."
+  - "The residence document, and the test certificates that can be replaced by consent to consult them, are alternatives: alternative documents cannot be expressed."
+  - "Refugees and stateless persons are excused from some documents, the criminal record certificate is asked of adults, and EU nationals can replace the foreign criminal record certificate: a Document cannot carry its own condition or alternatives."
+  - "A voluntary representative needs a power of attorney: a Document cannot carry its own condition."
+  - "The fee can only be paid in Spain by a person with a NIE or DNI: a restriction on a FormOrFee cannot be expressed."
+  - "The 104.05 euro amount cannot be expressed as data."
+  - "The administration gathers some reports and the applicant takes other steps: who carries out a step cannot be expressed."
+  - "The Instituto Cervantes runs the tests: a body responsible for one Step cannot be expressed."
+nodes:
+  - {id: nationality-by-residence, type: Procedure}
+  - {id: ministry-of-justice, type: Agency}
+  - {id: codigo-civil-art-21, type: Article}
+  - {id: codigo-civil, type: Norm}
+  - {id: codigo-civil-art-22, type: Article}
+  - {id: codigo-civil-art-23, type: Article}
+  - {id: rd-1004-2015-art-4, type: Article}
+  - {id: rd-1004-2015, type: Norm}
+  - {id: rd-1004-2015-art-5, type: Article}
+  - {id: rd-1004-2015-art-6, type: Article}
+  - {id: rd-1004-2015-art-11, type: Article}
+  - {id: rd-1004-2015-art-12, type: Article}
+  - {id: mjusticia-nationality-online-page, type: OfficialPage}
+  - {id: mjusticia-nationality-paper-page, type: OfficialPage}
+  - {id: mjusticia-nationality-fee-page, type: OfficialPage}
+  - {id: sede-nationality-page, type: OfficialPage}
+  - {id: pag-nationality-page, type: OfficialPage}
+  - {id: pay-nationality-fee, type: Step}
+  - {id: pass-ccse-test, type: Step}
+  - {id: pass-dele-test, type: Step}
+  - {id: request-test-waiver, type: Step}
+  - {id: obtain-minor-authorisation, type: Step}
+  - {id: submit-nationality-application, type: Step}
+  - {id: provide-minor-documents, type: Step}
+  - {id: add-nationality-documents, type: Step}
+  - {id: collect-official-reports, type: Step}
+  - {id: check-nationality-file, type: Step}
+  - {id: take-oath, type: Step}
+  - {id: renounce-former-nationality, type: Step}
+  - {id: register-nationality, type: Step}
+  - {id: modelo-790-026, type: FormOrFee}
+  - {id: online, type: Channel}
+  - {id: in-person, type: Channel}
+  - {id: dele-not-exempt, type: Requirement}
+  - {id: test-waiver-form, type: FormOrFee}
+  - {id: literacy-or-learning-difficulty, type: Requirement}
+  - {id: representative-authorisation, type: Document}
+  - {id: applicant-under-14, type: Requirement}
+  - {id: nationality-application-form, type: FormOrFee}
+  - {id: residence-document, type: Document}
+  - {id: passport, type: Document}
+  - {id: birth-certificate, type: Document}
+  - {id: criminal-record-certificate, type: Document}
+  - {id: test-certificates, type: Document}
+  - {id: fee-receipt, type: Document}
+  - {id: by-post, type: Channel}
+  - {id: integration-centre-certificate, type: Document}
+  - {id: representative-identification, type: Document}
+  - {id: applicant-is-minor, type: Requirement}
+  - {id: further-documents-to-add, type: Requirement}
+  - {id: applicant-over-14, type: Requirement}
+  - {id: renunciation-required, type: Requirement}
+edges:
+  - {from: nationality-by-residence, relation: competence_of, to: ministry-of-justice}
+  - {from: nationality-by-residence, relation: regulated_by, to: codigo-civil-art-21}
+  - {from: codigo-civil-art-21, relation: part_of, to: codigo-civil}
+  - {from: nationality-by-residence, relation: regulated_by, to: codigo-civil-art-22}
+  - {from: codigo-civil-art-22, relation: part_of, to: codigo-civil}
+  - {from: nationality-by-residence, relation: regulated_by, to: codigo-civil-art-23}
+  - {from: codigo-civil-art-23, relation: part_of, to: codigo-civil}
+  - {from: nationality-by-residence, relation: regulated_by, to: rd-1004-2015-art-4}
+  - {from: rd-1004-2015-art-4, relation: part_of, to: rd-1004-2015}
+  - {from: nationality-by-residence, relation: regulated_by, to: rd-1004-2015-art-5}
+  - {from: rd-1004-2015-art-5, relation: part_of, to: rd-1004-2015}
+  - {from: nationality-by-residence, relation: regulated_by, to: rd-1004-2015-art-6}
+  - {from: rd-1004-2015-art-6, relation: part_of, to: rd-1004-2015}
+  - {from: nationality-by-residence, relation: regulated_by, to: rd-1004-2015-art-11}
+  - {from: rd-1004-2015-art-11, relation: part_of, to: rd-1004-2015}
+  - {from: nationality-by-residence, relation: regulated_by, to: rd-1004-2015-art-12}
+  - {from: rd-1004-2015-art-12, relation: part_of, to: rd-1004-2015}
+  - {from: nationality-by-residence, relation: has_step, to: pay-nationality-fee}
+  - {from: pay-nationality-fee, relation: requires, to: modelo-790-026}
+  - {from: pay-nationality-fee, relation: via, to: online}
+  - {from: pay-nationality-fee, relation: via, to: in-person}
+  - {from: pay-nationality-fee, relation: done_at, to: mjusticia-nationality-fee-page}
+  - {from: pay-nationality-fee, relation: done_at, to: sede-nationality-page}
+  - {from: nationality-by-residence, relation: has_step, to: pass-ccse-test}
+  - {from: pass-ccse-test, relation: done_at, to: mjusticia-nationality-online-page}
+  - {from: pass-ccse-test, relation: done_at, to: pag-nationality-page}
+  - {from: nationality-by-residence, relation: has_step, to: pass-dele-test}
+  - {from: pass-dele-test, relation: applies_if, to: dele-not-exempt}
+  - {from: pass-dele-test, relation: done_at, to: mjusticia-nationality-online-page}
+  - {from: pass-dele-test, relation: done_at, to: pag-nationality-page}
+  - {from: nationality-by-residence, relation: has_step, to: request-test-waiver}
+  - {from: request-test-waiver, relation: requires, to: test-waiver-form}
+  - {from: request-test-waiver, relation: applies_if, to: literacy-or-learning-difficulty}
+  - {from: request-test-waiver, relation: via, to: online}
+  - {from: request-test-waiver, relation: done_at, to: sede-nationality-page}
+  - {from: nationality-by-residence, relation: has_step, to: obtain-minor-authorisation}
+  - {from: obtain-minor-authorisation, relation: requires, to: representative-authorisation}
+  - {from: obtain-minor-authorisation, relation: applies_if, to: applicant-under-14}
+  - {from: obtain-minor-authorisation, relation: done_at, to: mjusticia-nationality-online-page}
+  - {from: nationality-by-residence, relation: has_step, to: submit-nationality-application}
+  - {from: submit-nationality-application, relation: requires, to: nationality-application-form}
+  - {from: submit-nationality-application, relation: requires, to: residence-document}
+  - {from: submit-nationality-application, relation: requires, to: passport}
+  - {from: submit-nationality-application, relation: requires, to: birth-certificate}
+  - {from: submit-nationality-application, relation: requires, to: criminal-record-certificate}
+  - {from: submit-nationality-application, relation: requires, to: test-certificates}
+  - {from: submit-nationality-application, relation: requires, to: fee-receipt}
+  - {from: submit-nationality-application, relation: via, to: online}
+  - {from: submit-nationality-application, relation: via, to: in-person}
+  - {from: submit-nationality-application, relation: via, to: by-post}
+  - {from: submit-nationality-application, relation: done_at, to: mjusticia-nationality-online-page}
+  - {from: submit-nationality-application, relation: done_at, to: mjusticia-nationality-paper-page}
+  - {from: submit-nationality-application, relation: done_at, to: sede-nationality-page}
+  - {from: nationality-by-residence, relation: has_step, to: provide-minor-documents}
+  - {from: provide-minor-documents, relation: requires, to: integration-centre-certificate}
+  - {from: provide-minor-documents, relation: requires, to: representative-identification}
+  - {from: provide-minor-documents, relation: applies_if, to: applicant-is-minor}
+  - {from: provide-minor-documents, relation: done_at, to: mjusticia-nationality-online-page}
+  - {from: nationality-by-residence, relation: has_step, to: add-nationality-documents}
+  - {from: add-nationality-documents, relation: applies_if, to: further-documents-to-add}
+  - {from: add-nationality-documents, relation: via, to: online}
+  - {from: add-nationality-documents, relation: done_at, to: sede-nationality-page}
+  - {from: nationality-by-residence, relation: has_step, to: collect-official-reports}
+  - {from: collect-official-reports, relation: done_at, to: pag-nationality-page}
+  - {from: nationality-by-residence, relation: has_step, to: check-nationality-file}
+  - {from: check-nationality-file, relation: via, to: online}
+  - {from: check-nationality-file, relation: done_at, to: sede-nationality-page}
+  - {from: nationality-by-residence, relation: has_step, to: take-oath}
+  - {from: take-oath, relation: applies_if, to: applicant-over-14}
+  - {from: take-oath, relation: via, to: in-person}
+  - {from: take-oath, relation: done_at, to: pag-nationality-page}
+  - {from: nationality-by-residence, relation: has_step, to: renounce-former-nationality}
+  - {from: renounce-former-nationality, relation: applies_if, to: renunciation-required}
+  - {from: renounce-former-nationality, relation: via, to: in-person}
+  - {from: renounce-former-nationality, relation: done_at, to: pag-nationality-page}
+  - {from: nationality-by-residence, relation: has_step, to: register-nationality}
+  - {from: register-nationality, relation: done_at, to: pag-nationality-page}
+  - {from: pay-nationality-fee, relation: precedes, to: submit-nationality-application}
+  - {from: pass-ccse-test, relation: precedes, to: submit-nationality-application}
+  - {from: pass-dele-test, relation: precedes, to: submit-nationality-application}
+  - {from: obtain-minor-authorisation, relation: precedes, to: submit-nationality-application}
+  - {from: submit-nationality-application, relation: precedes, to: add-nationality-documents}
+  - {from: submit-nationality-application, relation: precedes, to: collect-official-reports}
+  - {from: collect-official-reports, relation: precedes, to: take-oath}
+  - {from: take-oath, relation: precedes, to: register-nationality}
+  - {from: renounce-former-nationality, relation: precedes, to: register-nationality}
+```
