@@ -2281,6 +2281,7 @@ Means- or family-tested support for someone who has used up the contributory ben
 | `sepe` | `Agency` | Servicio Público de Empleo Estatal |
 | `rdl-8-2015` | `Norm` | [Real Decreto Legislativo 8/2015](https://www.boe.es/buscar/act.php?id=BOE-A-2015-11724) |
 | `rdl-8-2015-art-274` | `Article` | Art. 274, beneficiaries |
+| `rdl-8-2015-art-275` | `Article` | Art. 275, lack of income and family responsibilities |
 | `rdl-8-2015-art-276` | `Article` | Art. 276, claim, start and extension |
 | `sepe-assistance-index-page` | `OfficialPage` | [SEPE list of assistance benefits](https://www.sepe.es/HomeSepe/prestaciones-desempleo/subsidio-desempleo.html) |
 | `sepe-exhaustion-assistance-page` | `OfficialPage` | [SEPE page on assistance after exhaustion](https://www.sepe.es/HomeSepe/prestaciones-desempleo/subsidio-desempleo/subsidio-agotamiento-prestacion-contributiva.html) |
@@ -2298,8 +2299,9 @@ Edges:
 - `claim-assistance-benefit` `done_at` → `sepe-exhaustion-assistance-page`, `sepe-assistance-index-page`
 - `request-assistance-extension` `done_at` → `sepe-exhaustion-assistance-page`
 - `unemployment-assistance-benefit` `competence_of` → `sepe`
-- `unemployment-assistance-benefit` `regulated_by` → `rdl-8-2015-art-274`, `rdl-8-2015-art-276`
+- `unemployment-assistance-benefit` `regulated_by` → `rdl-8-2015-art-274`, `rdl-8-2015-art-275`, `rdl-8-2015-art-276`
 - `rdl-8-2015-art-274` `part_of` → `rdl-8-2015`
+- `rdl-8-2015-art-275` `part_of` → `rdl-8-2015`
 - `rdl-8-2015-art-276` `part_of` → `rdl-8-2015`
 
 | Covered by vocabulary 1.0 | What is missing |
@@ -2337,6 +2339,7 @@ nodes:
   - {id: sepe, type: Agency}
   - {id: rdl-8-2015, type: Norm}
   - {id: rdl-8-2015-art-274, type: Article}
+  - {id: rdl-8-2015-art-275, type: Article}
   - {id: rdl-8-2015-art-276, type: Article}
   - {id: sepe-assistance-index-page, type: OfficialPage}
   - {id: sepe-exhaustion-assistance-page, type: OfficialPage}
@@ -2361,8 +2364,10 @@ edges:
   - {from: request-assistance-extension, relation: done_at, to: sepe-exhaustion-assistance-page}
   - {from: unemployment-assistance-benefit, relation: competence_of, to: sepe}
   - {from: unemployment-assistance-benefit, relation: regulated_by, to: rdl-8-2015-art-274}
+  - {from: unemployment-assistance-benefit, relation: regulated_by, to: rdl-8-2015-art-275}
   - {from: unemployment-assistance-benefit, relation: regulated_by, to: rdl-8-2015-art-276}
   - {from: rdl-8-2015-art-274, relation: part_of, to: rdl-8-2015}
+  - {from: rdl-8-2015-art-275, relation: part_of, to: rdl-8-2015}
   - {from: rdl-8-2015-art-276, relation: part_of, to: rdl-8-2015}
 ```
 
