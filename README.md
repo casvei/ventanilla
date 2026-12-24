@@ -19,7 +19,7 @@ pnpm install
 ## Commands
 
 - `make test` (alias `make tests`): run the Vitest suite.
-- `make harness`: lint, typecheck, test, and validate `graph/`.
+- `make harness`: lint, typecheck, validate `graph/`, and test.
 - `pnpm graph validate [--json] <dir|file>...`: validate graphs and print one `OK` line per valid graph, or one line per error (`<file>:<line> <path>: <message>`). A directory is read as one graph, using its own `vocabulary.yaml` if it has one and `graph/vocabulary.yaml` otherwise; a file uses `graph/vocabulary.yaml`. `--json` prints all errors as one JSON array. Exits 1 on any error or missing path.
 
 `make` runs `pnpm install --frozen-lockfile` first when `pnpm-lock.yaml` is newer than the last install.
