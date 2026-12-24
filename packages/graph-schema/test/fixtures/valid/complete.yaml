@@ -1,0 +1,58 @@
+nodes:
+  - id: procedure-a
+    type: Procedure
+    title: A title
+    description: Does a thing.
+    url: https://example.org/procedure-a
+    locator: page
+    scope: state
+    status: needs_review
+    fallback_url: https://example.org/procedure-a-alt
+    relations:
+      has_step:
+        - to: step-a
+        - to: step-b
+  - id: step-a
+    type: Step
+    title: A title
+    description: Does a thing.
+    url: https://example.org/step-a
+    locator: page
+    scope: state
+    status: ok
+    last_verified: 2026-01-15
+    reviewer: someone
+    relations:
+      precedes:
+        - to: step-b
+      requires:
+        - to: document-a
+          one_of: proof
+        - to: document-b
+          one_of: proof
+  - id: step-b
+    type: Step
+    title: A title
+    description: Does a thing.
+    url: https://example.org/step-b
+    locator: page
+    scope: state
+    status: needs_review
+    reviewer: ''
+    last_verified:
+  - id: document-a
+    type: Document
+    title: A title
+    description: Does a thing.
+    url: https://example.org/document-a
+    locator: page
+    scope: state
+    status: needs_review
+  - id: document-b
+    type: Document
+    title: A title
+    description: Does a thing.
+    url: https://example.org/document-b
+    locator: page
+    scope: state
+    status: needs_review
