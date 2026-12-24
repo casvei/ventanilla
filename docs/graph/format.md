@@ -1,14 +1,15 @@
 # Graph file format
 
-A graph file is YAML that lists nodes and, for each node, its outgoing edges.
+A graph file is YAML that lists nodes and, for each node, its outgoing edges. It may also
+declare situation variables, which conditions refer to.
 The validator (`packages/graph-schema/src/validate.ts`) checks the files against
 `graph/vocabulary.yaml`; the node and relation pages under `docs/graph/` describe the
 types in detail.
 
 ## Files
 
-- Top-level key: `nodes` only. Any other top-level key is an error (`unknown_key`).
-- `nodes` is a list of node mappings. `nodes: []` is valid; omitting the list is `missing_nodes`.
+- Top-level keys: `nodes` (mandatory) and `variables` (optional). Any other top-level key is an error (`unknown_key`).
+- `nodes` is a list of node mappings. `nodes: []` is valid, for example in a file that only declares variables; omitting the list is `missing_nodes`.
 - Split the graph across as many files as needed. The validator reads all files together, so an edge in one file may point to a node in another.
 
 ## Nodes
@@ -29,7 +30,7 @@ Fields of each node type beyond the common ones:
 
 - `Step`: `deadline_text` (optional).
 - `FormOrFee`: `code` (optional, text).
-- `Requirement`: `condition` (required, text).
+- `Requirement`: `condition` (required, a condition; see Conditions).
 - `Channel`: `kind` (required): `clave`, `certificate`, `appointment`, `in_person`, `online`, `phone` or `post`.
 - `Norm`: `boe_id` (optional).
 - `LifeEvent`, `Procedure`, `Document`, `Agency`, `Article`, `OfficialPage`: no own fields.
@@ -50,6 +51,60 @@ relations:
 - Each edge is a mapping with `to` (required): the id of the target node. The endpoint pair (source type, target type) must be allowed by the relation type in the vocabulary.
 - Edge fields: `to` and the relation fields. The only relation field is `one_of` (see `one_of`). Any other edge field is an error (`unknown_edge_field`).
 - `many_to_one` relations (`part_of`) allow one distinct target per source node.
+
+## Cycles
+
+Every relation type with `cycles_allowed: false` in the vocabulary (`precedes`, `requires`) must have no cycles. Each relation type is checked on its own.
+
+- All edges count, including those with `one_of`. Edges with a dangling target or disallowed endpoints do not count.
+- A node with an edge to itself gives one error, with the chain `a → a`.
+- Apart from that, each group of mutually reachable nodes gives one error, even if it holds several cycles. The chain is the shortest cycle through the smallest id of the group (code unit order); between equally short ones, the first by their ids in that order.
+- The error is `cycle`, with a message such as `cycle a → b → a`, placed at the first edge of the chain.
+
+## Situation variables
+
+A variable is a question about the situation of a person. Declare it in the `variables` list of any file; conditions in any file may use it.
+
+```
+variables:
+  - id: has-number
+    question: ¿Tienes número?
+    type: boolean
+  - id: tax-regime
+    question: ¿En qué régimen tributas?
+    type: enum
+    values: [estimación directa, estimación objetiva]
+nodes: []
+```
+
+- `id` (required): kebab-case, unique among variables across all files. Node ids and variable ids are separate. A repeated id is `duplicate_variable`.
+- `question` (required): text.
+- `type` (required): `boolean` or `enum`. Anything else is `unknown_variable_type`.
+- `values` (required for `enum` only): a non-empty list of non-blank texts.
+- Other fields are `unknown_field`. A variable that no condition uses is valid.
+
+## Conditions
+
+Every field of type `condition` holds a mapping in exactly one of five forms, nested to any depth:
+
+```
+{var: <id>, equals: <value>}
+{var: <id>, in: [<value>, ...]}
+{and: [<condition>, ...]}
+{or: [<condition>, ...]}
+{not: <condition>}
+```
+
+A `boolean` value is YAML `true` or `false` (the text `"true"` is not). An `enum` value is one of the declared `values`. The validator does not evaluate conditions.
+
+| Error | Meaning |
+|---|---|
+| `bad_condition` | Not one of the five forms, a list was expected, or the condition contains itself. |
+| `unknown_operator` | A key other than `var`, `equals`, `in`, `and`, `or`, `not`. |
+| `empty_condition` | `and`, `or` or `in` with no items. |
+| `wrong_type` | `var` is not text. |
+| `undeclared_variable` | `var` names no declared variable. |
+| `bad_variable_value` | A value that the variable does not allow. |
 
 ## Identifiers
 

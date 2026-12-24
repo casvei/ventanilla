@@ -1,0 +1,45 @@
+variables:
+  - id: has-number
+    question: ¿Tienes número?
+    type: boolean
+  - id: tax-regime
+    question: ¿En qué régimen tributas?
+    type: enum
+    values: [estimación directa, estimación objetiva]
+nodes:
+  - id: requirement-equals
+    type: Requirement
+    title: A title
+    description: Does a thing.
+    url: https://example.org/requirement-equals
+    locator: page
+    scope: state
+    status: needs_review
+    condition: {var: has-number, equals: false}
+  - id: requirement-in
+    type: Requirement
+    title: A title
+    description: Does a thing.
+    url: https://example.org/requirement-in
+    locator: page
+    scope: state
+    status: needs_review
+    condition: {var: tax-regime, in: [estimación directa, estimación objetiva]}
+  - id: requirement-nested
+    type: Requirement
+    title: A title
+    description: Does a thing.
+    url: https://example.org/requirement-nested
+    locator: page
+    scope: state
+    status: needs_review
+    condition:
+      or:
+        - and:
+            - var: has-number
+              equals: true
+            - not:
+                var: tax-regime
+                equals: estimación objetiva
+        - var: tax-regime
+          in: [estimación directa]

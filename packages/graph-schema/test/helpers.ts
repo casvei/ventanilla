@@ -201,6 +201,67 @@ export const EXPECTED: Record<string, Expected> = {
     code: 'ok_without_last_verified',
     message: text('status "ok" requires "last_verified"'),
   },
+  // The files of #21.
+  'cycle-precedes.yaml': {
+    at: ['        - to: step-b'],
+    path: 'nodes[0].relations.precedes[0]',
+    code: 'cycle',
+    message: text('cycle step-a → step-b → step-a'),
+  },
+  'cycle-requires.yaml': {
+    at: ['        - to: procedure-b'],
+    path: 'nodes[0].relations.requires[0]',
+    code: 'cycle',
+    message: text('cycle procedure-a → procedure-b → procedure-a'),
+  },
+  'cycle-self-loop.yaml': {
+    at: ['        - to: step-a'],
+    path: 'nodes[0].relations.precedes[0]',
+    code: 'cycle',
+    message: text('cycle step-a → step-a'),
+  },
+  'undeclared-variable.yaml': {
+    at: ['      var: has-nmber'],
+    path: 'nodes[0].condition.var',
+    code: 'undeclared_variable',
+    message: text('undeclared variable "has-nmber"; declared variables: has-number'),
+  },
+  'value-outside-boolean.yaml': {
+    at: ['      equals: "true"'],
+    path: 'nodes[0].condition.equals',
+    code: 'bad_variable_value',
+    message: text('value "true" is not valid for variable "has-number"; valid values: true, false'),
+  },
+  'value-outside-enum.yaml': {
+    at: ['        - módulos'],
+    path: 'nodes[0].condition.in[1]',
+    code: 'bad_variable_value',
+    message: text('value "módulos" is not valid for variable "tax-regime"; valid values: estimación directa, estimación objetiva'),
+  },
+  'unknown-operator.yaml': {
+    at: ['      xor:'],
+    path: 'nodes[0].condition.xor',
+    code: 'unknown_operator',
+    message: text('unknown operator "xor"; valid operators: equals, in, and, or, not'),
+  },
+  'empty-and.yaml': {
+    at: ['      and: []'],
+    path: 'nodes[0].condition.and',
+    code: 'empty_condition',
+    message: text('"and" needs at least one condition'),
+  },
+  'empty-or.yaml': {
+    at: ['      or: []'],
+    path: 'nodes[0].condition.or',
+    code: 'empty_condition',
+    message: text('"or" needs at least one condition'),
+  },
+  'duplicate-variable.yaml': {
+    at: ['  - id: has-number', 2],
+    path: 'variables[1].id',
+    code: 'duplicate_variable',
+    message: text('duplicate variable "has-number"'),
+  },
 };
 
 export const readFixture = (path: string): string =>

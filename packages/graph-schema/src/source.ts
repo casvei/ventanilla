@@ -25,6 +25,11 @@ export interface Located<T> extends Site {
   value: T;
 }
 
+// A field of a node, edge or variable. `lineAt` gives the line of a key or list item inside its value.
+export interface SourceField extends Located<unknown> {
+  lineAt: (keys: (string | number)[]) => number;
+}
+
 export interface GraphError extends Site {
   code: string;
   message: string;
@@ -33,7 +38,7 @@ export interface GraphError extends Site {
 // `site` is the start of the edge; `fields` includes `to`, each at its key.
 export interface SourceEdge {
   site: Site;
-  fields: Record<string, Located<unknown>>;
+  fields: Record<string, SourceField>;
 }
 
 // `site` is the key of the relation type.
@@ -45,16 +50,39 @@ export interface SourceRelation {
 // `site` is the start of the node; `fields` excludes `relations`, each at its key.
 export interface SourceNode {
   site: Site;
-  fields: Record<string, Located<unknown>>;
+  fields: Record<string, SourceField>;
   relations: Record<string, SourceRelation>;
+}
+
+// `site` is the start of the variable mapping.
+export interface SourceVariable {
+  site: Site;
+  fields: Record<string, SourceField>;
 }
 
 // Partial results are returned next to the errors, so the validator still sees the valid parts.
 export interface GraphSource {
   file: string;
   nodes: SourceNode[];
+  variables: SourceVariable[];
+  // True when the file may declare variables that could not be read at all.
+  hiddenVariables: boolean;
   errors: GraphError[];
 }
+
+// Code unit order, so results do not depend on the locale.
+export const compare = (a: string | number, b: string | number): number =>
+  a < b ? -1 : a > b ? 1 : 0;
+
+// Null and blank values count as absent everywhere.
+export const isBlank = (value: unknown): boolean =>
+  value === null || value === undefined || (typeof value === 'string' && value.trim() === '');
+
+// The value of a field when it is usable text.
+export const textOf = (fields: Record<string, SourceField>, name: string): string | undefined => {
+  const value = fields[name]?.value;
+  return typeof value === 'string' && !isBlank(value) ? value : undefined;
+};
 
 interface Entry {
   key: string;
@@ -83,7 +111,7 @@ export function readSource({ file, text }: SourceInput): GraphSource {
     for (const error of doc.errors) {
       report(lines.linePos(error.pos[0]).line, '', 'invalid_yaml', error.message.split('\n')[0]!);
     }
-    return { file, nodes: [], errors };
+    return { file, nodes: [], variables: [], hiddenVariables: true, errors };
   }
 
   // Plain JS value of a field or edge value; a YAML error here is reported and the value dropped.
@@ -116,9 +144,30 @@ export function readSource({ file, text }: SourceInput): GraphSource {
     return entries;
   };
 
+  const lineIn = (value: unknown, line: number, keys: (string | number)[]): number => {
+    let node = value;
+    let found = line;
+    for (const key of keys) {
+      const container = deref(node);
+      if (isMap(container)) {
+        const pair = container.items.find((item) => {
+          const name = deref(item.key);
+          return isScalar(name) && String(name.value) === key;
+        });
+        if (!pair) break;
+        found = startLine(pair.key);
+        node = pair.value;
+      } else if (isSeq(container) && typeof key === 'number') {
+        node = container.items[key];
+        found = startLine(node);
+      } else break;
+    }
+    return found;
+  };
+
   // Null prototype: a YAML key such as `__proto__` stays plain data.
-  const fieldsOf = (entries: Entry[]): Record<string, Located<unknown>> => {
-    const fields: Record<string, Located<unknown>> = Object.create(null);
+  const fieldsOf = (entries: Entry[]): Record<string, SourceField> => {
+    const fields: Record<string, SourceField> = Object.create(null);
     for (const entry of entries) {
       const plain = plainOf(entry.value, entry.path, entry.line);
       if (plain.ok) {
@@ -127,6 +176,7 @@ export function readSource({ file, text }: SourceInput): GraphSource {
           line: entry.line,
           path: entry.path,
           value: plain.value,
+          lineAt: (keys) => lineIn(entry.value, entry.line, keys),
         };
       }
     }
@@ -190,23 +240,45 @@ export function readSource({ file, text }: SourceInput): GraphSource {
   const root = doc.contents;
   if (!isMap(root)) {
     report(1, 'nodes', 'missing_nodes', 'missing nodes list');
-    return { file, nodes: [], errors };
+    return { file, nodes: [], variables: [], hiddenVariables: true, errors };
   }
 
   let nodesEntry: Entry | undefined;
+  let variablesEntry: Entry | undefined;
   for (const entry of entriesOf(root, '')) {
     if (entry.key === 'nodes') nodesEntry = entry;
+    else if (entry.key === 'variables') variablesEntry = entry;
     else report(entry.line, entry.path, 'unknown_key', `unknown key ${entry.key}`);
+  }
+
+  let hiddenVariables = false;
+  const variables: SourceVariable[] = [];
+  const declarations = deref(variablesEntry?.value);
+  if (variablesEntry && isSeq(declarations)) {
+    declarations.items.forEach((item, i) => {
+      const path = `variables[${i}]`;
+      const variable = deref(item);
+      if (isMap(variable)) {
+        const site = { file, line: startLine(item), path };
+        variables.push({ site, fields: fieldsOf(entriesOf(variable, path)) });
+      } else {
+        hiddenVariables = true;
+        report(startLine(item), path, 'wrong_shape', 'expected a variable mapping');
+      }
+    });
+  } else if (variablesEntry && !isBlank(isScalar(declarations) ? declarations.value : declarations)) {
+    hiddenVariables = true;
+    report(variablesEntry.line, variablesEntry.path, 'wrong_shape', 'expected a list of variables');
   }
 
   const list = nodesEntry ? deref(nodesEntry.value) : undefined;
   if (!isSeq(list)) {
     report(nodesEntry?.line ?? 1, 'nodes', 'missing_nodes', 'missing nodes list');
-    return { file, nodes: [], errors };
+    return { file, nodes: [], variables, hiddenVariables, errors };
   }
   const nodes = list.items.flatMap((item, i) => {
     const node = nodeOf(item, `nodes[${i}]`);
     return node ? [node] : [];
   });
-  return { file, nodes, errors };
+  return { file, nodes, variables, hiddenVariables, errors };
 }
