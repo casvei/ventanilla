@@ -1,0 +1,100 @@
+{
+  "evidenceFile": "docs/evidence/buying-a-used-car.md",
+  "sharedEvidenceFile": "docs/evidence/becoming-self-employed.md",
+  "evidenceSections": ["Traffic authority e-office", "Identification accepted"],
+  "lifeEvent": "buying-a-used-car",
+  "otherLifeEvent": "becoming-self-employed",
+  "transfer": "used-car-transfer",
+  "insurance": "compulsory-motor-insurance",
+  "insuranceStep": "take-out-motor-insurance",
+  "group": "identification",
+  "identification": ["clave-registration", "digital-certificate"],
+  "steps": [
+    "check-vehicle",
+    "cancel-retention-of-title",
+    "reinstate-vehicle",
+    "sign-sale-contract",
+    "pay-transfer-tax",
+    "notify-sale",
+    "request-title-change"
+  ],
+  "stepsWithChannel": ["check-vehicle", "pay-transfer-tax", "notify-sale", "request-title-change"],
+  "precedes": [
+    ["check-vehicle", "sign-sale-contract"],
+    ["sign-sale-contract", "pay-transfer-tax"],
+    ["sign-sale-contract", "notify-sale"],
+    ["pay-transfer-tax", "request-title-change"],
+    ["cancel-retention-of-title", "request-title-change"],
+    ["reinstate-vehicle", "notify-sale"],
+    ["reinstate-vehicle", "request-title-change"]
+  ],
+  "requires": {
+    "cancel-retention-of-title": ["title-cancellation-proof"],
+    "sign-sale-contract": ["car-sale-identity-document"],
+    "pay-transfer-tax": ["transfer-tax-form", "sale-contract"],
+    "notify-sale": [
+      "car-sale-identity-document",
+      "vehicle-registration-certificate",
+      "sale-contract",
+      "municipal-tax-proof",
+      "dgt-fee-4-1"
+    ],
+    "request-title-change": [
+      "title-change-application",
+      "car-sale-identity-document",
+      "sale-contract",
+      "itv-card",
+      "transfer-tax-proof",
+      "dgt-fee-1-5"
+    ]
+  },
+  "forms": {
+    "transfer-tax-form": null,
+    "title-change-application": null,
+    "dgt-fee-4-1": "4.1",
+    "dgt-fee-1-5": "1.5"
+  },
+  "notReused": "identity-document",
+  "agency": "dgt",
+  "unlinkedAgency": "aeat",
+  "conditions": [
+    {
+      "step": "cancel-retention-of-title",
+      "variable": "has-retention-of-title",
+      "requirement": "retention-of-title-registered"
+    },
+    {
+      "step": "reinstate-vehicle",
+      "variable": "is-temporarily-deregistered",
+      "requirement": "vehicle-temporarily-deregistered"
+    }
+  ],
+  "articles": {
+    "used-car-transfer": [
+      { "id": "rd-2822-1998-art-32", "norm": "rd-2822-1998", "locator": "boe:a32", "boeId": "BOE-A-1999-1826" },
+      { "id": "rdleg-1-1993-art-7", "norm": "rdleg-1-1993", "locator": "boe:a7", "boeId": "BOE-A-1993-25359" },
+      { "id": "rdleg-1-1993-art-8", "norm": "rdleg-1-1993", "locator": "boe:a8", "boeId": "BOE-A-1993-25359" },
+      { "id": "rdleg-1-1993-art-11", "norm": "rdleg-1-1993", "locator": "boe:a11", "boeId": "BOE-A-1993-25359" },
+      { "id": "rd-828-1995-art-102", "norm": "rd-828-1995", "locator": "boe:a102", "boeId": "BOE-A-1995-15071" },
+      { "id": "rdleg-2-2004-art-99", "norm": "rdleg-2-2004", "locator": "boe:a99", "boeId": "BOE-A-2004-4214" }
+    ],
+    "compulsory-motor-insurance": [
+      { "id": "rdleg-8-2004-art-2", "norm": "rdleg-8-2004", "locator": "boe:a2", "boeId": "BOE-A-2004-18911" }
+    ]
+  },
+  "deadlines": {
+    "pay-transfer-tax": "(treinta|30) días hábiles",
+    "notify-sale": "(diez|10) días",
+    "request-title-change": "(treinta|30) días"
+  },
+  "descriptions": {
+    "used-car-transfer": ["internet|en línea|online", "presencial|en persona"],
+    "check-vehicle": ["impuesto", "multa|sanci[oó]n"],
+    "cancel-retention-of-title": ["consentimiento"],
+    "pay-transfer-tax": ["comunidad", "particular", "\\bIVA\\b"],
+    "transfer-tax-form": ["\\b620\\b", "\\b621\\b", "comunidad"],
+    "municipal-tax-proof": ["exen|exim|exent", "vendedor"]
+  },
+  "feeAmount": "€|\\beuros?\\b",
+  "officialDomains": ["gob.es", "boe.es", "dgt.es", "consorseguros.es"]
+}
