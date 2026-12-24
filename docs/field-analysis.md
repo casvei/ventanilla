@@ -4,7 +4,9 @@ Real Spanish administrative procedures, modelled as subgraphs with the initial v
 
 ## Method
 
-**Choosing procedures.** Registration as self-employed and used-car transfer are fixed. The others were picked by the author inside the four domains as common cases for a private person or a self-employed worker; no usage statistics back the choice. A procedure stays only if its official sources could be fetched.
+**Choosing procedures.** Registration as self-employed and used-car transfer are fixed. The others were picked by the author inside seven domains (self-employment, vehicles, personal taxation, employment, housing, family and immigration) as common cases for a private person or a self-employed worker; no usage statistics back the choice. A procedure stays only if its official sources could be fetched.
+
+**Second official source.** For each case, other pages of the competent agency and of public portals were followed from site navigation or search, looking for another page on the same procedure or node. The search was not exhaustive.
 
 **Official sources.** Only pages of a public administration and publications of an official gazette. Procedure facts (steps, documents, forms, fees, agency, deadlines) come from the page of the competent agency; norms and articles from the official publication in the BOE (Boletín Oficial del Estado). Where the traffic agency's e-office did not answer, pages of its public website are used.
 
@@ -61,7 +63,7 @@ Each entry gives the agency, norm and official pages, then the subgraph (node ta
 | Key | Content |
 |---|---|
 | `procedure` | Kebab-case id of the procedure, unique in this document |
-| `domain` | `self-employment`, `vehicles`, `personal-taxation` or `employment`; later domains add their own |
+| `domain` | `self-employment`, `vehicles`, `personal-taxation`, `employment`, `housing`, `family` or `immigration`; later domains add their own |
 | `coverage` | `"yes"`, `"partial"` or `"no"`, always quoted |
 | `missing` | List of named gaps; empty when `coverage` is `"yes"` |
 | `nodes` | List of `id` (unique within the block) and `type` |
@@ -4630,3 +4632,157 @@ edges:
   - {from: take-oath, relation: precedes, to: register-nationality}
   - {from: renounce-former-nationality, relation: precedes, to: register-nationality}
 ```
+
+## Summary
+
+One row per `yaml` block. The gap names are those of the Gaps table.
+
+| Procedure | Domain | Coverage | Gap |
+|---|---|---|---|
+| `self-employed-registration` | self-employment | partial | Deadlines and waiting periods; Conditions on a whole procedure; Conditions on a document, form or channel; Conditions on a relation between nodes; Data a form asks for; Amounts, rates and calculated durations; Effects, sanctions and decisions |
+| `self-employed-deregistration` | self-employment | partial | Deadlines and waiting periods; Conditions on a whole procedure; Data a form asks for; Effects, sanctions and decisions |
+| `vat-quarterly-return` | self-employment | partial | Deadlines and waiting periods; Validity periods and recurrence; Alternatives; Conditions on a whole procedure; Amounts, rates and calculated durations |
+| `income-tax-instalment` | self-employment | partial | Deadlines and waiting periods; Validity periods and recurrence; Conditions on a whole procedure; Rule changes and conflicting sources; Amounts, rates and calculated durations |
+| `self-employed-cessation-benefit` | self-employment | partial | Deadlines and waiting periods; Alternatives; Conditions on a whole procedure; Conditions on a relation between nodes; Body or variant depending on case or territory; Who acts; Amounts, rates and calculated durations |
+| `used-car-transfer` | vehicles | partial | Deadlines and waiting periods; Alternatives; Conditions on a whole procedure; Conditions on a document, form or channel; Body or variant depending on case or territory; Body responsible for a single step; What a step or procedure produces; Amounts, rates and calculated durations |
+| `new-vehicle-registration` | vehicles | partial | Alternatives; Conditions on a whole procedure; Conditions on a document, form or channel; Compound and negated conditions; Body responsible for a single step; What a step or procedure produces; Who acts; Amounts, rates and calculated durations |
+| `vehicle-deregistration` | vehicles | partial | Validity periods and recurrence; Alternatives; Conditions on a whole procedure; What a step or procedure produces; Who acts; Amounts, rates and calculated durations |
+| `driving-licence-renewal` | vehicles | partial | Deadlines and waiting periods; Validity periods and recurrence; Conditions on a whole procedure; Body or variant depending on case or territory; What a step or procedure produces; Amounts, rates and calculated durations |
+| `driving-licence-duplicate` | vehicles | partial | Alternatives; Conditions on a whole procedure; Conditions on a document, form or channel; Body or variant depending on case or territory; What a step or procedure produces; Amounts, rates and calculated durations |
+| `income-tax-return` | personal-taxation | partial | Deadlines and waiting periods; Alternatives; Conditions on a whole procedure; Step that leads into another procedure; What a step or procedure produces; Amounts, rates and calculated durations |
+| `income-tax-return-correction` | personal-taxation | partial | Deadlines and waiting periods; Alternatives; Effects, sanctions and decisions |
+| `tax-debt-deferral` | personal-taxation | partial | Deadlines and waiting periods; Alternatives; Conditions on a whole procedure; Amounts, rates and calculated durations; Effects, sanctions and decisions |
+| `tax-address-change` | personal-taxation | partial | Deadlines and waiting periods; Alternatives; Step that leads into another procedure; Who acts; Effects, sanctions and decisions |
+| `jobseeker-registration` | employment | partial | Validity periods and recurrence; Alternatives; Conditions on a document, form or channel; Body or variant depending on case or territory; Who acts; Effects, sanctions and decisions |
+| `unemployment-contributory-benefit` | employment | partial | Deadlines and waiting periods; Alternatives; Conditions on a whole procedure; Conditions on a document, form or channel; Body or variant depending on case or territory; What a step or procedure produces; Amounts, rates and calculated durations |
+| `unemployment-assistance-benefit` | employment | partial | Deadlines and waiting periods; Validity periods and recurrence; Alternatives; Conditions on a whole procedure; Conditions on a relation between nodes; Amounts, rates and calculated durations |
+| `birth-and-childcare-benefit` | employment | partial | Alternatives; Conditions on a whole procedure; Conditions on a document, form or channel; Body or variant depending on case or territory; Who acts; Amounts, rates and calculated durations |
+| `tenancy-deposit-lodging` | housing | partial | Deadlines and waiting periods; Alternatives; Conditions on a whole procedure; Conditions on a document, form or channel; What a step or procedure produces; Who acts; Amounts, rates and calculated durations; Effects, sanctions and decisions; Provisions that are not articles |
+| `resale-home-transfer-tax` | housing | partial | Deadlines and waiting periods; Body or variant depending on case or territory; Who acts; Amounts, rates and calculated durations |
+| `cadastral-ownership-change` | housing | partial | Deadlines and waiting periods; Conditions on a document, form or channel; Compound and negated conditions; Who acts |
+| `municipal-register-registration` | housing | partial | Deadlines and waiting periods; Validity periods and recurrence; Alternatives; Conditions on a whole procedure; Conditions on a document, form or channel; Who acts; Amounts, rates and calculated durations; Effects, sanctions and decisions |
+| `birth-registration` | family | partial | Deadlines and waiting periods; Conditions on a document, form or channel; Conditions on a relation between nodes; Compound and negated conditions; Body or variant depending on case or territory; Who acts; Rule changes and conflicting sources; Data a form asks for; Amounts, rates and calculated durations |
+| `marriage-file` | family | partial | Validity periods and recurrence; Alternatives; Conditions on a whole procedure; Body or variant depending on case or territory; Who acts; Data a form asks for; Effects, sanctions and decisions |
+| `death-registration` | family | partial | Deadlines and waiting periods; Alternatives; Body or variant depending on case or territory; Who acts; Rule changes and conflicting sources; Effects, sanctions and decisions |
+| `last-wills-certificate` | family | partial | Deadlines and waiting periods; Validity periods and recurrence; Alternatives; Conditions on a whole procedure; Conditions on a document, form or channel; Body or variant depending on case or territory; Amounts, rates and calculated durations; Effects, sanctions and decisions |
+| `nie-assignment` | immigration | partial | Deadlines and waiting periods; Conditions on a whole procedure; Conditions on a document, form or channel; Body or variant depending on case or territory; What a step or procedure produces; Who acts; Data a form asks for; Amounts, rates and calculated durations; Effects, sanctions and decisions |
+| `eu-citizen-registration-certificate` | immigration | partial | Deadlines and waiting periods; Alternatives; Conditions on a whole procedure; Conditions on a document, form or channel; Conditions on a relation between nodes; Compound and negated conditions; What a step or procedure produces; Amounts, rates and calculated durations |
+| `eu-family-member-residence-card` | immigration | partial | Deadlines and waiting periods; Validity periods and recurrence; Alternatives; Conditions on a whole procedure; Conditions on a relation between nodes; Compound and negated conditions; What a step or procedure produces; Who acts; Amounts, rates and calculated durations; Effects, sanctions and decisions |
+| `nationality-by-residence` | immigration | partial | Deadlines and waiting periods; Validity periods and recurrence; Alternatives; Conditions on a whole procedure; Conditions on a document, form or channel; Body responsible for a single step; Who acts; Amounts, rates and calculated durations; Effects, sanctions and decisions |
+
+| Total | Count |
+|---|---|
+| procedures | 30 |
+| self-employment | 5 |
+| vehicles | 5 |
+| personal-taxation | 4 |
+| employment | 4 |
+| housing | 4 |
+| family | 4 |
+| immigration | 4 |
+| partial | 30 |
+
+## Gaps
+
+Every item of every `missing` list falls under at least one concept below; an item with two facts falls under two. Concepts classed `expressible` were drawn in the entries that listed them, and those items left `missing`. The only gap that needs a new node or relation type is "What a step or procedure produces".
+
+| Concept | Class | Needs | Procedures | Answer |
+|---|---|---|---|---|
+| Filing at a public registry office | expressible | nothing | `unemployment-contributory-benefit` | Drawn: a second `Channel` node, `public-registry-office`, reached by `via`. |
+| Notification of the decision | expressible | nothing | `birth-and-childcare-benefit` | Drawn: a `receive-decision-notification` step, after the claim by `precedes`, with its own `Channel` by `via`. |
+| Actions needed only in some cases | expressible | nothing | `self-employed-deregistration`, `tax-debt-deferral`, `municipal-register-registration`, `death-registration`, `last-wills-certificate` | Drawn: where the case calls for a separate action, a `Step` of its own with `applies_if` to a `Requirement`. |
+| Deadlines and waiting periods | general extension | field | `self-employed-registration`, `self-employed-deregistration`, `vat-quarterly-return`, `income-tax-instalment`, `self-employed-cessation-benefit`, `used-car-transfer`, `driving-licence-renewal`, `income-tax-return`, `income-tax-return-correction`, `tax-debt-deferral`, `tax-address-change`, `unemployment-contributory-benefit`, `unemployment-assistance-benefit`, `tenancy-deposit-lodging`, `resale-home-transfer-tax`, `cadastral-ownership-change`, `municipal-register-registration`, `birth-registration`, `death-registration`, `last-wills-certificate`, `nie-assignment`, `eu-citizen-registration-certificate`, `eu-family-member-residence-card`, `nationality-by-residence` | A field on `Procedure` or `Step`: reference event, before or after, length and unit. See Deadlines below. |
+| Validity periods and recurrence | general extension | field | `vat-quarterly-return`, `income-tax-instalment`, `vehicle-deregistration`, `driving-licence-renewal`, `jobseeker-registration`, `unemployment-assistance-benefit`, `municipal-register-registration`, `marriage-file`, `last-wills-certificate`, `eu-family-member-residence-card`, `nationality-by-residence` | A field for how long a result or request lasts and how often a step or procedure repeats. |
+| Alternatives | general extension | field | `vat-quarterly-return`, `self-employed-cessation-benefit`, `used-car-transfer`, `new-vehicle-registration`, `vehicle-deregistration`, `driving-licence-duplicate`, `income-tax-return`, `income-tax-return-correction`, `tax-debt-deferral`, `tax-address-change`, `jobseeker-registration`, `unemployment-contributory-benefit`, `unemployment-assistance-benefit`, `birth-and-childcare-benefit`, `tenancy-deposit-lodging`, `municipal-register-registration`, `marriage-file`, `death-registration`, `last-wills-certificate`, `eu-citizen-registration-certificate`, `eu-family-member-residence-card`, `nationality-by-residence` | A field on edges that groups the targets of which one suffices, or the routes of which one is taken. See Alternative prerequisites below. |
+| Conditions on a whole procedure | general extension | pair | `self-employed-registration`, `self-employed-deregistration`, `vat-quarterly-return`, `income-tax-instalment`, `self-employed-cessation-benefit`, `used-car-transfer`, `new-vehicle-registration`, `vehicle-deregistration`, `driving-licence-renewal`, `driving-licence-duplicate`, `income-tax-return`, `tax-debt-deferral`, `unemployment-contributory-benefit`, `unemployment-assistance-benefit`, `birth-and-childcare-benefit`, `tenancy-deposit-lodging`, `municipal-register-registration`, `marriage-file`, `last-wills-certificate`, `nie-assignment`, `eu-citizen-registration-certificate`, `eu-family-member-residence-card`, `nationality-by-residence` | A new pair, `applies_if` from `Procedure` to `Requirement`. See Conditions on a procedure below. |
+| Conditions on a document, form or channel | general extension | pair | `self-employed-registration`, `used-car-transfer`, `new-vehicle-registration`, `driving-licence-duplicate`, `jobseeker-registration`, `unemployment-contributory-benefit`, `birth-and-childcare-benefit`, `tenancy-deposit-lodging`, `cadastral-ownership-change`, `municipal-register-registration`, `birth-registration`, `last-wills-certificate`, `nie-assignment`, `eu-citizen-registration-certificate`, `nationality-by-residence` | New pairs, `applies_if` from `Document`, `FormOrFee` or `Channel` to `Requirement`. An invented step could carry the condition, but the sources describe one submission, not a further action. A node shared by several steps would carry the condition to all of them, so #18 has to settle whether such nodes are split. |
+| Conditions on a relation between nodes | general extension | field | `self-employed-registration`, `self-employed-cessation-benefit`, `unemployment-assistance-benefit`, `birth-registration`, `eu-citizen-registration-certificate`, `eu-family-member-residence-card` | A field on an edge naming the `Requirement` under which `requires`, `triggers_obligation` or another relation holds. |
+| Compound and negated conditions | general extension | field | `new-vehicle-registration`, `cadastral-ownership-change`, `birth-registration`, `eu-citizen-registration-certificate`, `eu-family-member-residence-card` | A field on `Requirement` for and, or, not and exceptions over simpler conditions. |
+| Body or variant depending on case or territory | general extension | field | `self-employed-cessation-benefit`, `used-car-transfer`, `driving-licence-renewal`, `driving-licence-duplicate`, `jobseeker-registration`, `unemployment-contributory-benefit`, `birth-and-childcare-benefit`, `resale-home-transfer-tax`, `birth-registration`, `marriage-file`, `death-registration`, `last-wills-certificate`, `nie-assignment` | A field on `competence_of` and on variant nodes naming the territory or case in which each applies. |
+| Body responsible for a single step | general extension | pair | `used-car-transfer`, `new-vehicle-registration`, `nationality-by-residence` | A new pair, `competence_of` from `Step` to `Agency`. |
+| Step that leads into another procedure | general extension | pair | `income-tax-return`, `tax-address-change` | A new pair from `Step` to `Procedure`, for example on `involves`; no existing relation allows it. |
+| What a step or procedure produces | general extension | type | `used-car-transfer`, `new-vehicle-registration`, `vehicle-deregistration`, `driving-licence-renewal`, `driving-licence-duplicate`, `income-tax-return`, `unemployment-contributory-benefit`, `tenancy-deposit-lodging`, `nie-assignment`, `eu-citizen-registration-certificate`, `eu-family-member-residence-card` | Only a new relation type can say this, for example `produces` from `Step` to `Document`: `requires` means the document is needed, not issued. Open decision for the maintainer; not added here. |
+| Who acts | general extension | field | `self-employed-cessation-benefit`, `new-vehicle-registration`, `vehicle-deregistration`, `tax-address-change`, `jobseeker-registration`, `birth-and-childcare-benefit`, `tenancy-deposit-lodging`, `resale-home-transfer-tax`, `cadastral-ownership-change`, `municipal-register-registration`, `birth-registration`, `marriage-file`, `death-registration`, `nie-assignment`, `eu-family-member-residence-card`, `nationality-by-residence` | A field on `Step` or `Procedure` for the performer (applicant, employer, dealer, notary, the agency on its own initiative), and on `Agency` to mark a private body that handles a claim or a file. No new node type is proposed. |
+| Rule changes and conflicting sources | general extension | field | `income-tax-instalment`, `birth-registration`, `death-registration` | A field for the date from which a fact holds and for a note that sources disagree. |
+| Data a form asks for | procedure-specific | field | `self-employed-registration`, `self-employed-deregistration`, `birth-registration`, `marriage-file`, `nie-assignment` | Not to be modelled: the list of data stays on the official page. |
+| Amounts, rates and calculated durations | procedure-specific | field | `self-employed-registration`, `vat-quarterly-return`, `income-tax-instalment`, `self-employed-cessation-benefit`, `used-car-transfer`, `new-vehicle-registration`, `vehicle-deregistration`, `driving-licence-renewal`, `driving-licence-duplicate`, `income-tax-return`, `tax-debt-deferral`, `unemployment-contributory-benefit`, `unemployment-assistance-benefit`, `birth-and-childcare-benefit`, `tenancy-deposit-lodging`, `resale-home-transfer-tax`, `municipal-register-registration`, `birth-registration`, `last-wills-certificate`, `nie-assignment`, `eu-citizen-registration-certificate`, `eu-family-member-residence-card`, `nationality-by-residence` | Not to be modelled: amounts, rates, counts and calculated durations stay on the official page. |
+| Effects, sanctions and decisions | procedure-specific | field | `self-employed-registration`, `self-employed-deregistration`, `income-tax-return-correction`, `tax-debt-deferral`, `tax-address-change`, `jobseeker-registration`, `tenancy-deposit-lodging`, `municipal-register-registration`, `marriage-file`, `death-registration`, `last-wills-certificate`, `nie-assignment`, `eu-family-member-residence-card`, `nationality-by-residence` | Not to be modelled: consequences, refusal by silence, appeals and later uses stay on the official page. |
+| Provisions that are not articles | procedure-specific | field | `tenancy-deposit-lodging` | Not to be modelled: the one case, an additional provision, stays on the official page. |
+
+### Alternative prerequisites
+
+The initial types cannot say that one of several things suffices. In `vat-quarterly-return` an electronic certificate, Cl@ve or an EU eID identifies the filer; in `income-tax-return` Cl@ve, an electronic certificate or a reference number does. One `requires` edge per means would read as all of them being needed. A single node for "identification" hides which means exist and cannot point to the procedure for obtaining each. A marker shared by the edges of one group is enough.
+
+Needs: a field.
+
+### Conditions on a procedure
+
+`applies_if` starts only at a `Step`, so a condition on the whole `Procedure` has nowhere to go. In `nationality-by-residence` the required period of residence, and in `unemployment-contributory-benefit` the 360 days contributed, decide whether the person may claim at all. In `driving-licence-renewal` a licence without points cannot be renewed. Hanging the condition on the first step would say that only that step is skipped.
+
+Needs: a pair (`Procedure` to `Requirement` on `applies_if`).
+
+### Ordering between procedures
+
+`death-registration` comes before `last-wills-certificate`, whose request needs the death to be registered.
+
+- `requires` (`Procedure` to `Procedure`) says that the first procedure is a prerequisite of the second, not which step needs which. The last-wills entry draws this.
+- `precedes` (`Step` to `Step`) is not limited to steps of one procedure, so `register-death` can precede `attach-death-certificate`. The `yaml` block would have to list the other procedure's step as a node, and only that procedure's block says where it belongs.
+- `triggers_obligation` says that a duty arises, as `self-employed-registration` does for `vat-quarterly-return`. Asking for the certificate is not a duty, so it does not fit this case.
+- None of the three says that the certificate issued by one procedure is the one the other asks for; that is the gap "What a step or procedure produces". The wait of 15 days falls under deadlines.
+
+Needs: nothing for the ordering itself.
+
+### Deadlines
+
+No type or field holds a time limit. The cases differ in kind:
+
+- Before an event: `driving-licence-renewal` can be done only within a window before expiry, and `self-employed-registration` must be done before the activity starts, no more than 60 days ahead.
+- After an event: `tenancy-deposit-lodging` counts from the signing of the contract, `nationality-by-residence` from the notification of the grant, and `cadastral-ownership-change` from the acquisition.
+- Waiting period: `last-wills-certificate` cannot be requested until days have passed since the death.
+
+A `Requirement` states when a step applies, not by when it must be done. A field needs the reference event, the direction, the length and the unit.
+
+Needs: a field.
+
+## Second official source
+
+A second page is another official URL, not an e-office home page, that covers the same node: for a `Procedure` or an `OfficialPage`, the same procedure, though not necessarily every fact of the first page. `yes` would mean that every case studied has one; `some cases` that only part do.
+
+No second page is recorded for `new-vehicle-registration`, `driving-licence-renewal`, `driving-licence-duplicate`, `unemployment-contributory-benefit` and `resale-home-transfer-tax`. Their only `OfficialPage` nodes have no fallback either, so requiring `fallback_url` would reject these procedures and pages until one is found. A search for a second page was made only for the transfer tax, and it was not exhaustive.
+
+| Node type | Second page exists | Evidence | fallback_url |
+|---|---|---|---|
+| `LifeEvent` | no | Looked at the life-event index of administracion.gob.es and the pages cited: one page per event at most. | optional |
+| `Procedure` | some cases | EU registration certificate: [police e-office](https://sede.policia.gob.es/portalCiudadano/_es/tramites_extranjeria_tramite_certificadoregistro_ciudadanoue.php) and [administracion.gob.es](https://administracion.gob.es/tu-espacio-europeo/derechos-obligaciones/ciudadanos/residencia/obtencion-residencia/inscribirte-residente). Five procedures have none, named above. | required |
+| `Step` | some cases | Booking the Madrid register appointment: [procedure sheet](https://sede.madrid.es/portal/site/tramites/menuitem.62876cb64654a55e2dbd7003a8a409a0/?vgnextoid=3e3debb41f6e2410VgnVCM2000000c205a0aRCRD&vgnextchannel=d6e537c190180210VgnVCM100000c90da8c0RCRD&vgnextfmt=default) and [appointment page](https://www.madrid.es/portales/munimadrid/es/Inicio/Sistema-municipal-de-cita-previa/Proteccion-de-datos-y-regulacion/Tramites-de-Padron-y-censo-electoral-con-cita-previa/?vgnextfmt=default&vgnextoid=3da7968042610810VgnVCM1000001d4a900aRCRD&vgnextchannel=ccb1bd2618d30810VgnVCM1000001d4a900aRCRD). | optional |
+| `Document` | some cases | Proof of the right to use the home: [procedure sheet](https://sede.madrid.es/portal/site/tramites/menuitem.62876cb64654a55e2dbd7003a8a409a0/?vgnextoid=3e3debb41f6e2410VgnVCM2000000c205a0aRCRD&vgnextchannel=d6e537c190180210VgnVCM100000c90da8c0RCRD&vgnextfmt=default) and [register form](https://sede.madrid.es/UnidadesDescentralizadas/UDCEstadistica/TramitesMunicipales/Ficheros/Hoja_padronal.pdf). No page about one document was found in the other cases checked. | optional |
+| `FormOrFee` | some cases | Cadastre form 900D: [the form](https://www.catastro.hacienda.gob.es/documentos/900D.pdf) and [Cadastre procedures page](https://www.catastro.hacienda.gob.es/es-ES/procedimientos_tramites.html). | optional |
+| `Requirement` | some cases | Stay of more than three months: [police e-office](https://sede.policia.gob.es/portalCiudadano/_es/tramites_extranjeria_tramite_certificadoregistro_ciudadanoue.php) and [administracion.gob.es](https://administracion.gob.es/tu-espacio-europeo/derechos-obligaciones/ciudadanos/residencia/obtencion-residencia/inscribirte-residente). No page is devoted to a condition. | optional |
+| `Agency` | no | Looked for a page about an agency itself among the pages cited: they name it in passing, and home pages do not count. | optional |
+| `Channel` | some cases | Appointment by phone or online in Madrid: [register form](https://sede.madrid.es/UnidadesDescentralizadas/UDCEstadistica/TramitesMunicipales/Ficheros/Hoja_padronal.pdf) and [appointment page](https://www.madrid.es/portales/munimadrid/es/Inicio/Sistema-municipal-de-cita-previa/Proteccion-de-datos-y-regulacion/Tramites-de-Padron-y-censo-electoral-con-cita-previa/?vgnextfmt=default&vgnextoid=3da7968042610810VgnVCM1000001d4a900aRCRD&vgnextchannel=ccb1bd2618d30810VgnVCM1000001d4a900aRCRD). | optional |
+| `Norm` | some cases | Real Decreto 1004/2015: [consolidated text](https://www.boe.es/buscar/act.php?id=BOE-A-2015-12047) and [text as published](https://www.boe.es/diario_boe/txt.php?id=BOE-A-2015-12047). The second lacks later amendments and was checked for this norm only. | optional |
+| `Article` | some cases | Art. 12 of the same decree: [consolidated text](https://www.boe.es/buscar/act.php?id=BOE-A-2015-12047) and [text as published](https://www.boe.es/diario_boe/txt.php?id=BOE-A-2015-12047). Checked for this decree only. | optional |
+| `OfficialPage` | some cases | Tenancy deposit: [e-office page](https://sede.comunidad.madrid/impuestos-tasas-precios-publicos/deposito-fianzas-regimen-general) and [information page](https://www.comunidad.madrid/vivienda/fianzas-arrendamiento). Pages of the five procedures above have none. | required |
+
+`fallback_url` is proposed as required for `Procedure` and `OfficialPage` only. For the other types a second source shows up in single examples, not across the cases.
+
+## Proposed life events
+
+Epics #8 and #9 plan ten events, all listed. Epic #9 leaves room for up to two more from this analysis: the death of a relative and moving to Spain are proposed. Buying a home and stopping self-employed activity are also listed although neither epic plans them. Not analysed means the procedure has no entry here.
+
+| Life event | Procedures | Reason |
+|---|---|---|
+| Getting a digital identity | Obtaining Cl@ve and a digital certificate (not analysed) | Planned in #8; other procedures here accept these as identification. |
+| Becoming self-employed | `self-employed-registration`, `vat-quarterly-return`, `income-tax-instalment` | Planned in #8; registration triggers both returns. |
+| Buying or selling a used car | `used-car-transfer` | Planned in #8; one transfer involves both parties and a regional tax. |
+| Renewing the driving licence | `driving-licence-renewal`, `driving-licence-duplicate` | Planned in #8; both are done at the traffic agency. |
+| Losing a job | `jobseeker-registration`, `unemployment-contributory-benefit`, `unemployment-assistance-benefit` | Claiming unemployment benefit is planned in #8; registration is its prerequisite. |
+| Filing the income tax return | `income-tax-return`, `income-tax-return-correction`, `tax-debt-deferral` | Planned in #9; correction and deferral start from the return. |
+| Having a child | `birth-registration`, `birth-and-childcare-benefit`, `municipal-register-registration` | Planned in #9; registration and leave benefit follow the birth. |
+| Getting married | `marriage-file` | Planned in #9; the file comes before the ceremony. |
+| Changing address | `municipal-register-registration`, `tax-address-change` | Planned in #9; the register and the tax address are changed separately. |
+| Retiring | Retirement pension (not analysed) | Planned in #9. |
+| Death of a relative | `death-registration`, `last-wills-certificate` | Proposed for #9; a chain between two procedures with a waiting period. |
+| Moving to Spain | `nie-assignment`, `eu-citizen-registration-certificate`, `eu-family-member-residence-card`, `municipal-register-registration` | Proposed for #9; covers the immigration domain and conditions on a whole procedure. |
+| Buying a home | `resale-home-transfer-tax`, `cadastral-ownership-change` | Joins a regional tax and a state declaration after one purchase. |
+| Stopping self-employed activity | `self-employed-deregistration`, `self-employed-cessation-benefit` | Closes the path opened by becoming self-employed. |
