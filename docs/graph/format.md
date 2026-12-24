@@ -1,0 +1,241 @@
+# Graph file format
+
+A graph file is YAML that lists nodes and, for each node, its outgoing edges.
+The validator (`packages/graph-schema/src/validate.ts`) checks the files against
+`graph/vocabulary.yaml`; the node and relation pages under `docs/graph/` describe the
+types in detail.
+
+## Files
+
+- Top-level key: `nodes` only. Any other top-level key is an error (`unknown_key`).
+- `nodes` is a list of node mappings. `nodes: []` is valid; omitting the list is `missing_nodes`.
+- Split the graph across as many files as needed. The validator reads all files together, so an edge in one file may point to a node in another.
+
+## Nodes
+
+Every node has these fields:
+
+- `id` (required): kebab-case, unique across all files.
+- `type` (required): a node type from the vocabulary.
+- `title`, `description` (required): text.
+- `url` (required): HTTPS URL of the official pointer.
+- `fallback_url` (optional): HTTPS URL used when `url` degrades. Must differ from `url`. Required for `Procedure` and `OfficialPage`.
+- `locator` (required): where in the official page the information is (see Locators).
+- `scope` (required): where the rule applies (see Scope).
+- `status` (required): `ok`, `needs_review`, `link_degraded`, `unverifiable` or `withdrawn`.
+- `last_verified`, `reviewer` (optional): text. Required when `status` is `ok` (see The `ok` status).
+
+Fields of each node type beyond the common ones:
+
+- `Step`: `deadline_text` (optional).
+- `FormOrFee`: `code` (optional, text).
+- `Requirement`: `condition` (required, text).
+- `Channel`: `kind` (required): `clave`, `certificate`, `appointment`, `in_person`, `online`, `phone` or `post`.
+- `Norm`: `boe_id` (optional).
+- `LifeEvent`, `Procedure`, `Document`, `Agency`, `Article`, `OfficialPage`: no own fields.
+
+Any other field on a node is an error (`unknown_field`).
+
+## Relations and edges
+
+Outgoing edges go under `relations`, a mapping from relation type name to a list of edges:
+
+```
+relations:
+  <relation-type>:
+    - {to: <id>, <edge field>: <value>}
+```
+
+- Relation type names come from `graph/vocabulary.yaml` (`involves`, `has_step`, `precedes`, `requires`, `applies_if`, `triggers_obligation`, `via`, `done_at`, `competence_of`, `regulated_by`, `part_of`).
+- Each edge is a mapping with `to` (required): the id of the target node. The endpoint pair (source type, target type) must be allowed by the relation type in the vocabulary.
+- Edge fields: `to` and the relation fields. The only relation field is `one_of` (see `one_of`). Any other edge field is an error (`unknown_edge_field`).
+- `many_to_one` relations (`part_of`) allow one distinct target per source node.
+
+## Identifiers
+
+`id` and `to` must match `^[a-z0-9]+(-[a-z0-9]+)*$`: lowercase letters and digits, single hyphens between parts. Examples: `renew-id-card`, `step-2`.
+
+Ids are unique across all files. A repeated id is `duplicate_id`. A `to` that names no node is `dangling_reference`.
+
+## Locators
+
+`locator` takes one of:
+
+- `boe:<id>`: an identifier in the Spanish official gazette (BOE). `<id>` is letters, digits and hyphens, for example `boe:BOE-A-2015-10000`.
+- `css:<selector>`: a CSS selector on the page, for example `css:main #content`.
+- `heading:<text>`: the text of a heading on the page, for example `heading:Submit the application`.
+- `page`: the whole page. Exactly this word.
+
+Anything else is `bad_locator`.
+
+## Scope
+
+`scope` takes one of:
+
+- `state`: the whole country.
+- `community:01` to `community:19`: an autonomous community, by two-digit INE code. `01` to `19` only.
+- `municipality:` followed by five digits: an INE municipality code. The first two digits are the province, `01` to `52`; the last three are the municipality within the province. For example `municipality:28079`.
+
+Anything else is `bad_scope`.
+
+## URLs
+
+- `url` and `fallback_url` must start with `https://` and contain no whitespace. Otherwise `url_not_https`.
+- `fallback_url` must differ from `url` (`fallback_equals_url`).
+- `fallback_url` is required for `Procedure` and `OfficialPage` (`missing_fallback_url`).
+
+## The `ok` status
+
+A node with `status: ok` must also have a non-blank `reviewer` and `last_verified`. Otherwise `ok_without_reviewer` or `ok_without_last_verified`. Use `needs_review` or `unverifiable` when no reviewer has checked the node.
+
+## `one_of`
+
+`one_of` is an optional text field on an edge. Edges from the same source node, with the same relation type and the same `one_of` value form a group. One target of the group is enough: the requirement is satisfied by any one of them.
+
+- A group needs at least two different targets. A group with one target is `single_target_one_of`. Repeating the same target does not count as a second one.
+- The name is local to the source node and relation type. The same name may be reused on another node.
+- Edges without `one_of` each count on their own: every such target is required.
+
+## Splitting across files
+
+Any split works, as long as ids are unique and each file has its own `nodes` list. Keep a procedure with its steps where that helps reading; the validator does not care.
+
+## Quoting values
+
+YAML reads some plain values differently from the text the validator expects. Quote them:
+
+- Always quote `css:` and `heading:` locators. In YAML a `#` preceded by a space starts a comment, so `css:main #content` is read as `css:main`. That value is still a valid locator, so no error appears, but the selector is wrong. Write `"css:main #content"`.
+- Quote codes that look like numbers, such as `"036"`. Unquoted, `036` is read as the number 36, which is not text (`wrong_type`).
+
+`municipality:28079` and `boe:BOE-A-2015-10000` need no quotes: the colon is not followed by a space.
+
+## Example
+
+The example validates against `graph/vocabulary.yaml` with no errors. It shows a procedure, its steps, a `one_of` group with two Document targets (the step needs one proof of identity), and a `FormOrFee` with a quoted code.
+
+```yaml
+nodes:
+  - id: renew-id-card
+    type: Procedure
+    title: Renew the national identity card
+    description: Renewal of the national identity card when it expires.
+    url: https://www.boe.es/eli/es/rd/2015/10/23/1553
+    fallback_url: https://www.interior.gob.es/
+    locator: "css:main #content"
+    scope: state
+    status: ok
+    reviewer: review-team
+    last_verified: "2026-12-01"
+    relations:
+      has_step:
+        - {to: submit-application}
+        - {to: pay-fee}
+      competence_of:
+        - {to: interior-ministry}
+  - id: submit-application
+    type: Step
+    title: Submit the application
+    description: Present the application with proof of identity.
+    url: https://www.interior.gob.es/
+    locator: "heading:Submit the application"
+    scope: state
+    status: ok
+    reviewer: review-team
+    last_verified: "2026-12-01"
+    deadline_text: Within 30 days
+    relations:
+      requires:
+        - {to: application-form}
+        - {to: expired-id-card, one_of: proof-of-identity}
+        - {to: passport, one_of: proof-of-identity}
+      via:
+        - {to: police-station}
+      precedes:
+        - {to: pay-fee}
+  - id: pay-fee
+    type: Step
+    title: Pay the fee
+    description: Pay the fee before the application is filed.
+    url: https://www.interior.gob.es/
+    locator: "heading:Pay the fee"
+    scope: state
+    status: ok
+    reviewer: review-team
+    last_verified: "2026-12-01"
+    relations:
+      requires:
+        - {to: fee-form}
+  - id: expired-id-card
+    type: Document
+    title: Expired identity card
+    description: The identity card being renewed.
+    url: https://www.boe.es/eli/es/rd/2015/10/23/1553
+    locator: page
+    scope: state
+    status: ok
+    reviewer: review-team
+    last_verified: "2026-12-01"
+  - id: passport
+    type: Document
+    title: Passport
+    description: Valid passport, an alternative proof of identity.
+    url: https://www.boe.es/eli/es/rd/2015/10/23/1553
+    locator: page
+    scope: state
+    status: ok
+    reviewer: review-team
+    last_verified: "2026-12-01"
+  - id: application-form
+    type: FormOrFee
+    title: Application form
+    description: Form to complete for the renewal.
+    url: https://www.interior.gob.es/
+    locator: "heading:Forms"
+    scope: state
+    status: ok
+    reviewer: review-team
+    last_verified: "2026-12-01"
+    code: "036"
+  - id: fee-form
+    type: FormOrFee
+    title: Fee form
+    description: Form that settles the fee.
+    url: https://www.interior.gob.es/
+    locator: "heading:Fees"
+    scope: state
+    status: ok
+    reviewer: review-team
+    last_verified: "2026-12-01"
+    code: "790"
+  - id: police-station
+    type: Channel
+    title: Police station
+    description: In-person filing at the police station of the municipality.
+    url: https://www.interior.gob.es/
+    locator: "heading:Offices"
+    scope: municipality:28079
+    status: ok
+    reviewer: review-team
+    last_verified: "2026-12-01"
+    kind: in_person
+  - id: interior-ministry
+    type: Agency
+    title: Interior ministry
+    description: Ministry responsible for the identity card.
+    url: https://www.interior.gob.es/
+    locator: "heading:Ministry"
+    scope: state
+    status: ok
+    reviewer: review-team
+    last_verified: "2026-12-01"
+```
+
+## Regenerating the schema
+
+`docs/graph/schema-1.0.0.json` is generated from `graph/vocabulary.yaml`. The test in `packages/graph-schema/test/schema.test.ts` compares the generated text with the committed file using `toMatchFileSnapshot`. To rewrite the file after a vocabulary change, run from the repository root:
+
+```bash
+pnpm vitest run packages/graph-schema -t "T20 AC-2:" -u
+```
+
+Without `-u`, a stale or missing file makes the test fail.
