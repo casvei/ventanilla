@@ -96,6 +96,7 @@ test('T20 AC-1: validate answers from in-memory input without network or clock',
         },
       ],
       edges: [],
+      variables: [],
     },
   });
 });
@@ -117,7 +118,7 @@ test('T20 AC-3: every node and relation is in the model, with its edge fields', 
     { file: 'complete.yaml', text: readFixture('valid/complete.yaml') },
     { file: 'more.yaml', text: graph(node('step-c'), node('step-d')) },
   ]);
-  expect(Object.keys(model).sort()).toEqual(['edges', 'nodes']);
+  expect(Object.keys(model).sort()).toEqual(['edges', 'nodes', 'variables']);
   expect(model.nodes.map((n) => n.id).sort()).toEqual([
     'document-a',
     'document-b',

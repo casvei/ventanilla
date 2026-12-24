@@ -1,0 +1,25 @@
+nodes:
+  - id: procedure-a
+    type: Procedure
+    title: A title
+    description: Does a thing.
+    url: https://example.org/procedure-a
+    locator: page
+    scope: state
+    status: needs_review
+    fallback_url: https://example.org/procedure-a-alt
+    relations:
+      requires:
+        - to: procedure-b
+  - id: procedure-b
+    type: Procedure
+    title: A title
+    description: Does a thing.
+    url: https://example.org/procedure-b
+    locator: page
+    scope: state
+    status: needs_review
+    fallback_url: https://example.org/procedure-b-alt
+    relations:
+      requires:
+        - to: procedure-a
