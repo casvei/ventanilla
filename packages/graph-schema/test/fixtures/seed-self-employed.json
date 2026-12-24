@@ -1,0 +1,27 @@
+{
+  "evidenceFile": "docs/evidence/becoming-self-employed.md",
+  "lifeEvent": "becoming-self-employed",
+  "registration": "self-employed-registration",
+  "prerequisites": ["clave-registration", "digital-certificate"],
+  "obligations": ["vat-quarterly-return", "income-tax-instalment"],
+  "group": "identification",
+  "steps": {
+    "census": "file-census-registration",
+    "number": "request-social-security-number",
+    "scheme": "register-in-reta"
+  },
+  "form": { "id": "modelo-036", "code": "036" },
+  "documents": ["identity-document", "social-security-number", "bank-account"],
+  "agencies": { "tax": "aeat", "socialSecurity": "tgss" },
+  "articles": [
+    { "id": "rd-1065-2007-art-9", "norm": "rd-1065-2007", "locator": "boe:a9", "boeId": "BOE-A-2007-15984" },
+    { "id": "rdl-8-2015-art-305", "norm": "rdl-8-2015", "locator": "boe:a305", "boeId": "BOE-A-2015-11724" },
+    { "id": "rdl-8-2015-art-307", "norm": "rdl-8-2015", "locator": "boe:a307", "boeId": "BOE-A-2015-11724" },
+    { "id": "rd-84-1996-art-32", "norm": "rd-84-1996", "locator": "boe:a32", "boeId": "BOE-A-1996-4447" },
+    { "id": "rd-84-1996-art-46", "norm": "rd-84-1996", "locator": "boe:a46", "boeId": "BOE-A-1996-4447" }
+  ],
+  "variable": "has-social-security-number",
+  "requirement": "no-social-security-number",
+  "officialDomains": ["gob.es", "seg-social.es", "boe.es"],
+  "otherWayWord": "papel"
+}
