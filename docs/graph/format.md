@@ -119,8 +119,8 @@ nodes:
     type: Procedure
     title: Renew the national identity card
     description: Renewal of the national identity card when it expires.
-    url: https://www.boe.es/eli/es/rd/2015/10/23/1553
-    fallback_url: https://www.interior.gob.es/
+    url: https://www.example.org/renew-id-card
+    fallback_url: https://www.example.org/renew-id-card-fallback
     locator: "css:main #content"
     scope: state
     status: ok
@@ -136,7 +136,7 @@ nodes:
     type: Step
     title: Submit the application
     description: Present the application with proof of identity.
-    url: https://www.interior.gob.es/
+    url: https://www.example.org/submit-application
     locator: "heading:Submit the application"
     scope: state
     status: ok
@@ -156,7 +156,7 @@ nodes:
     type: Step
     title: Pay the fee
     description: Pay the fee before the application is filed.
-    url: https://www.interior.gob.es/
+    url: https://www.example.org/pay-fee
     locator: "heading:Pay the fee"
     scope: state
     status: ok
@@ -169,7 +169,7 @@ nodes:
     type: Document
     title: Expired identity card
     description: The identity card being renewed.
-    url: https://www.boe.es/eli/es/rd/2015/10/23/1553
+    url: https://www.example.org/expired-id-card
     locator: page
     scope: state
     status: ok
@@ -179,7 +179,7 @@ nodes:
     type: Document
     title: Passport
     description: Valid passport, an alternative proof of identity.
-    url: https://www.boe.es/eli/es/rd/2015/10/23/1553
+    url: https://www.example.org/passport
     locator: page
     scope: state
     status: ok
@@ -189,7 +189,7 @@ nodes:
     type: FormOrFee
     title: Application form
     description: Form to complete for the renewal.
-    url: https://www.interior.gob.es/
+    url: https://www.example.org/application-form
     locator: "heading:Forms"
     scope: state
     status: ok
@@ -200,7 +200,7 @@ nodes:
     type: FormOrFee
     title: Fee form
     description: Form that settles the fee.
-    url: https://www.interior.gob.es/
+    url: https://www.example.org/fee-form
     locator: "heading:Fees"
     scope: state
     status: ok
@@ -211,7 +211,7 @@ nodes:
     type: Channel
     title: Police station
     description: In-person filing at the police station of the municipality.
-    url: https://www.interior.gob.es/
+    url: https://www.example.org/police-station
     locator: "heading:Offices"
     scope: municipality:28079
     status: ok
@@ -222,7 +222,7 @@ nodes:
     type: Agency
     title: Interior ministry
     description: Ministry responsible for the identity card.
-    url: https://www.interior.gob.es/
+    url: https://www.example.org/interior-ministry
     locator: "heading:Ministry"
     scope: state
     status: ok
