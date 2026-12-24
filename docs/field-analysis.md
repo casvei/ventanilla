@@ -3010,3 +3010,824 @@ edges:
   - {from: book-register-appointment, relation: precedes, to: submit-register-request}
   - {from: submit-register-request, relation: precedes, to: provide-consents}
 ```
+
+## Family
+
+### Birth registration in the Civil Registry (*Inscripción de nacimiento en el Registro Civil*)
+
+Records a birth, with its date, time, place, the child's identity, sex and parentage. Health centres send the declaration electronically within 72 hours of the birth; where that is not done or the case requires appearing in person, those obliged declare it at the Civil Registry within ten days.
+
+- **Competent agency:** Registro Civil (Civil Registry office, municipal or consular)
+- **Regulating norm:** [Ley 20/2011, de 21 de julio, del Registro Civil, art. 44](https://www.boe.es/buscar/act.php?id=BOE-A-2011-12628)
+- **Regulating norm:** [Ley 20/2011, de 21 de julio, del Registro Civil, art. 45](https://www.boe.es/buscar/act.php?id=BOE-A-2011-12628)
+- **Regulating norm:** [Ley 20/2011, de 21 de julio, del Registro Civil, art. 46](https://www.boe.es/buscar/act.php?id=BOE-A-2011-12628)
+- **Regulating norm:** [Ley 20/2011, de 21 de julio, del Registro Civil, art. 47](https://www.boe.es/buscar/act.php?id=BOE-A-2011-12628)
+- **Official page:** [Solicitud de inscripción de nacimiento](https://www.mjusticia.gob.es/ciudadania/tramites/solicitud-inscripcion-nacimiento)
+- **Official page:** [Declaración de Nacimiento en el Registro Civil (Acceso para centros sanitarios)](https://www.mjusticia.gob.es/ciudadania/tramites/inscripcion-nacimiento-hospitales)
+- **Official page:** [Inscripción de Nacimiento (sede electrónica)](https://sede.mjusticia.gob.es/es/tramites/inscripcion-nacimiento)
+- **Official page:** [Inscripción de nacimiento en el Registro Civil español](https://administracion.gob.es/tu-espacio-europeo/derechos-obligaciones/ciudadanos/familia/menores/nacimiento)
+
+| Node | Type | What it is |
+|---|---|---|
+| `birth-registration` | `Procedure` | Birth registration in the Civil Registry |
+| `birth` | `LifeEvent` | A child is born |
+| `registro-civil` | `Agency` | Registro Civil (Civil Registry) |
+| `birth-report` | `Document` | Medical birth report (parte facultativo de nacimiento) |
+| `birth-declaration-form` | `FormOrFee` | Official birth declaration form signed by the declarant or both parents |
+| `parents-identity-document` | `Document` | Identity documents of the parents and declarants |
+| `proof-of-marriage` | `Document` | Family book or marriage certificate, where the parents are married |
+| `firstborn-birth-certificate` | `Document` | Birth certificate of the first child or its family book page, where applicable |
+| `marriage-certificate-with-separation-note` | `Document` | Marriage certificate with the separation or divorce note |
+| `separation-or-divorce-judgment` | `Document` | Final separation or divorce judgment (certified copy) |
+| `born-in-health-centre` | `Requirement` | Born in a health centre able to send the declaration electronically, in a case that does not require appearing at the registry |
+| `not-sent-by-health-centre` | `Requirement` | Born outside a health centre, or the declaration was not sent within 72 hours or cannot be sent from the centre |
+| `previous-marriage-presumption` | `Requirement` | The mother or gestating parent has a previous marriage whose presumption of paternity must be rebutted |
+| `de-facto-separation` | `Requirement` | The previous marriage ended only in de facto separation |
+| `declaration-deadline-passed` | `Requirement` | The declaration deadline has passed |
+| `submitted-documents-defective` | `Requirement` | The documents sent contain an error, omission or inaccuracy |
+| `online` | `Channel` | Online |
+| `in-person` | `Channel` | In person |
+| `lrc-art-44` | `Article` | What is registered and how the registration is made |
+| `lrc` | `Norm` | [Ley 20/2011, de 21 de julio, del Registro Civil](https://www.boe.es/buscar/act.php?id=BOE-A-2011-12628) |
+| `lrc-art-45` | `Article` | Who must promote the birth registration |
+| `lrc-art-46` | `Article` | Notification of the birth by health centres |
+| `lrc-art-47` | `Article` | Declaration by others obliged, deadline and late registration |
+| `justice-birth-application-page` | `OfficialPage` | [Solicitud de inscripción de nacimiento](https://www.mjusticia.gob.es/ciudadania/tramites/solicitud-inscripcion-nacimiento) |
+| `justice-birth-hospitals-page` | `OfficialPage` | [Declaración de Nacimiento en el Registro Civil (Acceso para centros sanitarios)](https://www.mjusticia.gob.es/ciudadania/tramites/inscripcion-nacimiento-hospitales) |
+| `justice-birth-e-office-page` | `OfficialPage` | [Inscripción de Nacimiento (sede electrónica)](https://sede.mjusticia.gob.es/es/tramites/inscripcion-nacimiento) |
+| `pag-birth-page` | `OfficialPage` | [Inscripción de nacimiento en el Registro Civil español](https://administracion.gob.es/tu-espacio-europeo/derechos-obligaciones/ciudadanos/familia/menores/nacimiento) |
+| `send-declaration-from-health-centre` | `Step` | Health centre sends the signed declaration and birth report to the Civil Registry within 72 hours |
+| `declare-birth-at-registry` | `Step` | Declare the birth at the Civil Registry office |
+| `rebut-paternity-presumption` | `Step` | Rebut the presumption of paternity of a previous marriage |
+| `attend-with-two-witnesses` | `Step` | Attend the registry with two witnesses |
+| `resolve-late-registration` | `Step` | Obtain a resolution in a registry file before a late declaration is registered |
+| `correct-submitted-documents` | `Step` | Go to the registry to correct the documents sent |
+| `receive-birth-certificate` | `Step` | Receive the literal birth certificate, preferably electronically |
+| `update-family-book` | `Step` | Have the family book updated with the birth |
+| `family-book-update-wanted` | `Requirement` | The parents ask for their family book to be updated |
+
+Edges:
+
+- `birth` `involves` → `birth-registration`
+- `birth-registration` `competence_of` → `registro-civil`
+- `birth-registration` `regulated_by` → `lrc-art-44`, `lrc-art-45`, `lrc-art-46`, `lrc-art-47`
+- `lrc-art-44` `part_of` → `lrc`
+- `lrc-art-45` `part_of` → `lrc`
+- `lrc-art-46` `part_of` → `lrc`
+- `lrc-art-47` `part_of` → `lrc`
+- `birth-registration` `has_step` → `send-declaration-from-health-centre`, `declare-birth-at-registry`, `rebut-paternity-presumption`, `attend-with-two-witnesses`, `resolve-late-registration`, `correct-submitted-documents`, `receive-birth-certificate`, `update-family-book`
+- `send-declaration-from-health-centre` `applies_if` → `born-in-health-centre`
+- `send-declaration-from-health-centre` `requires` → `birth-report`, `birth-declaration-form`, `parents-identity-document`, `proof-of-marriage`, `firstborn-birth-certificate`
+- `send-declaration-from-health-centre` `via` → `online`
+- `send-declaration-from-health-centre` `done_at` → `justice-birth-hospitals-page`, `justice-birth-e-office-page`, `justice-birth-application-page`
+- `declare-birth-at-registry` `applies_if` → `not-sent-by-health-centre`
+- `declare-birth-at-registry` `requires` → `birth-report`, `birth-declaration-form`, `parents-identity-document`, `proof-of-marriage`
+- `declare-birth-at-registry` `via` → `in-person`
+- `declare-birth-at-registry` `done_at` → `justice-birth-application-page`, `pag-birth-page`
+- `rebut-paternity-presumption` `applies_if` → `previous-marriage-presumption`
+- `rebut-paternity-presumption` `requires` → `marriage-certificate-with-separation-note`, `separation-or-divorce-judgment`
+- `rebut-paternity-presumption` `via` → `in-person`
+- `rebut-paternity-presumption` `done_at` → `justice-birth-application-page`
+- `attend-with-two-witnesses` `applies_if` → `de-facto-separation`
+- `attend-with-two-witnesses` `via` → `in-person`
+- `attend-with-two-witnesses` `done_at` → `justice-birth-application-page`
+- `resolve-late-registration` `applies_if` → `declaration-deadline-passed`
+- `resolve-late-registration` `via` → `in-person`
+- `resolve-late-registration` `done_at` → `pag-birth-page`, `justice-birth-application-page`
+- `correct-submitted-documents` `applies_if` → `submitted-documents-defective`
+- `correct-submitted-documents` `done_at` → `justice-birth-application-page`
+- `receive-birth-certificate` `done_at` → `justice-birth-application-page`
+- `update-family-book` `applies_if` → `family-book-update-wanted`
+
+| Covered by vocabulary 1.0 | What is missing |
+|---|---|
+| partial | Declaration deadlines (72 hours for the health centre; ten days otherwise, up to 30 with just cause) cannot be expressed.<br>Who must promote the registration (health centre, attending staff, parents, nearest relative) and who may apply depending on marriage cannot be expressed.<br>Proof of marriage and the first child's certificate apply only in some cases: a Document cannot carry its own condition.<br>Non-marital children need both parents' declaration for both lines of parentage: a condition on who signs cannot be expressed.<br>In-person cases such as a minor parent, supported decision measures, an absent or dead parent, foreign parents of different nationalities or a mother who has renounced the child are only partly drawn: one condition per step cannot list these alternatives with their effects.<br>The registry where the birth is recorded (place of birth, parents' domicile within the deadline, consular office, first known place of stay) and the transitional regime of the new registry model cannot be expressed.<br>The data entered (name, order of surnames, parentage, time of birth) cannot be expressed as data items.<br>The procedure is free of charge: a cost of zero cannot be expressed.<br>A foreigner acquiring Spanish nationality must first have the birth registered if not already: a condition on a prerequisite procedure cannot be expressed.<br>The ministry links a data declaration sheet headed Registro Civil Central without saying in which case it is used. |
+
+```yaml
+procedure: birth-registration
+domain: family
+coverage: "partial"
+missing:
+  - "Declaration deadlines (72 hours for the health centre; ten days otherwise, up to 30 with just cause) cannot be expressed."
+  - "Who must promote the registration (health centre, attending staff, parents, nearest relative) and who may apply depending on marriage cannot be expressed."
+  - "Proof of marriage and the first child's certificate apply only in some cases: a Document cannot carry its own condition."
+  - "Non-marital children need both parents' declaration for both lines of parentage: a condition on who signs cannot be expressed."
+  - "In-person cases such as a minor parent, supported decision measures, an absent or dead parent, foreign parents of different nationalities or a mother who has renounced the child are only partly drawn: one condition per step cannot list these alternatives with their effects."
+  - "The registry where the birth is recorded (place of birth, parents' domicile within the deadline, consular office, first known place of stay) and the transitional regime of the new registry model cannot be expressed."
+  - "The data entered (name, order of surnames, parentage, time of birth) cannot be expressed as data items."
+  - "The procedure is free of charge: a cost of zero cannot be expressed."
+  - "A foreigner acquiring Spanish nationality must first have the birth registered if not already: a condition on a prerequisite procedure cannot be expressed."
+  - "The ministry links a data declaration sheet headed Registro Civil Central without saying in which case it is used."
+nodes:
+  - {id: birth-registration, type: Procedure}
+  - {id: birth, type: LifeEvent}
+  - {id: registro-civil, type: Agency}
+  - {id: birth-report, type: Document}
+  - {id: birth-declaration-form, type: FormOrFee}
+  - {id: parents-identity-document, type: Document}
+  - {id: proof-of-marriage, type: Document}
+  - {id: firstborn-birth-certificate, type: Document}
+  - {id: marriage-certificate-with-separation-note, type: Document}
+  - {id: separation-or-divorce-judgment, type: Document}
+  - {id: born-in-health-centre, type: Requirement}
+  - {id: not-sent-by-health-centre, type: Requirement}
+  - {id: previous-marriage-presumption, type: Requirement}
+  - {id: de-facto-separation, type: Requirement}
+  - {id: declaration-deadline-passed, type: Requirement}
+  - {id: submitted-documents-defective, type: Requirement}
+  - {id: online, type: Channel}
+  - {id: in-person, type: Channel}
+  - {id: lrc-art-44, type: Article}
+  - {id: lrc, type: Norm}
+  - {id: lrc-art-45, type: Article}
+  - {id: lrc-art-46, type: Article}
+  - {id: lrc-art-47, type: Article}
+  - {id: justice-birth-application-page, type: OfficialPage}
+  - {id: justice-birth-hospitals-page, type: OfficialPage}
+  - {id: justice-birth-e-office-page, type: OfficialPage}
+  - {id: pag-birth-page, type: OfficialPage}
+  - {id: send-declaration-from-health-centre, type: Step}
+  - {id: declare-birth-at-registry, type: Step}
+  - {id: rebut-paternity-presumption, type: Step}
+  - {id: attend-with-two-witnesses, type: Step}
+  - {id: resolve-late-registration, type: Step}
+  - {id: correct-submitted-documents, type: Step}
+  - {id: receive-birth-certificate, type: Step}
+  - {id: update-family-book, type: Step}
+  - {id: family-book-update-wanted, type: Requirement}
+edges:
+  - {from: birth, relation: involves, to: birth-registration}
+  - {from: birth-registration, relation: competence_of, to: registro-civil}
+  - {from: birth-registration, relation: regulated_by, to: lrc-art-44}
+  - {from: lrc-art-44, relation: part_of, to: lrc}
+  - {from: birth-registration, relation: regulated_by, to: lrc-art-45}
+  - {from: lrc-art-45, relation: part_of, to: lrc}
+  - {from: birth-registration, relation: regulated_by, to: lrc-art-46}
+  - {from: lrc-art-46, relation: part_of, to: lrc}
+  - {from: birth-registration, relation: regulated_by, to: lrc-art-47}
+  - {from: lrc-art-47, relation: part_of, to: lrc}
+  - {from: birth-registration, relation: has_step, to: send-declaration-from-health-centre}
+  - {from: birth-registration, relation: has_step, to: declare-birth-at-registry}
+  - {from: birth-registration, relation: has_step, to: rebut-paternity-presumption}
+  - {from: birth-registration, relation: has_step, to: attend-with-two-witnesses}
+  - {from: birth-registration, relation: has_step, to: resolve-late-registration}
+  - {from: birth-registration, relation: has_step, to: correct-submitted-documents}
+  - {from: birth-registration, relation: has_step, to: receive-birth-certificate}
+  - {from: send-declaration-from-health-centre, relation: applies_if, to: born-in-health-centre}
+  - {from: send-declaration-from-health-centre, relation: requires, to: birth-report}
+  - {from: send-declaration-from-health-centre, relation: requires, to: birth-declaration-form}
+  - {from: send-declaration-from-health-centre, relation: requires, to: parents-identity-document}
+  - {from: send-declaration-from-health-centre, relation: requires, to: proof-of-marriage}
+  - {from: send-declaration-from-health-centre, relation: requires, to: firstborn-birth-certificate}
+  - {from: send-declaration-from-health-centre, relation: via, to: online}
+  - {from: send-declaration-from-health-centre, relation: done_at, to: justice-birth-hospitals-page}
+  - {from: send-declaration-from-health-centre, relation: done_at, to: justice-birth-e-office-page}
+  - {from: send-declaration-from-health-centre, relation: done_at, to: justice-birth-application-page}
+  - {from: declare-birth-at-registry, relation: applies_if, to: not-sent-by-health-centre}
+  - {from: declare-birth-at-registry, relation: requires, to: birth-report}
+  - {from: declare-birth-at-registry, relation: requires, to: birth-declaration-form}
+  - {from: declare-birth-at-registry, relation: requires, to: parents-identity-document}
+  - {from: declare-birth-at-registry, relation: requires, to: proof-of-marriage}
+  - {from: declare-birth-at-registry, relation: via, to: in-person}
+  - {from: declare-birth-at-registry, relation: done_at, to: justice-birth-application-page}
+  - {from: declare-birth-at-registry, relation: done_at, to: pag-birth-page}
+  - {from: rebut-paternity-presumption, relation: applies_if, to: previous-marriage-presumption}
+  - {from: rebut-paternity-presumption, relation: requires, to: marriage-certificate-with-separation-note}
+  - {from: rebut-paternity-presumption, relation: requires, to: separation-or-divorce-judgment}
+  - {from: rebut-paternity-presumption, relation: via, to: in-person}
+  - {from: rebut-paternity-presumption, relation: done_at, to: justice-birth-application-page}
+  - {from: attend-with-two-witnesses, relation: applies_if, to: de-facto-separation}
+  - {from: attend-with-two-witnesses, relation: via, to: in-person}
+  - {from: attend-with-two-witnesses, relation: done_at, to: justice-birth-application-page}
+  - {from: resolve-late-registration, relation: applies_if, to: declaration-deadline-passed}
+  - {from: resolve-late-registration, relation: via, to: in-person}
+  - {from: resolve-late-registration, relation: done_at, to: pag-birth-page}
+  - {from: resolve-late-registration, relation: done_at, to: justice-birth-application-page}
+  - {from: correct-submitted-documents, relation: applies_if, to: submitted-documents-defective}
+  - {from: correct-submitted-documents, relation: done_at, to: justice-birth-application-page}
+  - {from: receive-birth-certificate, relation: done_at, to: justice-birth-application-page}
+  - {from: birth-registration, relation: has_step, to: update-family-book}
+  - {from: update-family-book, relation: applies_if, to: family-book-update-wanted}
+```
+
+### Marriage file and marriage registration (*Expediente o acta matrimonial e inscripción del matrimonio*)
+
+Before a civil marriage, the couple prove capacity and absence of impediments through a file at the Civil Registry (or a deed before a notary), which ends in a resolution authorising or refusing the marriage. The marriage is then celebrated and registered.
+
+- **Competent agency:** Registro Civil (Civil Registry office of the domicile of either party, or consular office); a notary may handle the alternative deed
+- **Regulating norm:** [Real Decreto de 24 de julio de 1889 (Código Civil), art. 51](https://www.boe.es/buscar/act.php?id=BOE-A-1889-4763)
+- **Regulating norm:** [Real Decreto de 24 de julio de 1889 (Código Civil), art. 56](https://www.boe.es/buscar/act.php?id=BOE-A-1889-4763)
+- **Regulating norm:** [Ley 20/2011, de 21 de julio, del Registro Civil, art. 58](https://www.boe.es/buscar/act.php?id=BOE-A-2011-12628)
+- **Regulating norm:** [Ley 20/2011, de 21 de julio, del Registro Civil, art. 59](https://www.boe.es/buscar/act.php?id=BOE-A-2011-12628)
+- **Official page:** [Expediente registral y acta de autorización matrimonial](https://www.mjusticia.gob.es/ciudadania/tramites/expediente-registral-acta-autorizacion-matrimonial)
+- **Official page:** [Matrimonio](https://administracion.gob.es/tu-espacio-europeo/derechos-obligaciones/ciudadanos/familia/pareja/matrimonio)
+
+| Node | Type | What it is |
+|---|---|---|
+| `marriage-file` | `Procedure` | Marriage file and marriage registration |
+| `marriage` | `LifeEvent` | Two people decide to marry |
+| `registro-civil` | `Agency` | Registro Civil (Civil Registry) |
+| `marriage-authorisation-request` | `FormOrFee` | Request for authorisation signed by both parties |
+| `identity-document` | `Document` | DNI, NIE or passport of both parties |
+| `literal-birth-certificate` | `Document` | Literal birth certificate, when the receiving body cannot consult it |
+| `previous-marriage-certificate` | `Document` | Literal certificate of any previous marriage, when it cannot be consulted |
+| `proof-of-dissolution` | `Document` | Proof that previous marriages were dissolved |
+| `municipal-register-certificate` | `Document` | Municipal register certificate (certificado de empadronamiento) |
+| `witness-identification` | `Document` | Identification of the witnesses |
+| `common-children-data` | `Document` | Identifying data of common children |
+| `power-of-attorney` | `Document` | Power of attorney for marriage by proxy |
+| `medical-opinion` | `Document` | Medical opinion on capacity to consent |
+| `emancipation-or-dispensation` | `Document` | Proof of emancipation or dispensation |
+| `previously-married` | `Requirement` | One of the parties was married before |
+| `common-children` | `Requirement` | The parties have children in common |
+| `marriage-by-proxy` | `Requirement` | The marriage is by proxy |
+| `consent-capacity-in-doubt` | `Requirement` | A health condition clearly and substantially may prevent consent despite support measures |
+| `minor-or-impediment` | `Requirement` | Emancipation or a dispensation is needed |
+| `marrying-abroad-certificate-required` | `Requirement` | Marrying abroad or in a religious form where a certificate of capacity is demanded |
+| `in-person` | `Channel` | In person |
+| `by-post` | `Channel` | By post |
+| `codigo-civil-art-51` | `Article` | Who is competent to check the requirements and to celebrate the marriage |
+| `codigo-civil` | `Norm` | [Real Decreto de 24 de julio de 1889 (Código Civil)](https://www.boe.es/buscar/act.php?id=BOE-A-1889-4763) |
+| `codigo-civil-art-56` | `Article` | Prior proof of capacity and absence of impediments |
+| `lrc-art-58` | `Article` | Marriage authorisation procedure |
+| `lrc` | `Norm` | [Ley 20/2011, de 21 de julio, del Registro Civil](https://www.boe.es/buscar/act.php?id=BOE-A-2011-12628) |
+| `lrc-art-59` | `Article` | Registration of the marriage |
+| `justice-marriage-file-page` | `OfficialPage` | [Expediente registral y acta de autorización matrimonial](https://www.mjusticia.gob.es/ciudadania/tramites/expediente-registral-acta-autorizacion-matrimonial) |
+| `pag-marriage-page` | `OfficialPage` | [Matrimonio](https://administracion.gob.es/tu-espacio-europeo/derechos-obligaciones/ciudadanos/familia/pareja/matrimonio) |
+| `submit-authorisation-request` | `Step` | Submit the signed request and documents at the registry of either domicile |
+| `document-previous-marriage` | `Step` | Prove the previous marriage and its dissolution |
+| `declare-common-children` | `Step` | Give the identifying data of common children |
+| `provide-proxy-power` | `Step` | Provide the power of attorney for marriage by proxy |
+| `prove-emancipation-or-dispensation` | `Step` | Prove emancipation or dispensation |
+| `hear-parties` | `Step` | The registry officer hears each party separately and in private |
+| `obtain-medical-opinion` | `Step` | Obtain a medical opinion on capacity to consent |
+| `resolve-authorisation` | `Step` | Reasoned resolution authorising or refusing the marriage, with the matrimonial property regime |
+| `issue-capacity-certificate` | `Step` | Receive the certificate of matrimonial capacity |
+| `celebrate-marriage` | `Step` | Celebrate the marriage before a competent authority and two witnesses |
+| `register-marriage` | `Step` | Registration of the marriage and delivery of the certificate to each spouse |
+
+Edges:
+
+- `marriage` `involves` → `marriage-file`
+- `marriage-file` `competence_of` → `registro-civil`
+- `marriage-file` `regulated_by` → `codigo-civil-art-51`, `codigo-civil-art-56`, `lrc-art-58`, `lrc-art-59`
+- `codigo-civil-art-51` `part_of` → `codigo-civil`
+- `codigo-civil-art-56` `part_of` → `codigo-civil`
+- `lrc-art-58` `part_of` → `lrc`
+- `lrc-art-59` `part_of` → `lrc`
+- `marriage-file` `has_step` → `submit-authorisation-request`, `document-previous-marriage`, `declare-common-children`, `provide-proxy-power`, `prove-emancipation-or-dispensation`, `hear-parties`, `obtain-medical-opinion`, `resolve-authorisation`, `issue-capacity-certificate`, `celebrate-marriage`, `register-marriage`
+- `submit-authorisation-request` `requires` → `marriage-authorisation-request`, `identity-document`, `literal-birth-certificate`, `municipal-register-certificate`, `witness-identification`
+- `submit-authorisation-request` `via` → `in-person`, `by-post`
+- `submit-authorisation-request` `done_at` → `justice-marriage-file-page`, `pag-marriage-page`
+- `submit-authorisation-request` `precedes` → `hear-parties`
+- `document-previous-marriage` `applies_if` → `previously-married`
+- `document-previous-marriage` `requires` → `previous-marriage-certificate`, `proof-of-dissolution`
+- `document-previous-marriage` `done_at` → `justice-marriage-file-page`, `pag-marriage-page`
+- `document-previous-marriage` `precedes` → `hear-parties`
+- `declare-common-children` `applies_if` → `common-children`
+- `declare-common-children` `requires` → `common-children-data`
+- `declare-common-children` `done_at` → `justice-marriage-file-page`
+- `provide-proxy-power` `applies_if` → `marriage-by-proxy`
+- `provide-proxy-power` `requires` → `power-of-attorney`
+- `provide-proxy-power` `done_at` → `justice-marriage-file-page`
+- `prove-emancipation-or-dispensation` `applies_if` → `minor-or-impediment`
+- `prove-emancipation-or-dispensation` `requires` → `emancipation-or-dispensation`
+- `prove-emancipation-or-dispensation` `done_at` → `pag-marriage-page`
+- `hear-parties` `done_at` → `justice-marriage-file-page`
+- `hear-parties` `precedes` → `resolve-authorisation`
+- `obtain-medical-opinion` `applies_if` → `consent-capacity-in-doubt`
+- `obtain-medical-opinion` `requires` → `medical-opinion`
+- `obtain-medical-opinion` `done_at` → `justice-marriage-file-page`, `pag-marriage-page`
+- `obtain-medical-opinion` `precedes` → `resolve-authorisation`
+- `resolve-authorisation` `done_at` → `justice-marriage-file-page`, `pag-marriage-page`
+- `resolve-authorisation` `precedes` → `celebrate-marriage`, `issue-capacity-certificate`
+- `issue-capacity-certificate` `applies_if` → `marrying-abroad-certificate-required`
+- `issue-capacity-certificate` `done_at` → `pag-marriage-page`
+- `celebrate-marriage` `via` → `in-person`
+- `celebrate-marriage` `done_at` → `pag-marriage-page`
+- `celebrate-marriage` `precedes` → `register-marriage`
+- `register-marriage` `done_at` → `pag-marriage-page`
+
+| Covered by vocabulary 1.0 | What is missing |
+|---|---|
+| partial | The notarial route (a deed before a notary of either domicile) is an alternative competent authority: a notary is not a public body, so it is not an Agency.<br>Who celebrates (mayor or councillor, justice administration lawyer, notary, consular official) depends on who resolved the file: alternative competent bodies and that dependency cannot be expressed.<br>The capacity certificate is valid for six months, and after a year without marriage new announcements or checks are needed: validity periods and expiry cannot be expressed.<br>An appeal against the resolution goes to the registry officer and then to the Dirección General de Seguridad Jurídica y Fe Pública: appeals cannot be expressed.<br>The content of the request (identity and profession, previous spouses, declaration of no impediment, chosen authority, places of residence in the last two years) cannot be expressed as data items.<br>A marriage in danger of death needs no prior file: an exemption from the whole procedure cannot be expressed.<br>Religious and foreign marriages reach the registry through a certificate, without this file: alternative routes to registration cannot be expressed.<br>Which registry is competent (domicile of either party, common domicile under the new model, consular office) cannot be expressed.<br>Foreign couples may marry under the form of their personal law: a choice of applicable law cannot be expressed. |
+
+```yaml
+procedure: marriage-file
+domain: family
+coverage: "partial"
+missing:
+  - "The notarial route (a deed before a notary of either domicile) is an alternative competent authority: a notary is not a public body, so it is not an Agency."
+  - "Who celebrates (mayor or councillor, justice administration lawyer, notary, consular official) depends on who resolved the file: alternative competent bodies and that dependency cannot be expressed."
+  - "The capacity certificate is valid for six months, and after a year without marriage new announcements or checks are needed: validity periods and expiry cannot be expressed."
+  - "An appeal against the resolution goes to the registry officer and then to the Dirección General de Seguridad Jurídica y Fe Pública: appeals cannot be expressed."
+  - "The content of the request (identity and profession, previous spouses, declaration of no impediment, chosen authority, places of residence in the last two years) cannot be expressed as data items."
+  - "A marriage in danger of death needs no prior file: an exemption from the whole procedure cannot be expressed."
+  - "Religious and foreign marriages reach the registry through a certificate, without this file: alternative routes to registration cannot be expressed."
+  - "Which registry is competent (domicile of either party, common domicile under the new model, consular office) cannot be expressed."
+  - "Foreign couples may marry under the form of their personal law: a choice of applicable law cannot be expressed."
+nodes:
+  - {id: marriage-file, type: Procedure}
+  - {id: marriage, type: LifeEvent}
+  - {id: registro-civil, type: Agency}
+  - {id: marriage-authorisation-request, type: FormOrFee}
+  - {id: identity-document, type: Document}
+  - {id: literal-birth-certificate, type: Document}
+  - {id: previous-marriage-certificate, type: Document}
+  - {id: proof-of-dissolution, type: Document}
+  - {id: municipal-register-certificate, type: Document}
+  - {id: witness-identification, type: Document}
+  - {id: common-children-data, type: Document}
+  - {id: power-of-attorney, type: Document}
+  - {id: medical-opinion, type: Document}
+  - {id: emancipation-or-dispensation, type: Document}
+  - {id: previously-married, type: Requirement}
+  - {id: common-children, type: Requirement}
+  - {id: marriage-by-proxy, type: Requirement}
+  - {id: consent-capacity-in-doubt, type: Requirement}
+  - {id: minor-or-impediment, type: Requirement}
+  - {id: marrying-abroad-certificate-required, type: Requirement}
+  - {id: in-person, type: Channel}
+  - {id: by-post, type: Channel}
+  - {id: codigo-civil-art-51, type: Article}
+  - {id: codigo-civil, type: Norm}
+  - {id: codigo-civil-art-56, type: Article}
+  - {id: lrc-art-58, type: Article}
+  - {id: lrc, type: Norm}
+  - {id: lrc-art-59, type: Article}
+  - {id: justice-marriage-file-page, type: OfficialPage}
+  - {id: pag-marriage-page, type: OfficialPage}
+  - {id: submit-authorisation-request, type: Step}
+  - {id: document-previous-marriage, type: Step}
+  - {id: declare-common-children, type: Step}
+  - {id: provide-proxy-power, type: Step}
+  - {id: prove-emancipation-or-dispensation, type: Step}
+  - {id: hear-parties, type: Step}
+  - {id: obtain-medical-opinion, type: Step}
+  - {id: resolve-authorisation, type: Step}
+  - {id: issue-capacity-certificate, type: Step}
+  - {id: celebrate-marriage, type: Step}
+  - {id: register-marriage, type: Step}
+edges:
+  - {from: marriage, relation: involves, to: marriage-file}
+  - {from: marriage-file, relation: competence_of, to: registro-civil}
+  - {from: marriage-file, relation: regulated_by, to: codigo-civil-art-51}
+  - {from: codigo-civil-art-51, relation: part_of, to: codigo-civil}
+  - {from: marriage-file, relation: regulated_by, to: codigo-civil-art-56}
+  - {from: codigo-civil-art-56, relation: part_of, to: codigo-civil}
+  - {from: marriage-file, relation: regulated_by, to: lrc-art-58}
+  - {from: lrc-art-58, relation: part_of, to: lrc}
+  - {from: marriage-file, relation: regulated_by, to: lrc-art-59}
+  - {from: lrc-art-59, relation: part_of, to: lrc}
+  - {from: marriage-file, relation: has_step, to: submit-authorisation-request}
+  - {from: marriage-file, relation: has_step, to: document-previous-marriage}
+  - {from: marriage-file, relation: has_step, to: declare-common-children}
+  - {from: marriage-file, relation: has_step, to: provide-proxy-power}
+  - {from: marriage-file, relation: has_step, to: prove-emancipation-or-dispensation}
+  - {from: marriage-file, relation: has_step, to: hear-parties}
+  - {from: marriage-file, relation: has_step, to: obtain-medical-opinion}
+  - {from: marriage-file, relation: has_step, to: resolve-authorisation}
+  - {from: marriage-file, relation: has_step, to: issue-capacity-certificate}
+  - {from: marriage-file, relation: has_step, to: celebrate-marriage}
+  - {from: marriage-file, relation: has_step, to: register-marriage}
+  - {from: submit-authorisation-request, relation: requires, to: marriage-authorisation-request}
+  - {from: submit-authorisation-request, relation: requires, to: identity-document}
+  - {from: submit-authorisation-request, relation: requires, to: literal-birth-certificate}
+  - {from: submit-authorisation-request, relation: requires, to: municipal-register-certificate}
+  - {from: submit-authorisation-request, relation: requires, to: witness-identification}
+  - {from: submit-authorisation-request, relation: via, to: in-person}
+  - {from: submit-authorisation-request, relation: via, to: by-post}
+  - {from: submit-authorisation-request, relation: done_at, to: justice-marriage-file-page}
+  - {from: submit-authorisation-request, relation: done_at, to: pag-marriage-page}
+  - {from: submit-authorisation-request, relation: precedes, to: hear-parties}
+  - {from: document-previous-marriage, relation: applies_if, to: previously-married}
+  - {from: document-previous-marriage, relation: requires, to: previous-marriage-certificate}
+  - {from: document-previous-marriage, relation: requires, to: proof-of-dissolution}
+  - {from: document-previous-marriage, relation: done_at, to: justice-marriage-file-page}
+  - {from: document-previous-marriage, relation: done_at, to: pag-marriage-page}
+  - {from: document-previous-marriage, relation: precedes, to: hear-parties}
+  - {from: declare-common-children, relation: applies_if, to: common-children}
+  - {from: declare-common-children, relation: requires, to: common-children-data}
+  - {from: declare-common-children, relation: done_at, to: justice-marriage-file-page}
+  - {from: provide-proxy-power, relation: applies_if, to: marriage-by-proxy}
+  - {from: provide-proxy-power, relation: requires, to: power-of-attorney}
+  - {from: provide-proxy-power, relation: done_at, to: justice-marriage-file-page}
+  - {from: prove-emancipation-or-dispensation, relation: applies_if, to: minor-or-impediment}
+  - {from: prove-emancipation-or-dispensation, relation: requires, to: emancipation-or-dispensation}
+  - {from: prove-emancipation-or-dispensation, relation: done_at, to: pag-marriage-page}
+  - {from: hear-parties, relation: done_at, to: justice-marriage-file-page}
+  - {from: hear-parties, relation: precedes, to: resolve-authorisation}
+  - {from: obtain-medical-opinion, relation: applies_if, to: consent-capacity-in-doubt}
+  - {from: obtain-medical-opinion, relation: requires, to: medical-opinion}
+  - {from: obtain-medical-opinion, relation: done_at, to: justice-marriage-file-page}
+  - {from: obtain-medical-opinion, relation: done_at, to: pag-marriage-page}
+  - {from: obtain-medical-opinion, relation: precedes, to: resolve-authorisation}
+  - {from: resolve-authorisation, relation: done_at, to: justice-marriage-file-page}
+  - {from: resolve-authorisation, relation: done_at, to: pag-marriage-page}
+  - {from: resolve-authorisation, relation: precedes, to: celebrate-marriage}
+  - {from: resolve-authorisation, relation: precedes, to: issue-capacity-certificate}
+  - {from: issue-capacity-certificate, relation: applies_if, to: marrying-abroad-certificate-required}
+  - {from: issue-capacity-certificate, relation: done_at, to: pag-marriage-page}
+  - {from: celebrate-marriage, relation: via, to: in-person}
+  - {from: celebrate-marriage, relation: done_at, to: pag-marriage-page}
+  - {from: celebrate-marriage, relation: precedes, to: register-marriage}
+  - {from: register-marriage, relation: done_at, to: pag-marriage-page}
+```
+
+### Death registration (*Inscripción de defunción en el Registro Civil*)
+
+Registers a death, which is compulsory, on a declaration in the official form with the medical death certificate. Funeral homes usually file it for the family, health centres notify electronically, and the registry then issues the burial or cremation licence.
+
+- **Competent agency:** Registro Civil (Civil Registry office of the place of death)
+- **Regulating norm:** [Ley 20/2011, de 21 de julio, del Registro Civil, art. 62](https://www.boe.es/buscar/act.php?id=BOE-A-2011-12628)
+- **Regulating norm:** [Ley 20/2011, de 21 de julio, del Registro Civil, art. 63](https://www.boe.es/buscar/act.php?id=BOE-A-2011-12628)
+- **Regulating norm:** [Ley 20/2011, de 21 de julio, del Registro Civil, art. 64](https://www.boe.es/buscar/act.php?id=BOE-A-2011-12628)
+- **Regulating norm:** [Ley 20/2011, de 21 de julio, del Registro Civil, art. 65](https://www.boe.es/buscar/act.php?id=BOE-A-2011-12628)
+- **Regulating norm:** [Ley 20/2011, de 21 de julio, del Registro Civil, art. 66](https://www.boe.es/buscar/act.php?id=BOE-A-2011-12628)
+- **Regulating norm:** [Ley 20/2011, de 21 de julio, del Registro Civil, art. 67](https://www.boe.es/buscar/act.php?id=BOE-A-2011-12628)
+- **Official page:** [Solicitud de inscripción de defunción](https://www.mjusticia.gob.es/ciudadania/tramites/solicitud-inscripcion-defuncion)
+- **Official page:** [Declaración de Defunción en el Registro Civil (Acceso para funerarias)](https://www.mjusticia.gob.es/ciudadania/tramites/declaracion-defuncion-funerarias)
+- **Official page:** [Inscripción de Defunción (sede electrónica)](https://sede.mjusticia.gob.es/es/tramites/inscripcion-defuncion)
+
+| Node | Type | What it is |
+|---|---|---|
+| `death-registration` | `Procedure` | Death registration |
+| `death` | `LifeEvent` | A person dies |
+| `registro-civil` | `Agency` | Registro Civil (Civil Registry) |
+| `medical-death-certificate` | `Document` | Medical death certificate (certificado médico de defunción, paper or electronic) |
+| `deceased-identity-document` | `Document` | Copy of the DNI or passport of the deceased |
+| `death-declaration-form` | `FormOrFee` | Official death declaration signed by a relative, with authorisation to the funeral home |
+| `data-declaration-sheet` | `FormOrFee` | Data declaration sheet (hoja declaratoria de datos) |
+| `foreign-death-certificate` | `Document` | Death certificate from the foreign civil registry |
+| `spanish-birth-certificate` | `Document` | Literal birth certificate of the deceased from a Spanish registry |
+| `spanish-identity-documentation` | `Document` | Spanish identity documentation of the deceased, if available |
+| `promoter-address-proof` | `Document` | Proof of the address in Spain of the person requesting registration |
+| `judicial-ruling` | `Document` | Court ruling or order establishing the death |
+| `death-outside-health-centre` | `Requirement` | The death occurred outside a health centre |
+| `natural-death-in-health-centre` | `Requirement` | Natural death in a health centre |
+| `funeral-home-electronic-filing` | `Requirement` | Non-judicial death certified electronically or on paper, filed by a funeral home at a registry able to receive it |
+| `death-abroad` | `Requirement` | A Spanish citizen died abroad and is registered at the Registro Civil Central |
+| `body-missing-or-buried` | `Requirement` | The body disappeared or was buried before registration |
+| `online` | `Channel` | Online |
+| `in-person` | `Channel` | In person |
+| `lrc-art-62` | `Article` | Compulsory registration, declaration, certificate and burial licence |
+| `lrc` | `Norm` | [Ley 20/2011, de 21 de julio, del Registro Civil](https://www.boe.es/buscar/act.php?id=BOE-A-2011-12628) |
+| `lrc-art-63` | `Article` | Who must promote the death registration |
+| `lrc-art-64` | `Article` | Notification of deaths by health centres |
+| `lrc-art-65` | `Article` | Deaths outside health centres |
+| `lrc-art-66` | `Article` | Medical death certificate |
+| `lrc-art-67` | `Article` | Special cases of death registration |
+| `justice-death-application-page` | `OfficialPage` | [Solicitud de inscripción de defunción](https://www.mjusticia.gob.es/ciudadania/tramites/solicitud-inscripcion-defuncion) |
+| `justice-death-funeral-home-page` | `OfficialPage` | [Declaración de Defunción en el Registro Civil (Acceso para funerarias)](https://www.mjusticia.gob.es/ciudadania/tramites/declaracion-defuncion-funerarias) |
+| `justice-death-e-office-page` | `OfficialPage` | [Inscripción de Defunción (sede electrónica)](https://sede.mjusticia.gob.es/es/tramites/inscripcion-defuncion) |
+| `certify-death` | `Step` | The doctor certifies the death and sends the certificate to the registry |
+| `notify-authority` | `Step` | Inform the public authority, which notifies the registry |
+| `notify-from-health-centre` | `Step` | The health centre sends the form and electronic medical certificate to the registry |
+| `file-declaration-by-funeral-home` | `Step` | The funeral home files the declaration electronically |
+| `declare-death-at-registry` | `Step` | Declare the death in person at the Civil Registry |
+| `register-death-abroad` | `Step` | Request registration at the Registro Civil Central of a death abroad |
+| `obtain-judicial-declaration` | `Step` | Obtain a court ruling or order establishing the death |
+| `register-death` | `Step` | The registry registers the death and issues the death certificate |
+| `issue-burial-licence` | `Step` | The registry issues the burial or cremation licence |
+
+Edges:
+
+- `death` `involves` → `death-registration`
+- `death-registration` `competence_of` → `registro-civil`
+- `death-registration` `regulated_by` → `lrc-art-62`, `lrc-art-63`, `lrc-art-64`, `lrc-art-65`, `lrc-art-66`, `lrc-art-67`
+- `lrc-art-62` `part_of` → `lrc`
+- `lrc-art-63` `part_of` → `lrc`
+- `lrc-art-64` `part_of` → `lrc`
+- `lrc-art-65` `part_of` → `lrc`
+- `lrc-art-66` `part_of` → `lrc`
+- `lrc-art-67` `part_of` → `lrc`
+- `death-registration` `has_step` → `certify-death`, `notify-authority`, `notify-from-health-centre`, `file-declaration-by-funeral-home`, `declare-death-at-registry`, `register-death-abroad`, `obtain-judicial-declaration`, `register-death`, `issue-burial-licence`
+- `certify-death` `requires` → `medical-death-certificate`
+- `certify-death` `done_at` → `justice-death-application-page`, `justice-death-funeral-home-page`
+- `certify-death` `precedes` → `register-death`
+- `notify-authority` `applies_if` → `death-outside-health-centre`
+- `notify-authority` `done_at` → `justice-death-application-page`
+- `notify-from-health-centre` `applies_if` → `natural-death-in-health-centre`
+- `notify-from-health-centre` `requires` → `death-declaration-form`, `medical-death-certificate`
+- `notify-from-health-centre` `via` → `online`
+- `notify-from-health-centre` `done_at` → `justice-death-application-page`
+- `file-declaration-by-funeral-home` `applies_if` → `funeral-home-electronic-filing`
+- `file-declaration-by-funeral-home` `requires` → `medical-death-certificate`, `deceased-identity-document`, `death-declaration-form`
+- `file-declaration-by-funeral-home` `via` → `online`
+- `file-declaration-by-funeral-home` `done_at` → `justice-death-funeral-home-page`, `justice-death-e-office-page`
+- `file-declaration-by-funeral-home` `precedes` → `register-death`
+- `declare-death-at-registry` `requires` → `medical-death-certificate`, `deceased-identity-document`, `death-declaration-form`
+- `declare-death-at-registry` `via` → `in-person`
+- `declare-death-at-registry` `done_at` → `justice-death-application-page`
+- `declare-death-at-registry` `precedes` → `register-death`
+- `register-death-abroad` `applies_if` → `death-abroad`
+- `register-death-abroad` `requires` → `foreign-death-certificate`, `spanish-birth-certificate`, `spanish-identity-documentation`, `promoter-address-proof`, `data-declaration-sheet`
+- `register-death-abroad` `done_at` → `justice-death-application-page`
+- `obtain-judicial-declaration` `applies_if` → `body-missing-or-buried`
+- `obtain-judicial-declaration` `requires` → `judicial-ruling`
+- `obtain-judicial-declaration` `done_at` → `justice-death-application-page`
+- `obtain-judicial-declaration` `precedes` → `register-death`
+- `register-death` `done_at` → `justice-death-application-page`
+- `register-death` `precedes` → `issue-burial-licence`
+- `issue-burial-licence` `done_at` → `justice-death-application-page`
+
+| Covered by vocabulary 1.0 | What is missing |
+|---|---|
+| partial | The declarant or funeral home must complete the health centre's notification within 24 hours, and those outside health centres must report as soon as possible: deadlines cannot be expressed.<br>Who must promote the registration (health centre, certifying doctor, relatives, director of the establishment, residents) cannot be expressed.<br>Declaring in person and filing through a funeral home or health centre are alternatives: alternative steps cannot be marked as such.<br>With signs of violent death the burial licence waits for judicial authorisation: a condition that blocks a step cannot be expressed.<br>Without a foreign death certificate a registry file is needed for a death abroad: an alternative prerequisite cannot be expressed.<br>Which registry records the death (place of death, place the body was found, burial or first port on a journey, disaster proceedings) and the possible transfer to the deceased's domicile registry cannot be expressed.<br>The registration closes the person's individual registry record and proves the fact, date, time and place of death: legal effects cannot be expressed.<br>The two ministry pages differ on whether a funeral home can file electronically with a paper medical certificate: conflicting or versioned facts cannot be expressed.<br>Electronic filing depends on the new registry system being installed at the competent office: availability by territory cannot be expressed. |
+
+```yaml
+procedure: death-registration
+domain: family
+coverage: "partial"
+missing:
+  - "The declarant or funeral home must complete the health centre's notification within 24 hours, and those outside health centres must report as soon as possible: deadlines cannot be expressed."
+  - "Who must promote the registration (health centre, certifying doctor, relatives, director of the establishment, residents) cannot be expressed."
+  - "Declaring in person and filing through a funeral home or health centre are alternatives: alternative steps cannot be marked as such."
+  - "With signs of violent death the burial licence waits for judicial authorisation: a condition that blocks a step cannot be expressed."
+  - "Without a foreign death certificate a registry file is needed for a death abroad: an alternative prerequisite cannot be expressed."
+  - "Which registry records the death (place of death, place the body was found, burial or first port on a journey, disaster proceedings) and the possible transfer to the deceased's domicile registry cannot be expressed."
+  - "The registration closes the person's individual registry record and proves the fact, date, time and place of death: legal effects cannot be expressed."
+  - "The two ministry pages differ on whether a funeral home can file electronically with a paper medical certificate: conflicting or versioned facts cannot be expressed."
+  - "Electronic filing depends on the new registry system being installed at the competent office: availability by territory cannot be expressed."
+nodes:
+  - {id: death-registration, type: Procedure}
+  - {id: death, type: LifeEvent}
+  - {id: registro-civil, type: Agency}
+  - {id: medical-death-certificate, type: Document}
+  - {id: deceased-identity-document, type: Document}
+  - {id: death-declaration-form, type: FormOrFee}
+  - {id: data-declaration-sheet, type: FormOrFee}
+  - {id: foreign-death-certificate, type: Document}
+  - {id: spanish-birth-certificate, type: Document}
+  - {id: spanish-identity-documentation, type: Document}
+  - {id: promoter-address-proof, type: Document}
+  - {id: judicial-ruling, type: Document}
+  - {id: death-outside-health-centre, type: Requirement}
+  - {id: natural-death-in-health-centre, type: Requirement}
+  - {id: funeral-home-electronic-filing, type: Requirement}
+  - {id: death-abroad, type: Requirement}
+  - {id: body-missing-or-buried, type: Requirement}
+  - {id: online, type: Channel}
+  - {id: in-person, type: Channel}
+  - {id: lrc-art-62, type: Article}
+  - {id: lrc, type: Norm}
+  - {id: lrc-art-63, type: Article}
+  - {id: lrc-art-64, type: Article}
+  - {id: lrc-art-65, type: Article}
+  - {id: lrc-art-66, type: Article}
+  - {id: lrc-art-67, type: Article}
+  - {id: justice-death-application-page, type: OfficialPage}
+  - {id: justice-death-funeral-home-page, type: OfficialPage}
+  - {id: justice-death-e-office-page, type: OfficialPage}
+  - {id: certify-death, type: Step}
+  - {id: notify-authority, type: Step}
+  - {id: notify-from-health-centre, type: Step}
+  - {id: file-declaration-by-funeral-home, type: Step}
+  - {id: declare-death-at-registry, type: Step}
+  - {id: register-death-abroad, type: Step}
+  - {id: obtain-judicial-declaration, type: Step}
+  - {id: register-death, type: Step}
+  - {id: issue-burial-licence, type: Step}
+edges:
+  - {from: death, relation: involves, to: death-registration}
+  - {from: death-registration, relation: competence_of, to: registro-civil}
+  - {from: death-registration, relation: regulated_by, to: lrc-art-62}
+  - {from: lrc-art-62, relation: part_of, to: lrc}
+  - {from: death-registration, relation: regulated_by, to: lrc-art-63}
+  - {from: lrc-art-63, relation: part_of, to: lrc}
+  - {from: death-registration, relation: regulated_by, to: lrc-art-64}
+  - {from: lrc-art-64, relation: part_of, to: lrc}
+  - {from: death-registration, relation: regulated_by, to: lrc-art-65}
+  - {from: lrc-art-65, relation: part_of, to: lrc}
+  - {from: death-registration, relation: regulated_by, to: lrc-art-66}
+  - {from: lrc-art-66, relation: part_of, to: lrc}
+  - {from: death-registration, relation: regulated_by, to: lrc-art-67}
+  - {from: lrc-art-67, relation: part_of, to: lrc}
+  - {from: death-registration, relation: has_step, to: certify-death}
+  - {from: death-registration, relation: has_step, to: notify-authority}
+  - {from: death-registration, relation: has_step, to: notify-from-health-centre}
+  - {from: death-registration, relation: has_step, to: file-declaration-by-funeral-home}
+  - {from: death-registration, relation: has_step, to: declare-death-at-registry}
+  - {from: death-registration, relation: has_step, to: register-death-abroad}
+  - {from: death-registration, relation: has_step, to: obtain-judicial-declaration}
+  - {from: death-registration, relation: has_step, to: register-death}
+  - {from: death-registration, relation: has_step, to: issue-burial-licence}
+  - {from: certify-death, relation: requires, to: medical-death-certificate}
+  - {from: certify-death, relation: done_at, to: justice-death-application-page}
+  - {from: certify-death, relation: done_at, to: justice-death-funeral-home-page}
+  - {from: certify-death, relation: precedes, to: register-death}
+  - {from: notify-authority, relation: applies_if, to: death-outside-health-centre}
+  - {from: notify-authority, relation: done_at, to: justice-death-application-page}
+  - {from: notify-from-health-centre, relation: applies_if, to: natural-death-in-health-centre}
+  - {from: notify-from-health-centre, relation: requires, to: death-declaration-form}
+  - {from: notify-from-health-centre, relation: requires, to: medical-death-certificate}
+  - {from: notify-from-health-centre, relation: via, to: online}
+  - {from: notify-from-health-centre, relation: done_at, to: justice-death-application-page}
+  - {from: file-declaration-by-funeral-home, relation: applies_if, to: funeral-home-electronic-filing}
+  - {from: file-declaration-by-funeral-home, relation: requires, to: medical-death-certificate}
+  - {from: file-declaration-by-funeral-home, relation: requires, to: deceased-identity-document}
+  - {from: file-declaration-by-funeral-home, relation: requires, to: death-declaration-form}
+  - {from: file-declaration-by-funeral-home, relation: via, to: online}
+  - {from: file-declaration-by-funeral-home, relation: done_at, to: justice-death-funeral-home-page}
+  - {from: file-declaration-by-funeral-home, relation: done_at, to: justice-death-e-office-page}
+  - {from: file-declaration-by-funeral-home, relation: precedes, to: register-death}
+  - {from: declare-death-at-registry, relation: requires, to: medical-death-certificate}
+  - {from: declare-death-at-registry, relation: requires, to: deceased-identity-document}
+  - {from: declare-death-at-registry, relation: requires, to: death-declaration-form}
+  - {from: declare-death-at-registry, relation: via, to: in-person}
+  - {from: declare-death-at-registry, relation: done_at, to: justice-death-application-page}
+  - {from: declare-death-at-registry, relation: precedes, to: register-death}
+  - {from: register-death-abroad, relation: applies_if, to: death-abroad}
+  - {from: register-death-abroad, relation: requires, to: foreign-death-certificate}
+  - {from: register-death-abroad, relation: requires, to: spanish-birth-certificate}
+  - {from: register-death-abroad, relation: requires, to: spanish-identity-documentation}
+  - {from: register-death-abroad, relation: requires, to: promoter-address-proof}
+  - {from: register-death-abroad, relation: requires, to: data-declaration-sheet}
+  - {from: register-death-abroad, relation: done_at, to: justice-death-application-page}
+  - {from: obtain-judicial-declaration, relation: applies_if, to: body-missing-or-buried}
+  - {from: obtain-judicial-declaration, relation: requires, to: judicial-ruling}
+  - {from: obtain-judicial-declaration, relation: done_at, to: justice-death-application-page}
+  - {from: obtain-judicial-declaration, relation: precedes, to: register-death}
+  - {from: register-death, relation: done_at, to: justice-death-application-page}
+  - {from: register-death, relation: precedes, to: issue-burial-licence}
+  - {from: issue-burial-licence, relation: done_at, to: justice-death-application-page}
+```
+
+### Last-wills certificate (*Certificado de Actos de Última Voluntad*)
+
+Shows whether a deceased person made a will and before which notary; it is needed for any succession act. It can be requested once 15 working days have passed since the death, online, in person or by post, after paying fee 006 on form 790.
+
+- **Competent agency:** Ministerio de Justicia (Registro General de Actos de Última Voluntad)
+- **Regulating norm:** [Decreto de 2 de junio de 1944 (Reglamento de la organización y régimen del Notariado), Anexo II, art. 5](https://www.boe.es/buscar/act.php?id=BOE-A-1944-6578)
+- **Regulating norm:** [Decreto de 2 de junio de 1944 (Reglamento de la organización y régimen del Notariado), Anexo II, art. 7](https://www.boe.es/buscar/act.php?id=BOE-A-1944-6578)
+- **Official page:** [Solicitud de Certificado de Actos de Última Voluntad](https://www.mjusticia.gob.es/ciudadania/tramites/solicitud-certificado-actos-ultima-voluntad-online)
+- **Official page:** [Solicitud de Certificado de Actos de Última Voluntad (presencial/ por correo postal)](https://www.mjusticia.gob.es/ciudadania/tramites/solicitud-certificado-actos-ultima-voluntad-presencial-correo)
+- **Official page:** [Certificado de Actos de Última Voluntad (sede electrónica)](https://sede.mjusticia.gob.es/es/tramites/certificado-actos-ultima)
+- **Official page:** [Descarga del formulario 790](https://www.mjusticia.gob.es/ciudadania/tramites/descarga-formulario-790-certificado-actos-ultima-voluntad)
+- **Official page:** [Sucesiones: información general](https://administracion.gob.es/tu-espacio-europeo/derechos-obligaciones/ciudadanos/familia/sucesiones/info-general)
+
+| Node | Type | What it is |
+|---|---|---|
+| `last-wills-certificate` | `Procedure` | Last-wills certificate |
+| `death` | `LifeEvent` | A person dies |
+| `ministerio-de-justicia` | `Agency` | Ministry of Justice, which keeps the Registro General de Actos de Última Voluntad |
+| `death-registration` | `Procedure` | Death registration |
+| `form-790` | `FormOrFee` | Modelo 790, application and self-assessment form |
+| `fee-790-006` | `FormOrFee` | Fee 006 (EUR 3.86) |
+| `literal-death-certificate` | `Document` | Literal death certificate naming the parents of the deceased |
+| `electronic-certificate` | `Document` | Electronic certificate or electronic DNI of the applicant |
+| `foreign-death-certificate` | `Document` | Legalised and translated foreign death certificate, or the EU multilingual standard form |
+| `death-data-not-online` | `Requirement` | The death is before 2 April 2009, is registered at a justice of the peace court, or cannot be checked electronically |
+| `death-data-online` | `Requirement` | The death is after 2 April 2009 and its registration can be checked electronically |
+| `death-abroad-not-registered` | `Requirement` | The death abroad is not registered at the Registro Civil Central or a Spanish consulate |
+| `use-abroad` | `Requirement` | The certificate is to have effect abroad |
+| `online` | `Channel` | Online |
+| `in-person` | `Channel` | In person |
+| `by-post` | `Channel` | By post |
+| `reglamento-notarial-annex-2-art-5` | `Article` | Who may obtain certificates from the General Register and the 15-day wait |
+| `reglamento-notarial-1944` | `Norm` | [Decreto de 2 de junio de 1944 (Reglamento de la organización y régimen del Notariado)](https://www.boe.es/buscar/act.php?id=BOE-A-1944-6578) |
+| `reglamento-notarial-annex-2-art-7` | `Article` | Data and death certificate to be provided with the request |
+| `justice-last-wills-online-page` | `OfficialPage` | [Solicitud de Certificado de Actos de Última Voluntad](https://www.mjusticia.gob.es/ciudadania/tramites/solicitud-certificado-actos-ultima-voluntad-online) |
+| `justice-last-wills-counter-page` | `OfficialPage` | [Solicitud de Certificado de Actos de Última Voluntad (presencial/ por correo postal)](https://www.mjusticia.gob.es/ciudadania/tramites/solicitud-certificado-actos-ultima-voluntad-presencial-correo) |
+| `justice-last-wills-e-office-page` | `OfficialPage` | [Certificado de Actos de Última Voluntad (sede electrónica)](https://sede.mjusticia.gob.es/es/tramites/certificado-actos-ultima) |
+| `justice-form-790-page` | `OfficialPage` | [Descarga del formulario 790](https://www.mjusticia.gob.es/ciudadania/tramites/descarga-formulario-790-certificado-actos-ultima-voluntad) |
+| `pag-succession-page` | `OfficialPage` | [Sucesiones: información general](https://administracion.gob.es/tu-espacio-europeo/derechos-obligaciones/ciudadanos/familia/sucesiones/info-general) |
+| `pay-fee` | `Step` | Pay the fee before or during the request |
+| `request-online` | `Step` | Request the certificate through the e-office |
+| `request-in-person-or-post` | `Step` | Request the certificate in person or by post with form 790 and proof of payment |
+| `attach-death-certificate` | `Step` | Attach the literal death certificate |
+| `attach-foreign-death-certificate` | `Step` | Attach the foreign death certificate |
+| `collect-certificate` | `Step` | Receive or download the certificate |
+| `legalise-certificate` | `Step` | Have the certificate legalised |
+
+Edges:
+
+- `death` `involves` → `last-wills-certificate`
+- `last-wills-certificate` `competence_of` → `ministerio-de-justicia`
+- `last-wills-certificate` `regulated_by` → `reglamento-notarial-annex-2-art-5`, `reglamento-notarial-annex-2-art-7`
+- `reglamento-notarial-annex-2-art-5` `part_of` → `reglamento-notarial-1944`
+- `reglamento-notarial-annex-2-art-7` `part_of` → `reglamento-notarial-1944`
+- `last-wills-certificate` `has_step` → `pay-fee`, `request-online`, `request-in-person-or-post`, `attach-death-certificate`, `attach-foreign-death-certificate`, `collect-certificate`, `legalise-certificate`
+- `pay-fee` `requires` → `form-790`, `fee-790-006`
+- `pay-fee` `via` → `online`, `in-person`
+- `pay-fee` `done_at` → `justice-last-wills-counter-page`, `justice-last-wills-online-page`, `justice-form-790-page`
+- `pay-fee` `precedes` → `request-online`, `request-in-person-or-post`
+- `request-online` `applies_if` → `death-data-online`
+- `request-online` `requires` → `electronic-certificate`
+- `request-online` `via` → `online`
+- `request-online` `done_at` → `justice-last-wills-online-page`, `justice-last-wills-e-office-page`
+- `request-in-person-or-post` `requires` → `form-790`
+- `request-in-person-or-post` `via` → `in-person`, `by-post`
+- `request-in-person-or-post` `done_at` → `justice-last-wills-counter-page`, `pag-succession-page`
+- `attach-death-certificate` `applies_if` → `death-data-not-online`
+- `attach-death-certificate` `requires` → `literal-death-certificate`
+- `attach-death-certificate` `done_at` → `justice-last-wills-counter-page`, `justice-last-wills-e-office-page`
+- `attach-foreign-death-certificate` `applies_if` → `death-abroad-not-registered`
+- `attach-foreign-death-certificate` `requires` → `foreign-death-certificate`
+- `attach-foreign-death-certificate` `done_at` → `justice-last-wills-counter-page`
+- `collect-certificate` `via` → `online`, `in-person`, `by-post`
+- `collect-certificate` `done_at` → `justice-last-wills-e-office-page`, `justice-last-wills-counter-page`
+- `legalise-certificate` `applies_if` → `use-abroad`
+- `legalise-certificate` `done_at` → `justice-last-wills-counter-page`, `pag-succession-page`
+- `last-wills-certificate` `requires` → `death-registration`
+
+| Covered by vocabulary 1.0 | What is missing |
+|---|---|
+| partial | The request cannot be filed until 15 working days after the death (the regulation's annex says fifteen days): a waiting period after an event cannot be expressed.<br>Who may request (any interested person once the death is proven) is a condition on the whole procedure: Procedure to Requirement is not an allowed pair.<br>An online request must use an electronic certificate other than the deceased's: a condition on a Document cannot be expressed.<br>Online, in-person and postal requests are alternative routes: alternative steps cannot be marked as such.<br>Payment options (online banking, bank counter, transfer from abroad) and the fee amount cannot be expressed as attributes of the fee.<br>Issue times (normally at once in person, about 10 working days by post) and the 90-day download window cannot be expressed.<br>The filing office differs between the Comunidad de Madrid and the rest of Spain: territorial variants of a step cannot be expressed.<br>A living person can request the certificate on their own acts: a second applicant situation without a death cannot be expressed in this procedure.<br>The certificate is used to obtain a copy of the last will from the notary and for succession acts, which are not drawn: a downstream use that is not a legal obligation cannot be expressed. |
+
+```yaml
+procedure: last-wills-certificate
+domain: family
+coverage: "partial"
+missing:
+  - "The request cannot be filed until 15 working days after the death (the regulation's annex says fifteen days): a waiting period after an event cannot be expressed."
+  - "Who may request (any interested person once the death is proven) is a condition on the whole procedure: Procedure to Requirement is not an allowed pair."
+  - "An online request must use an electronic certificate other than the deceased's: a condition on a Document cannot be expressed."
+  - "Online, in-person and postal requests are alternative routes: alternative steps cannot be marked as such."
+  - "Payment options (online banking, bank counter, transfer from abroad) and the fee amount cannot be expressed as attributes of the fee."
+  - "Issue times (normally at once in person, about 10 working days by post) and the 90-day download window cannot be expressed."
+  - "The filing office differs between the Comunidad de Madrid and the rest of Spain: territorial variants of a step cannot be expressed."
+  - "A living person can request the certificate on their own acts: a second applicant situation without a death cannot be expressed in this procedure."
+  - "The certificate is used to obtain a copy of the last will from the notary and for succession acts, which are not drawn: a downstream use that is not a legal obligation cannot be expressed."
+nodes:
+  - {id: last-wills-certificate, type: Procedure}
+  - {id: death, type: LifeEvent}
+  - {id: ministerio-de-justicia, type: Agency}
+  - {id: death-registration, type: Procedure}
+  - {id: form-790, type: FormOrFee}
+  - {id: fee-790-006, type: FormOrFee}
+  - {id: literal-death-certificate, type: Document}
+  - {id: electronic-certificate, type: Document}
+  - {id: foreign-death-certificate, type: Document}
+  - {id: death-data-not-online, type: Requirement}
+  - {id: death-data-online, type: Requirement}
+  - {id: death-abroad-not-registered, type: Requirement}
+  - {id: use-abroad, type: Requirement}
+  - {id: online, type: Channel}
+  - {id: in-person, type: Channel}
+  - {id: by-post, type: Channel}
+  - {id: reglamento-notarial-annex-2-art-5, type: Article}
+  - {id: reglamento-notarial-1944, type: Norm}
+  - {id: reglamento-notarial-annex-2-art-7, type: Article}
+  - {id: justice-last-wills-online-page, type: OfficialPage}
+  - {id: justice-last-wills-counter-page, type: OfficialPage}
+  - {id: justice-last-wills-e-office-page, type: OfficialPage}
+  - {id: justice-form-790-page, type: OfficialPage}
+  - {id: pag-succession-page, type: OfficialPage}
+  - {id: pay-fee, type: Step}
+  - {id: request-online, type: Step}
+  - {id: request-in-person-or-post, type: Step}
+  - {id: attach-death-certificate, type: Step}
+  - {id: attach-foreign-death-certificate, type: Step}
+  - {id: collect-certificate, type: Step}
+  - {id: legalise-certificate, type: Step}
+edges:
+  - {from: death, relation: involves, to: last-wills-certificate}
+  - {from: last-wills-certificate, relation: competence_of, to: ministerio-de-justicia}
+  - {from: last-wills-certificate, relation: regulated_by, to: reglamento-notarial-annex-2-art-5}
+  - {from: reglamento-notarial-annex-2-art-5, relation: part_of, to: reglamento-notarial-1944}
+  - {from: last-wills-certificate, relation: regulated_by, to: reglamento-notarial-annex-2-art-7}
+  - {from: reglamento-notarial-annex-2-art-7, relation: part_of, to: reglamento-notarial-1944}
+  - {from: last-wills-certificate, relation: has_step, to: pay-fee}
+  - {from: last-wills-certificate, relation: has_step, to: request-online}
+  - {from: last-wills-certificate, relation: has_step, to: request-in-person-or-post}
+  - {from: last-wills-certificate, relation: has_step, to: attach-death-certificate}
+  - {from: last-wills-certificate, relation: has_step, to: attach-foreign-death-certificate}
+  - {from: last-wills-certificate, relation: has_step, to: collect-certificate}
+  - {from: last-wills-certificate, relation: has_step, to: legalise-certificate}
+  - {from: pay-fee, relation: requires, to: form-790}
+  - {from: pay-fee, relation: requires, to: fee-790-006}
+  - {from: pay-fee, relation: via, to: online}
+  - {from: pay-fee, relation: via, to: in-person}
+  - {from: pay-fee, relation: done_at, to: justice-last-wills-counter-page}
+  - {from: pay-fee, relation: done_at, to: justice-last-wills-online-page}
+  - {from: pay-fee, relation: done_at, to: justice-form-790-page}
+  - {from: pay-fee, relation: precedes, to: request-online}
+  - {from: pay-fee, relation: precedes, to: request-in-person-or-post}
+  - {from: request-online, relation: applies_if, to: death-data-online}
+  - {from: request-online, relation: requires, to: electronic-certificate}
+  - {from: request-online, relation: via, to: online}
+  - {from: request-online, relation: done_at, to: justice-last-wills-online-page}
+  - {from: request-online, relation: done_at, to: justice-last-wills-e-office-page}
+  - {from: request-in-person-or-post, relation: requires, to: form-790}
+  - {from: request-in-person-or-post, relation: via, to: in-person}
+  - {from: request-in-person-or-post, relation: via, to: by-post}
+  - {from: request-in-person-or-post, relation: done_at, to: justice-last-wills-counter-page}
+  - {from: request-in-person-or-post, relation: done_at, to: pag-succession-page}
+  - {from: attach-death-certificate, relation: applies_if, to: death-data-not-online}
+  - {from: attach-death-certificate, relation: requires, to: literal-death-certificate}
+  - {from: attach-death-certificate, relation: done_at, to: justice-last-wills-counter-page}
+  - {from: attach-death-certificate, relation: done_at, to: justice-last-wills-e-office-page}
+  - {from: attach-foreign-death-certificate, relation: applies_if, to: death-abroad-not-registered}
+  - {from: attach-foreign-death-certificate, relation: requires, to: foreign-death-certificate}
+  - {from: attach-foreign-death-certificate, relation: done_at, to: justice-last-wills-counter-page}
+  - {from: collect-certificate, relation: via, to: online}
+  - {from: collect-certificate, relation: via, to: in-person}
+  - {from: collect-certificate, relation: via, to: by-post}
+  - {from: collect-certificate, relation: done_at, to: justice-last-wills-e-office-page}
+  - {from: collect-certificate, relation: done_at, to: justice-last-wills-counter-page}
+  - {from: legalise-certificate, relation: applies_if, to: use-abroad}
+  - {from: legalise-certificate, relation: done_at, to: justice-last-wills-counter-page}
+  - {from: legalise-certificate, relation: done_at, to: pag-succession-page}
+  - {from: last-wills-certificate, relation: requires, to: death-registration}
+```
