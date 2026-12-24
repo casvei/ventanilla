@@ -1,0 +1,9 @@
+nodes:
+  - id: procedure-a
+    type: Procedure
+    title: A title
+    description: Does a thing.
+    url: https://example.org/procedure-a
+    locator: page
+    scope: state
+    status: needs_review

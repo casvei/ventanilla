@@ -1,0 +1,12 @@
+nodes:
+  - id: step-a
+    type: Step
+    title: A title
+    description: Does a thing.
+    url: https://example.org/step-a
+    locator: page
+    scope: state
+    status: needs_review
+    relations:
+      precedes:
+        - to: step-missing

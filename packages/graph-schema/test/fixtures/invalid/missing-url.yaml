@@ -1,0 +1,8 @@
+nodes:
+  - id: step-a
+    type: Step
+    title: A title
+    description: Does a thing.
+    locator: page
+    scope: state
+    status: needs_review
