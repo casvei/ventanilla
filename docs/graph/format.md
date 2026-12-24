@@ -61,7 +61,7 @@ Ids are unique across all files. A repeated id is `duplicate_id`. A `to` that na
 
 `locator` takes one of:
 
-- `boe:<id>`: an identifier in the Spanish official gazette (BOE). `<id>` is letters, digits and hyphens, for example `boe:BOE-A-2015-10000`.
+- `boe:<anchor>`: the anchor of an article or block inside the consolidated text of a law in the Spanish official gazette (BOE). `<anchor>` is letters, digits and hyphens, for example `boe:a299`, `boe:a1-3` or `boe:ddunica`. The id of the law does not go here: it belongs in `url` or in the `boe_id` field of `Norm`.
 - `css:<selector>`: a CSS selector on the page, for example `css:main #content`.
 - `heading:<text>`: the text of a heading on the page, for example `heading:Submit the application`.
 - `page`: the whole page. Exactly this word.
@@ -107,7 +107,7 @@ YAML reads some plain values differently from the text the validator expects. Qu
 - Always quote `css:` and `heading:` locators. In YAML a `#` preceded by a space starts a comment, so `css:main #content` is read as `css:main`. That value is still a valid locator, so no error appears, but the selector is wrong. Write `"css:main #content"`.
 - Quote codes that look like numbers, such as `"036"`. Unquoted, `036` is read as the number 36, which is not text (`wrong_type`).
 
-`municipality:28079` and `boe:BOE-A-2015-10000` need no quotes: the colon is not followed by a space.
+`municipality:28079` and `boe:a299` need no quotes: the colon is not followed by a space.
 
 ## Example
 
