@@ -1,0 +1,91 @@
+nodes:
+  - id: rd-1065-2007-art-9
+    type: Article
+    title: "Real Decreto 1065/2007, artículo 9"
+    description: "Declaración de alta en el censo de empresarios, profesionales y retenedores."
+    url: https://www.boe.es/buscar/act.php?id=BOE-A-2007-15984
+    locator: "boe:a9"
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
+    relations:
+      part_of:
+        - {to: rd-1065-2007}
+  - id: rdl-8-2015-art-305
+    type: Article
+    title: "Real Decreto Legislativo 8/2015, artículo 305"
+    description: "Quién queda incluido en el régimen de trabajadores autónomos."
+    url: https://www.boe.es/buscar/act.php?id=BOE-A-2015-11724
+    locator: "boe:a305"
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
+    relations:
+      part_of:
+        - {to: rdl-8-2015}
+  - id: rdl-8-2015-art-307
+    type: Article
+    title: "Real Decreto Legislativo 8/2015, artículo 307"
+    description: "Deber de afiliarse y de comunicar altas, bajas y cambios de datos."
+    url: https://www.boe.es/buscar/act.php?id=BOE-A-2015-11724
+    locator: "boe:a307"
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
+    relations:
+      part_of:
+        - {to: rdl-8-2015}
+  - id: rd-84-1996-art-32
+    type: Article
+    title: "Real Decreto 84/1996, artículo 32"
+    description: "Forma, lugar y plazos de las solicitudes de alta, baja y variación de datos."
+    url: https://www.boe.es/buscar/act.php?id=BOE-A-1996-4447
+    locator: "boe:a32"
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
+    relations:
+      part_of:
+        - {to: rd-84-1996}
+  - id: rd-84-1996-art-46
+    type: Article
+    title: "Real Decreto 84/1996, artículo 46"
+    description: "Altas y bajas en el régimen de autónomos y sus efectos."
+    url: https://www.boe.es/buscar/act.php?id=BOE-A-1996-4447
+    locator: "boe:a46"
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
+    relations:
+      part_of:
+        - {to: rd-84-1996}
+  - id: rd-1065-2007
+    type: Norm
+    title: "Real Decreto 1065/2007"
+    description: "Reglamento de las actuaciones y procedimientos de gestión e inspección tributaria."
+    url: https://www.boe.es/buscar/act.php?id=BOE-A-2007-15984
+    locator: "css:h3.documento-tit"
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
+    boe_id: BOE-A-2007-15984
+  - id: rdl-8-2015
+    type: Norm
+    title: "Real Decreto Legislativo 8/2015"
+    description: "Texto refundido de la Ley General de la Seguridad Social."
+    url: https://www.boe.es/buscar/act.php?id=BOE-A-2015-11724
+    locator: "css:h3.documento-tit"
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
+    boe_id: BOE-A-2015-11724
+  - id: rd-84-1996
+    type: Norm
+    title: "Real Decreto 84/1996"
+    description: "Reglamento de inscripción, afiliación, altas y bajas en la Seguridad Social."
+    url: https://www.boe.es/buscar/act.php?id=BOE-A-1996-4447
+    locator: "css:h3.documento-tit"
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
+    boe_id: BOE-A-1996-4447

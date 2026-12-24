@@ -1,0 +1,27 @@
+nodes:
+  - id: vat-quarterly-return
+    type: Procedure
+    title: "Autoliquidación trimestral del IVA"
+    description: "Obligación de declarar periódicamente el IVA, en general por trimestres con el modelo 303. Que exista, con qué periodicidad y con qué reglas depende de la actividad y del régimen de IVA. En el caso trimestral, los tres primeros trimestres se presentan del 1 al 20 de abril, julio y octubre, y el cuarto del 1 al 30 de enero. Esta ficha solo señala la obligación: no recoge los pasos para presentarla."
+    url: https://sede.agenciatributaria.gob.es/Sede/procedimientoini/G414.shtml
+    fallback_url: https://sede.agenciatributaria.gob.es/Sede/todas-gestiones/impuestos-tasas/iva/modelo-303-iva-autoliquidacion_/instrucciones-2026.html
+    locator: "heading:Modelo 303. IVA. Autoliquidación."
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
+    relations:
+      competence_of:
+        - {to: aeat}
+  - id: income-tax-instalment
+    type: Procedure
+    title: "Pago fraccionado del IRPF"
+    description: "Obligación de ingresar pagos a cuenta del IRPF por la actividad económica. Depende de la actividad y del método para calcular el rendimiento, y tiene excepciones (por ejemplo, profesionales con la mayor parte de sus ingresos sujetos a retención). El modelo 130 corresponde solo a estimación directa; en estimación objetiva se usa el modelo 131. Esta ficha solo señala la obligación: no recoge los pasos para presentarla."
+    url: https://sede.agenciatributaria.gob.es/Sede/irpf/retenciones-ingresos-cuenta-pagos-fraccionados/pagos-fraccionados.html
+    fallback_url: https://sede.agenciatributaria.gob.es/Sede/procedimientoini/G601.shtml
+    locator: "heading:Cuándo tienes que realizar pagos fraccionados"
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
+    relations:
+      competence_of:
+        - {to: aeat}
