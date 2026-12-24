@@ -572,7 +572,7 @@ Edges:
 
 | Covered by vocabulary 1.0 | What is missing |
 |---|---|
-| partial | The claim deadline and the loss of days for late claims cannot be expressed.<br>Entitlement conditions (contribution months, legal cause, not voluntary, below retirement age) apply to the whole procedure: Procedure to Requirement is not an allowed pair.<br>Supporting evidence differs by cause of cessation: alternatives between documents cannot be expressed.<br>Deregistration is a prerequisite only for some causes (not for partial or reduced-activity cessation): a conditional requires between procedures cannot be expressed.<br>The amount and the 4 to 24 month duration cannot be expressed.<br>The mutua that manages the claim is a private association: an Agency stands for a public body, so its private nature cannot be expressed. |
+| partial | The claim deadline and the loss of days for late claims cannot be expressed.<br>Entitlement conditions (contribution months, legal cause, not voluntary, below retirement age) apply to the whole procedure: Procedure to Requirement is not an allowed pair.<br>Supporting evidence differs by cause of cessation: alternatives between documents cannot be expressed.<br>Deregistration is a prerequisite only for some causes (not for partial or reduced-activity cessation): a conditional requires between procedures cannot be expressed.<br>The amount and the 4 to 24 month duration cannot be expressed.<br>The mutua that manages the claim is a private association: an Agency stands for a public body, so its private nature cannot be expressed.<br>Seafarers have their claim handled by the Instituto Social de la Marina; a condition on competence_of cannot be expressed. |
 
 ```yaml
 procedure: self-employed-cessation-benefit
@@ -585,6 +585,7 @@ missing:
   - "Deregistration is a prerequisite only for some causes (not for partial or reduced-activity cessation): a conditional requires between procedures cannot be expressed."
   - "The amount and the 4 to 24 month duration cannot be expressed."
   - "The mutua that manages the claim is a private association: an Agency stands for a public body, so its private nature cannot be expressed."
+  - "Seafarers have their claim handled by the Instituto Social de la Marina; a condition on competence_of cannot be expressed."
 nodes:
   - {id: self-employed-cessation-benefit, type: Procedure}
   - {id: mutua-colaboradora, type: Agency}
