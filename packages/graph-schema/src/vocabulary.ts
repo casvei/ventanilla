@@ -129,8 +129,15 @@ function parseField(value: unknown, path: Path): Field {
   return field;
 }
 
-function parseFields(value: unknown, path: Path): Field[] {
-  return asList(value, path).map((item, i) => parseField(item, [...path, i]));
+// `own` marks the fields of a node type, which must say whether they are required.
+function parseFields(value: unknown, path: Path, own: boolean): Field[] {
+  const fields = asList(value, path).map((item, i) => {
+    const field = parseField(item, [...path, i]);
+    if (own && field.required === undefined) fail([...path, i], 'missing required');
+    return field;
+  });
+  assertUnique(fields.map((field) => field.name), path, 'field', ['name']);
+  return fields;
 }
 
 function parseNodeType(value: unknown, path: Path): NodeType {
@@ -141,7 +148,7 @@ function parseNodeType(value: unknown, path: Path): NodeType {
       ...path,
       'fallback_url_required',
     ]),
-    fields: parseFields(need(obj, 'fields', path), [...path, 'fields']),
+    fields: parseFields(need(obj, 'fields', path), [...path, 'fields'], true),
   };
 }
 
@@ -173,11 +180,12 @@ function parseRelationType(value: unknown, path: Path): RelationType {
   };
 }
 
-function assertUnique(items: { name: string }[], path: Path, label: string): void {
+// Names must be distinct; the defect points at the repeated item, or at `suffix` below it.
+function assertUnique(names: string[], path: Path, label: string, suffix: Path = []): void {
   const seen = new Set<string>();
-  items.forEach((item, i) => {
-    if (seen.has(item.name)) fail([...path, i, 'name'], `duplicate ${label} ${item.name}`);
-    seen.add(item.name);
+  names.forEach((name, i) => {
+    if (seen.has(name)) fail([...path, i, ...suffix], `duplicate ${label} ${name}`);
+    seen.add(name);
   });
 }
 
@@ -201,14 +209,15 @@ function parseRegistry(root: unknown): Registry {
   const statuses = asList(need(obj, 'statuses', []), statusesPath).map((item, i) =>
     asText(item, [...statusesPath, i]),
   );
+  assertUnique(statuses, statusesPath, 'status');
   const nodeTypes = asList(need(obj, 'node_types', []), nodeTypesPath).map((item, i) =>
     parseNodeType(item, [...nodeTypesPath, i]),
   );
-  assertUnique(nodeTypes, nodeTypesPath, 'node type');
+  assertUnique(nodeTypes.map((n) => n.name), nodeTypesPath, 'node type', ['name']);
   const relationTypes = asList(need(obj, 'relation_types', []), relationTypesPath).map(
     (item, i) => parseRelationType(item, [...relationTypesPath, i]),
   );
-  assertUnique(relationTypes, relationTypesPath, 'relation type');
+  assertUnique(relationTypes.map((r) => r.name), relationTypesPath, 'relation type', ['name']);
 
   const declared = new Set(nodeTypes.map((n) => n.name));
   relationTypes.forEach((relation, i) =>
@@ -227,8 +236,8 @@ function parseRegistry(root: unknown): Registry {
   return {
     graph_version: version,
     statuses,
-    common_fields: parseFields(need(obj, 'common_fields', []), ['common_fields']),
-    relation_fields: parseFields(need(obj, 'relation_fields', []), ['relation_fields']),
+    common_fields: parseFields(need(obj, 'common_fields', []), ['common_fields'], false),
+    relation_fields: parseFields(need(obj, 'relation_fields', []), ['relation_fields'], false),
     node_types: nodeTypes,
     relation_types: relationTypes,
   };
