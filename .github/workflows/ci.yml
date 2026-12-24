@@ -1,0 +1,27 @@
+name: ci
+
+on:
+  pull_request:
+    branches: [main, production]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  harness:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Enable Corepack (pins pnpm from packageManager)
+        run: corepack enable
+      - name: Run harness
+        env:
+          COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+        run: make harness
