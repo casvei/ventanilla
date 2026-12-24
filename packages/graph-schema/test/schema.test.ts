@@ -17,6 +17,13 @@ test('T20 AC-2: the committed schema equals the one generated from the registry'
   await expect(text).toMatchFileSnapshot(fileURLToPath(repoUrl(SCHEMA)));
 });
 
+test('T20 AC-2: an altered copy of the committed schema does not equal the generated one', async () => {
+  const committed = readRepoFile(SCHEMA);
+  const altered = committed.replace('"type": "object"', '"type": "array"');
+  expect(altered).not.toBe(committed);
+  expect(altered).not.toBe(await generate());
+});
+
 interface Definition {
   properties: Record<string, unknown>;
   required: string[];
