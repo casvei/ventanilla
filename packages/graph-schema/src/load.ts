@@ -8,7 +8,7 @@ const VOCABULARY = 'vocabulary.yaml';
 const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
 // Every yaml and yml file below `dir` except the vocabulary, as paths relative to `dir` with `/` separators.
-async function listFiles(dir: string, prefix = ''): Promise<string[]> {
+export async function listFiles(dir: string, prefix = ''): Promise<string[]> {
   const entries = await readdir(dir, { withFileTypes: true });
   const nested = await Promise.all(
     entries.map(async (entry): Promise<string[]> => {
