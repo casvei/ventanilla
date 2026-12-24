@@ -1,8 +1,12 @@
 import { parseDocument } from 'yaml';
 
-export type ValueType = 'text' | 'condition' | 'enum';
-export type Cardinality = 'many_to_many' | 'many_to_one';
-export type Propagation = 'none' | 'source_to_target' | 'target_to_source';
+const VALUE_TYPES = ['text', 'condition', 'enum'] as const;
+const CARDINALITIES = ['many_to_many', 'many_to_one'] as const;
+const PROPAGATIONS = ['none', 'source_to_target', 'target_to_source'] as const;
+
+export type ValueType = (typeof VALUE_TYPES)[number];
+export type Cardinality = (typeof CARDINALITIES)[number];
+export type Propagation = (typeof PROPAGATIONS)[number];
 
 export interface Field {
   name: string;
@@ -64,9 +68,6 @@ class Defect extends Error {
 
 const SEMVER =
   /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
-const VALUE_TYPES: readonly ValueType[] = ['text', 'condition', 'enum'];
-const CARDINALITIES: readonly Cardinality[] = ['many_to_many', 'many_to_one'];
-const PROPAGATIONS: readonly Propagation[] = ['none', 'source_to_target', 'target_to_source'];
 
 function fail(path: Path, message: string): never {
   throw new Defect(path, message);
@@ -88,8 +89,9 @@ function asFlag(value: unknown, path: Path): boolean {
 }
 
 function asChoice<T extends string>(value: unknown, choices: readonly T[], path: Path): T {
-  if (!choices.includes(value as T)) fail(path, `expected one of ${choices.join(', ')}`);
-  return value as T;
+  const choice = choices.find((candidate) => candidate === value);
+  if (choice === undefined) fail(path, `expected one of ${choices.join(', ')}`);
+  return choice;
 }
 
 // A mapping with exactly the given keys (unknown keys are defects, so typos surface).
