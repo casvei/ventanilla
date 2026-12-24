@@ -1,0 +1,487 @@
+variables:
+  - id: has-retention-of-title
+    question: ¿Tiene el coche una reserva de dominio inscrita?
+    type: boolean
+  - id: is-temporarily-deregistered
+    question: ¿Está el coche en baja temporal?
+    type: boolean
+nodes:
+  - id: buying-a-used-car
+    type: LifeEvent
+    title: "Comprar un coche usado a un particular"
+    description: "Compra de un coche de segunda mano a quien no se dedica a venderlos: hay que cambiar el titular, pagar el impuesto que corresponda y tenerlo asegurado."
+    url: https://www.dgt.es/nuestros-servicios/tu-vehiculo/vas-a-comprar-o-vender-un-vehiculo-de-segunda-mano/comprar-un-vehiculo-de-segunda-mano/
+    locator: "heading:Comprar un vehículo de segunda mano"
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
+    relations:
+      involves:
+        - {to: used-car-transfer}
+        - {to: compulsory-motor-insurance}
+  - id: used-car-transfer
+    type: Procedure
+    title: "Cambio de titular de un coche usado entre particulares"
+    description: "Reúne las comprobaciones previas, el contrato, el impuesto, la notificación de la venta y la solicitud del nuevo titular. La notificación y el cambio se pueden hacer por internet o de forma presencial. Qué identificación admite el cambio de titular por internet no queda confirmado en las páginas consultadas: compruébalo en el sitio oficial. Cl@ve y el certificado electrónico se enlazan solo como posibles medios para la vía por internet; la vía presencial existe aparte."
+    url: https://www.dgt.es/nuestros-servicios/tu-vehiculo/vas-a-comprar-o-vender-un-vehiculo-de-segunda-mano/comprar-un-vehiculo-de-segunda-mano/
+    fallback_url: https://www.dgt.es/nuestros-servicios/tu-vehiculo/vas-a-comprar-o-vender-un-vehiculo-de-segunda-mano/vender-un-vehiculo-de-segunda-mano/
+    locator: "heading:Comprar un vehículo de segunda mano"
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
+    relations:
+      requires:
+        - {to: clave-registration, one_of: identification}
+        - {to: digital-certificate, one_of: identification}
+      has_step:
+        - {to: check-vehicle}
+        - {to: cancel-retention-of-title}
+        - {to: reinstate-vehicle}
+        - {to: sign-sale-contract}
+        - {to: pay-transfer-tax}
+        - {to: notify-sale}
+        - {to: request-title-change}
+      competence_of:
+        - {to: dgt}
+      regulated_by:
+        - {to: rd-2822-1998-art-32}
+        - {to: rdleg-1-1993-art-7}
+        - {to: rdleg-1-1993-art-8}
+        - {to: rdleg-1-1993-art-11}
+        - {to: rd-828-1995-art-102}
+        - {to: rdleg-2-2004-art-99}
+  - id: check-vehicle
+    type: Step
+    title: "Comprobar el vehículo antes de comprarlo"
+    description: "Pide un informe del vehículo para saber si está de alta y si tiene cargas o incidencias. Un coche con el impuesto municipal de circulación sin pagar, con multas pendientes o en baja temporal no puede transferirse."
+    url: https://www.dgt.es/nuestros-servicios/tu-vehiculo/vas-a-comprar-o-vender-un-vehiculo-de-segunda-mano/comprar-un-vehiculo-de-segunda-mano/
+    locator: "css:#collapse_2ea01b59-afb4-11ea-8dc1-005056a48f82-00090____2"
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
+    relations:
+      precedes:
+        - {to: sign-sale-contract}
+      via:
+        - {to: online-vehicle-report}
+        - {to: vehicle-report-app}
+        - {to: vehicle-report-by-phone}
+        - {to: in-person-vehicle-report}
+      done_at:
+        - {to: dgt-vehicle-report-page}
+        - {to: dgt-buy-used-car-page}
+  - id: cancel-retention-of-title
+    type: Step
+    title: "Cancelar la reserva de dominio"
+    description: "Si la financiera inscribió una reserva de dominio, el titular le pide la carta de cancelación y la presenta en el Registro de Bienes Muebles donde se inscribió. La alternativa es el consentimiento expreso por escrito de la financiera a la transmisión."
+    url: https://www.dgt.es/nuestros-servicios/tu-vehiculo/vas-a-comprar-o-vender-un-vehiculo-de-segunda-mano/comprar-un-vehiculo-de-segunda-mano/
+    locator: "heading:Posibles cargas de un vehículo:"
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
+    relations:
+      requires:
+        - {to: title-cancellation-proof}
+      applies_if:
+        - {to: retention-of-title-registered}
+      precedes:
+        - {to: request-title-change}
+      done_at:
+        - {to: dgt-buy-used-car-page}
+  - id: reinstate-vehicle
+    type: Step
+    title: "Dar de alta el vehículo en baja temporal"
+    description: "Si el coche está en baja temporal, el vendedor, como titular, tiene que darlo de alta antes de la transmisión."
+    url: https://www.dgt.es/nuestros-servicios/tu-vehiculo/vas-a-comprar-o-vender-un-vehiculo-de-segunda-mano/vender-un-vehiculo-de-segunda-mano/
+    locator: "css:#collapse_2ea01b59-afb4-11ea-8dc1-005056a48f82-00092____1"
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
+    relations:
+      applies_if:
+        - {to: vehicle-temporarily-deregistered}
+      precedes:
+        - {to: notify-sale}
+        - {to: request-title-change}
+      done_at:
+        - {to: dgt-sell-used-car-page}
+  - id: sign-sale-contract
+    type: Step
+    title: "Firmar el contrato de compraventa"
+    description: "Comprador y vendedor firman todas las hojas de un contrato con los datos de ambos y del vehículo, el precio y la fecha y hora de la firma."
+    url: https://www.dgt.es/nuestros-servicios/tu-vehiculo/vas-a-comprar-o-vender-un-vehiculo-de-segunda-mano/comprar-un-vehiculo-de-segunda-mano/
+    locator: "css:#collapse_2ea01b59-afb4-11ea-8dc1-005056a48f82-00090____3"
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
+    relations:
+      requires:
+        - {to: car-sale-identity-document}
+      precedes:
+        - {to: pay-transfer-tax}
+        - {to: notify-sale}
+      done_at:
+        - {to: dgt-buy-used-car-page}
+  - id: pay-transfer-tax
+    type: Step
+    title: "Pagar el impuesto de transmisiones patrimoniales"
+    description: "En una compra a un particular, el comprador liquida este impuesto o justifica que está exento o no sujeto. El impreso, el tipo y el lugar de presentación dependen de la comunidad autónoma; solo si la comunidad no ha aprobado un tipo se aplica el 4 %. Si el vendedor es una empresa o un profesional, la compra puede estar sujeta a IVA en su lugar."
+    url: https://www.dgt.es/nuestros-servicios/tu-vehiculo/vas-a-comprar-o-vender-un-vehiculo-de-segunda-mano/comprar-un-vehiculo-de-segunda-mano/
+    locator: "css:#collapse_2ea01b59-afb4-11ea-8dc1-005056a48f82-00090____4"
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
+    deadline_text: "Treinta días hábiles desde la compraventa."
+    relations:
+      requires:
+        - {to: transfer-tax-form}
+        - {to: sale-contract}
+      precedes:
+        - {to: request-title-change}
+      via:
+        - {to: online-transfer-tax}
+      done_at:
+        - {to: vehicle-sale-taxes-page}
+        - {to: dgt-buy-used-car-page}
+  - id: notify-sale
+    type: Step
+    title: "Notificar la venta a Tráfico"
+    description: "El vendedor comunica a Tráfico que ha transmitido el coche. El reglamento le obliga a hacerlo, aunque la página de venta lo presente como un consejo."
+    url: https://www.dgt.es/nuestros-servicios/tu-vehiculo/vas-a-comprar-o-vender-un-vehiculo-de-segunda-mano/vender-un-vehiculo-de-segunda-mano/
+    locator: "css:#collapse_2ea01b59-afb4-11ea-8dc1-005056a48f82-00092____3"
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
+    deadline_text: "Diez días desde la venta."
+    relations:
+      requires:
+        - {to: car-sale-identity-document}
+        - {to: vehicle-registration-certificate}
+        - {to: sale-contract}
+        - {to: municipal-tax-proof}
+        - {to: dgt-fee-4-1}
+      via:
+        - {to: online-sale-notice}
+        - {to: in-person-sale-notice}
+      done_at:
+        - {to: dgt-sell-used-car-page}
+  - id: request-title-change
+    type: Step
+    title: "Solicitar el cambio de titular"
+    description: "El comprador pide a Tráfico que ponga el coche a su nombre y renueve el permiso de circulación. Sin el nuevo permiso el vehículo no puede circular."
+    url: https://www.dgt.es/nuestros-servicios/tu-vehiculo/vas-a-comprar-o-vender-un-vehiculo-de-segunda-mano/comprar-un-vehiculo-de-segunda-mano/
+    locator: "css:#collapse_2ea01b59-afb4-11ea-8dc1-005056a48f82-00090____5"
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
+    deadline_text: "Treinta días desde la firma del contrato de compraventa."
+    relations:
+      requires:
+        - {to: title-change-application}
+        - {to: car-sale-identity-document}
+        - {to: sale-contract}
+        - {to: itv-card}
+        - {to: transfer-tax-proof}
+        - {to: dgt-fee-1-5}
+      via:
+        - {to: online-title-change}
+        - {to: in-person-title-change}
+      done_at:
+        - {to: dgt-buy-used-car-page}
+  - id: title-cancellation-proof
+    type: Document
+    title: "Acreditación de la cancelación de la reserva de dominio"
+    description: "Carta de la financiera que permite cancelar la anotación en el Registro de Bienes Muebles, o documento en el que conste su consentimiento a la transmisión."
+    url: https://www.boe.es/buscar/act.php?id=BOE-A-1999-1826
+    locator: "boe:anxiv"
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
+  - id: car-sale-identity-document
+    type: Document
+    title: "Documento de identidad de comprador y vendedor"
+    description: "DNI, NIE u otro documento que identifique a cada parte y, si alguien actúa por otro, que acredite la representación."
+    url: https://www.boe.es/buscar/act.php?id=BOE-A-1999-1826
+    locator: "boe:anxiv"
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
+  - id: sale-contract
+    type: Document
+    title: "Contrato de compraventa"
+    description: "Documento firmado por ambas partes que acredita la transmisión, con los datos de las partes y del vehículo, precio, fecha y hora."
+    url: https://www.dgt.es/nuestros-servicios/tu-vehiculo/vas-a-comprar-o-vender-un-vehiculo-de-segunda-mano/comprar-un-vehiculo-de-segunda-mano/
+    locator: "css:#collapse_2ea01b59-afb4-11ea-8dc1-005056a48f82-00090____3"
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
+  - id: vehicle-registration-certificate
+    type: Document
+    title: "Permiso de circulación"
+    description: "Permiso de circulación del coche que se transmite."
+    url: https://www.boe.es/buscar/act.php?id=BOE-A-1999-1826
+    locator: "boe:anxiv"
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
+  - id: municipal-tax-proof
+    type: Document
+    title: "Justificante del impuesto municipal de circulación"
+    description: "Prueba del pago del impuesto sobre vehículos de tracción mecánica, o de su exención. Según el artículo 99 de la ley de haciendas locales, si en el Registro de Vehículos no consta impago, el pago se da por acreditado a efectos del trámite y no se pide el justificante. Al comprador solo le hace falta si el vendedor no notificó la venta."
+    url: https://www.boe.es/buscar/act.php?id=BOE-A-1999-1826
+    locator: "boe:anxiv"
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
+  - id: itv-card
+    type: Document
+    title: "Tarjeta de inspección técnica"
+    description: "Tarjeta de inspección técnica o certificado de características con la inspección en vigor."
+    url: https://www.boe.es/buscar/act.php?id=BOE-A-1999-1826
+    locator: "boe:anxiv"
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
+  - id: transfer-tax-proof
+    type: Document
+    title: "Justificante del impuesto de transmisiones"
+    description: "Autoliquidación presentada del impuesto de transmisiones patrimoniales, o justificante de exención o no sujeción."
+    url: https://www.boe.es/buscar/act.php?id=BOE-A-1999-1826
+    locator: "boe:anxiv"
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
+  - id: transfer-tax-form
+    type: FormOrFee
+    title: "Impreso del impuesto de transmisiones (620 o 621)"
+    description: "Autoliquidación del impuesto: modelo 620 o 621 según el caso y la comunidad autónoma del comprador."
+    url: https://www.dgt.es/nuestros-servicios/tu-vehiculo/vas-a-comprar-o-vender-un-vehiculo-de-segunda-mano/comprar-un-vehiculo-de-segunda-mano/
+    locator: "css:#collapse_2ea01b59-afb4-11ea-8dc1-005056a48f82-00090____4"
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
+  - id: title-change-application
+    type: FormOrFee
+    title: "Solicitud de cambio de titular"
+    description: "Impreso oficial de Tráfico con la identidad y el domicilio de vendedor y comprador."
+    url: https://www.boe.es/buscar/act.php?id=BOE-A-1999-1826
+    locator: "boe:anxiv"
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
+  - id: dgt-fee-4-1
+    type: FormOrFee
+    title: "Tasa de Tráfico 4.1"
+    description: "Tasa de la notificación de venta."
+    url: https://www.dgt.es/nuestros-servicios/tu-vehiculo/vas-a-comprar-o-vender-un-vehiculo-de-segunda-mano/vender-un-vehiculo-de-segunda-mano/
+    locator: "css:#collapse_2ea01b59-afb4-11ea-8dc1-005056a48f82-00092____3"
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
+    code: "4.1"
+  - id: dgt-fee-1-5
+    type: FormOrFee
+    title: "Tasa de Tráfico 1.5"
+    description: "Tasa del cambio de titular de un coche."
+    url: https://www.dgt.es/nuestros-servicios/tu-vehiculo/vas-a-comprar-o-vender-un-vehiculo-de-segunda-mano/comprar-un-vehiculo-de-segunda-mano/
+    locator: "css:#collapse_2ea01b59-afb4-11ea-8dc1-005056a48f82-00090____5"
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
+    code: "1.5"
+  - id: retention-of-title-registered
+    type: Requirement
+    title: "Hay una reserva de dominio inscrita"
+    description: "Se aplica si consta una reserva de dominio sobre el coche en el Registro de Bienes Muebles, algo habitual en compras a plazos."
+    url: https://www.dgt.es/nuestros-servicios/tu-vehiculo/vas-a-comprar-o-vender-un-vehiculo-de-segunda-mano/comprar-un-vehiculo-de-segunda-mano/
+    locator: "heading:Posibles cargas de un vehículo:"
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
+    condition: {var: has-retention-of-title, equals: true}
+  - id: vehicle-temporarily-deregistered
+    type: Requirement
+    title: "El vehículo está en baja temporal"
+    description: "Se aplica si el coche figura en baja temporal en el momento de venderlo."
+    url: https://www.dgt.es/nuestros-servicios/tu-vehiculo/vas-a-comprar-o-vender-un-vehiculo-de-segunda-mano/vender-un-vehiculo-de-segunda-mano/
+    locator: "css:#collapse_2ea01b59-afb4-11ea-8dc1-005056a48f82-00092____1"
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
+    condition: {var: is-temporarily-deregistered, equals: true}
+  - id: online-vehicle-report
+    type: Channel
+    title: "Informe del vehículo por internet"
+    description: "Solicitud del informe por internet."
+    url: https://www.dgt.es/nuestros-servicios/tu-vehiculo/tus-vehiculos/informe-de-un-vehiculo/
+    locator: "heading:Informe de un vehículo"
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
+    kind: online
+  - id: vehicle-report-app
+    type: Channel
+    title: "Informe del vehículo en la aplicación miDGT"
+    description: "Solicitud del informe desde la aplicación móvil de Tráfico."
+    url: https://www.dgt.es/nuestros-servicios/tu-vehiculo/tus-vehiculos/informe-de-un-vehiculo/
+    locator: "heading:Informe de un vehículo"
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
+    kind: online
+  - id: vehicle-report-by-phone
+    type: Channel
+    title: "Informe del vehículo por teléfono"
+    description: "Solicitud del informe por teléfono."
+    url: https://www.dgt.es/nuestros-servicios/tu-vehiculo/tus-vehiculos/informe-de-un-vehiculo/
+    locator: "heading:Informe de un vehículo"
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
+    kind: phone
+  - id: in-person-vehicle-report
+    type: Channel
+    title: "Informe del vehículo en una oficina"
+    description: "Solicitud presencial del informe."
+    url: https://www.dgt.es/nuestros-servicios/tu-vehiculo/tus-vehiculos/informe-de-un-vehiculo/
+    locator: "heading:Informe de un vehículo"
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
+    kind: in_person
+  - id: online-transfer-tax
+    type: Channel
+    title: "Presentación del impuesto por internet"
+    description: "Vía telemática de la comunidad autónoma, disponible en casi todas."
+    url: https://www.dgt.es/nuestros-servicios/tu-vehiculo/vas-a-comprar-o-vender-un-vehiculo-de-segunda-mano/comprar-un-vehiculo-de-segunda-mano/
+    locator: "css:#collapse_2ea01b59-afb4-11ea-8dc1-005056a48f82-00090____4"
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
+    kind: online
+  - id: online-sale-notice
+    type: Channel
+    title: "Notificación de venta por internet"
+    description: "Comunicación de la venta por internet."
+    url: https://www.dgt.es/nuestros-servicios/tu-vehiculo/vas-a-comprar-o-vender-un-vehiculo-de-segunda-mano/vender-un-vehiculo-de-segunda-mano/
+    locator: "css:#collapse_2ea01b59-afb4-11ea-8dc1-005056a48f82-00092____3"
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
+    kind: online
+  - id: in-person-sale-notice
+    type: Channel
+    title: "Notificación de venta en una oficina"
+    description: "Comunicación presencial de la venta."
+    url: https://www.dgt.es/nuestros-servicios/tu-vehiculo/vas-a-comprar-o-vender-un-vehiculo-de-segunda-mano/vender-un-vehiculo-de-segunda-mano/
+    locator: "css:#collapse_2ea01b59-afb4-11ea-8dc1-005056a48f82-00092____3"
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
+    kind: in_person
+  - id: online-title-change
+    type: Channel
+    title: "Cambio de titular por internet"
+    description: "Solicitud del cambio por internet."
+    url: https://www.dgt.es/nuestros-servicios/tu-vehiculo/vas-a-comprar-o-vender-un-vehiculo-de-segunda-mano/comprar-un-vehiculo-de-segunda-mano/
+    locator: "css:#collapse_2ea01b59-afb4-11ea-8dc1-005056a48f82-00090____5"
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
+    kind: online
+  - id: in-person-title-change
+    type: Channel
+    title: "Cambio de titular en una oficina"
+    description: "Solicitud presencial del cambio."
+    url: https://www.dgt.es/nuestros-servicios/tu-vehiculo/vas-a-comprar-o-vender-un-vehiculo-de-segunda-mano/comprar-un-vehiculo-de-segunda-mano/
+    locator: "css:#collapse_2ea01b59-afb4-11ea-8dc1-005056a48f82-00090____5"
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
+    kind: in_person
+  - id: dgt-buy-used-car-page
+    type: OfficialPage
+    title: "Tráfico: comprar un vehículo de segunda mano"
+    description: "Pasos recomendados al comprador."
+    url: https://www.dgt.es/nuestros-servicios/tu-vehiculo/vas-a-comprar-o-vender-un-vehiculo-de-segunda-mano/comprar-un-vehiculo-de-segunda-mano/
+    fallback_url: https://www.dgt.es/nuestros-servicios/tu-vehiculo/vas-a-comprar-o-vender-un-vehiculo-de-segunda-mano/vender-un-vehiculo-de-segunda-mano/
+    locator: "heading:Comprar un vehículo de segunda mano"
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
+  - id: dgt-sell-used-car-page
+    type: OfficialPage
+    title: "Tráfico: vender un vehículo de segunda mano"
+    description: "Pasos recomendados al vendedor."
+    url: https://www.dgt.es/nuestros-servicios/tu-vehiculo/vas-a-comprar-o-vender-un-vehiculo-de-segunda-mano/vender-un-vehiculo-de-segunda-mano/
+    fallback_url: https://www.dgt.es/nuestros-servicios/tu-vehiculo/vas-a-comprar-o-vender-un-vehiculo-de-segunda-mano/comprar-un-vehiculo-de-segunda-mano/
+    locator: "heading:Vender un vehículo de segunda mano"
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
+  - id: dgt-vehicle-report-page
+    type: OfficialPage
+    title: "Tráfico: informe de un vehículo"
+    description: "Tipos de informe y cómo pedirlos."
+    url: https://www.dgt.es/nuestros-servicios/tu-vehiculo/tus-vehiculos/informe-de-un-vehiculo/
+    fallback_url: https://www.dgt.es/nuestros-servicios/tu-vehiculo/vas-a-comprar-o-vender-un-vehiculo-de-segunda-mano/comprar-un-vehiculo-de-segunda-mano/
+    locator: "heading:Informe de un vehículo"
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
+  - id: vehicle-sale-taxes-page
+    type: OfficialPage
+    title: "Punto de Acceso General: impuestos de la compraventa de vehículos"
+    description: "Impuestos de la compraventa e indicación de que el de transmisiones está cedido a las comunidades autónomas."
+    url: https://administracion.gob.es/tu-espacio-europeo/derechos-obligaciones/ciudadanos/vehiculos/compraventa/impuestos
+    fallback_url: https://www.dgt.es/nuestros-servicios/tu-vehiculo/vas-a-comprar-o-vender-un-vehiculo-de-segunda-mano/comprar-un-vehiculo-de-segunda-mano/
+    locator: "heading:Impuestos que gravan la compraventa de vehículos en España"
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
+  - id: dgt
+    type: Agency
+    title: "Dirección General de Tráfico"
+    description: "Organismo competente para el Registro de Vehículos y el cambio de titular."
+    url: https://www.dgt.es/nuestros-servicios/tu-vehiculo/vas-a-comprar-o-vender-un-vehiculo-de-segunda-mano/comprar-un-vehiculo-de-segunda-mano/
+    locator: "heading:Comprar un vehículo de segunda mano"
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
+  - id: compulsory-motor-insurance
+    type: Procedure
+    title: "Seguro obligatorio del coche"
+    description: "Todo propietario de un vehículo con estacionamiento habitual en España debe tener en vigor un seguro de responsabilidad civil."
+    url: https://administracion.gob.es/tu-espacio-europeo/derechos-obligaciones/ciudadanos/vehiculos/seguro-obligatorio/validez
+    fallback_url: https://www.consorseguros.es/ambitos-de-actividad/seguros-de-automoviles/fiva
+    locator: "heading:Obligación de aseguramiento en los vehículos a motor"
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
+    relations:
+      has_step:
+        - {to: take-out-motor-insurance}
+      regulated_by:
+        - {to: rdleg-8-2004-art-2}
+  - id: take-out-motor-insurance
+    type: Step
+    title: "Contratar el seguro obligatorio"
+    description: "Contrata el seguro con una aseguradora antes de circular con el coche."
+    url: https://administracion.gob.es/tu-espacio-europeo/derechos-obligaciones/ciudadanos/vehiculos/seguro-obligatorio/validez
+    locator: "heading:Obligación de aseguramiento en los vehículos a motor"
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
+    relations:
+      done_at:
+        - {to: motor-insurance-page}
+  - id: motor-insurance-page
+    type: OfficialPage
+    title: "Punto de Acceso General: seguro obligatorio de vehículos"
+    description: "Obligación de asegurar y cómo se acredita el seguro."
+    url: https://administracion.gob.es/tu-espacio-europeo/derechos-obligaciones/ciudadanos/vehiculos/seguro-obligatorio/validez
+    fallback_url: https://www.consorseguros.es/ambitos-de-actividad/seguros-de-automoviles/fiva
+    locator: "heading:Obligación de aseguramiento en los vehículos a motor"
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
