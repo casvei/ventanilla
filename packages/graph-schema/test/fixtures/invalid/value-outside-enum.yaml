@@ -1,0 +1,19 @@
+variables:
+  - id: tax-regime
+    question: ¿En qué régimen tributas?
+    type: enum
+    values: [estimación directa, estimación objetiva]
+nodes:
+  - id: requirement-a
+    type: Requirement
+    title: A title
+    description: Does a thing.
+    url: https://example.org/requirement-a
+    locator: page
+    scope: state
+    status: needs_review
+    condition:
+      var: tax-regime
+      in:
+        - estimación directa
+        - módulos

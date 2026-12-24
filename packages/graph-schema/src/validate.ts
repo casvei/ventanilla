@@ -1,20 +1,31 @@
+import { checkCondition, checkVariables, type Condition, type Variable } from './conditions.ts';
+import { findCycles } from './cycles.ts';
 import { HTTPS_PATTERN, ID_PATTERN, LOCATOR_PATTERN, SCOPE_PATTERN } from './schema.ts';
 import {
+  compare,
+  isBlank,
   readSource,
+  textOf,
   type GraphError,
-  type Located,
   type Site,
+  type SourceField,
   type SourceInput,
   type SourceNode,
 } from './source.ts';
 import { parseVocabulary, type Field, type NodeType, type Registry } from './vocabulary.ts';
 
-export type ModelNode = { id: string; type: string } & Record<string, string>;
-export type ModelEdge = { from: string; type: string; to: string } & Record<string, string>;
+export type { Condition, Variable };
+
+export type ModelNode = { id: string; type: string } & Record<string, string | Condition>;
+export type ModelEdge = { from: string; type: string; to: string } & Record<
+  string,
+  string | Condition
+>;
 
 export interface GraphModel {
   nodes: ModelNode[];
   edges: ModelEdge[];
+  variables: Variable[];
 }
 
 export interface ValidateInput {
@@ -30,13 +41,23 @@ interface LocatedEdge {
   data: ModelEdge;
 }
 
-type Fields = Record<string, Located<unknown>>;
-type Report = (site: Site, code: string, message: string) => void;
+type Fields = Record<string, SourceField>;
+export type Report = (site: Site, code: string, message: string) => void;
+export type Missing = (
+  owner: Site,
+  fields: Fields,
+  name: string,
+  code: string,
+  message: string,
+) => void;
 
 interface FieldContext {
   registry: Registry;
   report: Report;
-  missing: (owner: Site, fields: Fields, name: string, code: string, message: string) => void;
+  missing: Missing;
+  // Checks one condition field and keeps what it parsed for the model.
+  condition: (field: SourceField) => void;
+  conditions: Map<SourceField, Condition>;
 }
 
 // Format rules fixed by the file format, keyed by field name: pattern, code, message.
@@ -52,39 +73,35 @@ const FORMATS = new Map<string, [RegExp, string, (value: string) => string]>([
     [
       new RegExp(LOCATOR_PATTERN),
       'bad_locator',
-      (v) => `invalid locator "${v}"; expected boe:<id>, css:<selector>, heading:<text> or page`,
+      (v) => `invalid locator "${v}"; expected boe:<anchor>, css:<selector>, heading:<text> or page`,
     ],
   ],
   ['scope', [new RegExp(SCOPE_PATTERN), 'bad_scope', (v) => `invalid scope "${v}"`]],
 ]);
 
-// Code unit order, so the result does not depend on the locale.
-const compare = (a: string | number, b: string | number): number => (a < b ? -1 : a > b ? 1 : 0);
-
-// Null and blank values count as absent everywhere.
-const isBlank = (value: unknown): boolean =>
-  value === null || value === undefined || (typeof value === 'string' && value.trim() === '');
-
-// The value of a field when it is usable text.
-const textOf = (fields: Fields, name: string): string | undefined => {
-  const value = fields[name]?.value;
-  return typeof value === 'string' && !isBlank(value) ? value : undefined;
-};
-
 const below = (site: Site, key: string): Site => ({ ...site, path: `${site.path}.${key}` });
 
 // The declared fields that are present, in registry order.
-const present = (declared: Field[], fields: Fields): Record<string, string> =>
+const present = (
+  declared: Field[],
+  fields: Fields,
+  conditions: FieldContext['conditions'],
+): Record<string, string | Condition> =>
   Object.fromEntries(
-    declared.flatMap(({ name }) => {
-      const value = textOf(fields, name);
+    declared.flatMap(({ name, type }): [string, string | Condition][] => {
+      const field = fields[name];
+      const value = type === 'condition' ? field && conditions.get(field) : textOf(fields, name);
       return value === undefined ? [] : [[name, value]];
     }),
   );
 
-function checkValue(context: FieldContext, field: Field, located: Located<unknown>): void {
+function checkValue(context: FieldContext, field: Field, located: SourceField): void {
   const { registry, report } = context;
   const { value } = located;
+  if (field.type === 'condition') {
+    context.condition(located);
+    return;
+  }
   if (typeof value !== 'string') {
     report(located, 'wrong_type', `field "${field.name}" must be text`);
     return;
@@ -232,7 +249,19 @@ export function validate({ vocabulary, files }: ValidateInput): ValidateResult {
       report(fields[name] ?? site, code, message);
     }
   };
-  const context: FieldContext = { registry, report, missing };
+  const { variables, declared } = checkVariables(sources, report, missing);
+  // True when some variable's id cannot be known, so no condition can be called undeclared.
+  const hiddenVariables = sources.some(
+    (source) =>
+      source.hiddenVariables ||
+      source.variables.some((variable) => textOf(variable.fields, 'id') === undefined),
+  );
+  const conditions: FieldContext['conditions'] = new Map();
+  const condition: FieldContext['condition'] = (field) => {
+    const parsed = checkCondition(field, { declared, hiddenVariables, report });
+    if (parsed) conditions.set(field, parsed);
+  };
+  const context: FieldContext = { registry, report, missing, condition, conditions };
 
   // True when some node's id cannot be known, so no reference can be called dangling.
   const hiddenNodes =
@@ -372,7 +401,8 @@ export function validate({ vocabulary, files }: ValidateInput): ValidateResult {
         }
 
         if (from !== undefined) {
-          const data = { from, type: name, to, ...present(registry.relation_fields, edge.fields) };
+          const values = present(registry.relation_fields, edge.fields, conditions);
+          const data = { from, type: name, to, ...values };
           edges.push({ site: edge.site, data: data as ModelEdge });
         }
       }
@@ -399,6 +429,11 @@ export function validate({ vocabulary, files }: ValidateInput): ValidateResult {
     }
   }
 
+  for (const { name, cycles_allowed } of registry.relation_types) {
+    if (cycles_allowed) continue;
+    findCycles(edges.filter((edge) => edge.data.type === name), report);
+  }
+
   if (errors.length > 0) return { ok: false, errors: sortErrors(errors) };
 
   const model: GraphModel = {
@@ -408,11 +443,12 @@ export function validate({ vocabulary, files }: ValidateInput): ValidateResult {
         return {
           id: textOf(node.fields, 'id')!,
           type: nodeType.name,
-          ...present([...registry.common_fields, ...nodeType.fields], node.fields),
+          ...present([...registry.common_fields, ...nodeType.fields], node.fields, conditions),
         } as ModelNode;
       })
       .sort((a, b) => compare(a.id, b.id)),
     edges: edges.map((edge) => edge.data).sort(compareEdges),
+    variables,
   };
   return { ok: true, model };
 }

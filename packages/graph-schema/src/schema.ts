@@ -23,6 +23,10 @@ const nullable = (schema: Json): Json => ({ anyOf: [schema, { type: 'null' }] })
 
 function valueSchema(field: Field, required: boolean): Json {
   const pattern = FIELD_PATTERNS[field.name];
+  if (field.type === 'condition') {
+    const reference = { $ref: '#/$defs/condition' };
+    return required ? reference : nullable(reference);
+  }
   let base: Json = { type: 'string' };
   if (field.type === 'enum') base = { type: 'string', enum: field.values };
   else if (pattern !== undefined) base = { type: 'string', pattern };
@@ -61,8 +65,46 @@ function nodeDefinition(registry: Registry, nodeType: NodeType, relationTypes: R
   return objectSchema(properties, required);
 }
 
+function variableSchema(): Json {
+  const common = {
+    id: { type: 'string', pattern: ID_PATTERN },
+    question: { type: 'string' },
+  };
+  const values = { type: 'array', items: { type: 'string', pattern: '\\S' }, minItems: 1 };
+  return {
+    oneOf: [
+      objectSchema({ ...common, type: { const: 'boolean' } }, ['id', 'question', 'type']),
+      objectSchema({ ...common, type: { const: 'enum' }, values }, [
+        'id',
+        'question',
+        'type',
+        'values',
+      ]),
+    ],
+  };
+}
+
+function conditionSchema(): Json {
+  const condition = { $ref: '#/$defs/condition' };
+  const variable = { type: 'string' };
+  const value = { type: ['boolean', 'string'] };
+  const list = (items: Json): Json => ({ type: 'array', items, minItems: 1 });
+  return {
+    anyOf: [
+      objectSchema({ var: variable, equals: value }, ['var', 'equals']),
+      objectSchema({ var: variable, in: list(value) }, ['var', 'in']),
+      objectSchema({ and: list(condition) }, ['and']),
+      objectSchema({ or: list(condition) }, ['or']),
+      objectSchema({ not: condition }, ['not']),
+    ],
+  };
+}
+
 export function buildSchema(registry: Registry): Json {
-  const $defs: Record<string, Json> = {};
+  const $defs: Record<string, Json> = {
+    variable: variableSchema(),
+    condition: conditionSchema(),
+  };
   for (const nodeType of registry.node_types) {
     const outgoing = registry.relation_types.filter((relation) =>
       relation.endpoints.some((endpoint) => endpoint.from === nodeType.name),
@@ -74,6 +116,7 @@ export function buildSchema(registry: Registry): Json {
     $schema: 'https://json-schema.org/draft/2020-12/schema',
     type: 'object',
     properties: {
+      variables: nullable({ type: 'array', items: { $ref: '#/$defs/variable' } }),
       nodes: {
         type: 'array',
         items: { oneOf: registry.node_types.map((nodeType) => ({ $ref: `#/$defs/${nodeType.name}` })) },
