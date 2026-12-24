@@ -260,6 +260,8 @@ On ending the activity, request RETA deregistration within 6 calendar days (or s
 | `online` | `Channel` | Online |
 | `in-person` | `Channel` | In person |
 | `registered-in-tax-census` | `Requirement` | The person is registered with the tax agency |
+| `provide-requested-documents` | `Step` | Provide the documents the TGSS asks for after the request |
+| `tgss-asks-for-documents` | `Requirement` | The TGSS asks for further documents |
 
 Edges:
 
@@ -276,10 +278,14 @@ Edges:
 - `file-census-deregistration` `applies_if` → `registered-in-tax-census`
 - `file-census-deregistration` `via` → `online`, `in-person`
 - `file-census-deregistration` `done_at` → `aeat-census-deregistration-page`, `aeat-census-filing-page`
+- `self-employed-deregistration` `has_step` → `provide-requested-documents`
+- `provide-requested-documents` `applies_if` → `tgss-asks-for-documents`
+- `deregister-from-reta` `precedes` → `provide-requested-documents`
+- `provide-requested-documents` `done_at` → `importass-self-employed-deregistration-page`
 
 | Covered by vocabulary 1.0 | What is missing |
 |---|---|
-| partial | The 6-day, 60-day and one-month deadlines cannot be expressed.<br>Deregistration applies only when all activities end (ending one of several is a different service): Procedure to Requirement is not an allowed pair.<br>The data required (end date, reason, IAE codes) cannot be expressed as data items.<br>Effective date rules (three exact-date deregistrations a year, end of month otherwise or when late) cannot be expressed.<br>Documents the TGSS may ask for afterwards are optional and unspecified on the agency page: an optional Document cannot be expressed. |
+| partial | The 6-day, 60-day and one-month deadlines cannot be expressed.<br>Deregistration applies only when all activities end (ending one of several is a different service): Procedure to Requirement is not an allowed pair.<br>The data required (end date, reason, IAE codes) cannot be expressed as data items.<br>Effective date rules (three exact-date deregistrations a year, end of month otherwise or when late) cannot be expressed. |
 
 ```yaml
 procedure: self-employed-deregistration
@@ -290,7 +296,6 @@ missing:
   - "Deregistration applies only when all activities end (ending one of several is a different service): Procedure to Requirement is not an allowed pair."
   - "The data required (end date, reason, IAE codes) cannot be expressed as data items."
   - "Effective date rules (three exact-date deregistrations a year, end of month otherwise or when late) cannot be expressed."
-  - "Documents the TGSS may ask for afterwards are optional and unspecified on the agency page: an optional Document cannot be expressed."
 nodes:
   - {id: self-employed-deregistration, type: Procedure}
   - {id: tgss, type: Agency}
@@ -312,6 +317,8 @@ nodes:
   - {id: online, type: Channel}
   - {id: in-person, type: Channel}
   - {id: registered-in-tax-census, type: Requirement}
+  - {id: provide-requested-documents, type: Step}
+  - {id: tgss-asks-for-documents, type: Requirement}
 edges:
   - {from: self-employed-deregistration, relation: competence_of, to: tgss}
   - {from: self-employed-deregistration, relation: competence_of, to: aeat}
@@ -334,6 +341,10 @@ edges:
   - {from: file-census-deregistration, relation: via, to: in-person}
   - {from: file-census-deregistration, relation: done_at, to: aeat-census-deregistration-page}
   - {from: file-census-deregistration, relation: done_at, to: aeat-census-filing-page}
+  - {from: self-employed-deregistration, relation: has_step, to: provide-requested-documents}
+  - {from: provide-requested-documents, relation: applies_if, to: tgss-asks-for-documents}
+  - {from: deregister-from-reta, relation: precedes, to: provide-requested-documents}
+  - {from: provide-requested-documents, relation: done_at, to: importass-self-employed-deregistration-page}
 ```
 
 ### Quarterly VAT return (*Autoliquidación trimestral del IVA (modelo 303)*)
@@ -1780,6 +1791,8 @@ A taxpayer with a temporary cash shortage asks to postpone or split a tax debt. 
 | `guarantee-commitment` | `Document` | Commitment of bank guarantee or surety insurance, or the documents for another guarantee or waiver |
 | `pay-proposed-instalments` | `Step` | Pay the proposed instalments while the request is processed |
 | `schedule-proposed` | `Requirement` | The request proposes payment dates, or the agency sets a provisional schedule |
+| `acknowledge-pending-notifications` | `Step` | Acknowledge pending notifications before using the online service |
+| `notification-pending-acknowledgement` | `Requirement` | A notification is pending acknowledgement |
 
 Edges:
 
@@ -1804,10 +1817,13 @@ Edges:
 - `pay-proposed-instalments` `applies_if` → `schedule-proposed`
 - `identify-debts` `precedes` → `submit-deferral-request`
 - `submit-deferral-request` `precedes` → `pay-proposed-instalments`
+- `tax-debt-deferral` `has_step` → `acknowledge-pending-notifications`
+- `acknowledge-pending-notifications` `applies_if` → `notification-pending-acknowledgement`
+- `acknowledge-pending-notifications` `precedes` → `submit-deferral-request`
 
 | Covered by vocabulary 1.0 | What is missing |
 |---|---|
-| partial | The transitory financial difficulty and the excluded kinds of debt are conditions on the whole procedure; the pair Procedure to Requirement does not exist.<br>The request deadlines, which depend on the collection period, cannot be expressed.<br>The 50,000 euro threshold is an amount that cannot be expressed other than as free text.<br>Bank guarantee, other guarantee and waiver are alternatives, each with its own documents; the alternative cannot be expressed.<br>Interest accrual, the effect of a voluntary-period request on enforcement, and the grant or refusal decision cannot be expressed.<br>The need to have no notification pending acknowledgement before using the online service is a condition with no matching pair. |
+| partial | The transitory financial difficulty and the excluded kinds of debt are conditions on the whole procedure; the pair Procedure to Requirement does not exist.<br>The request deadlines, which depend on the collection period, cannot be expressed.<br>The 50,000 euro threshold is an amount that cannot be expressed other than as free text.<br>Bank guarantee, other guarantee and waiver are alternatives, each with its own documents; the alternative cannot be expressed.<br>Interest accrual, the effect of a voluntary-period request on enforcement, and the grant or refusal decision cannot be expressed. |
 
 ```yaml
 procedure: tax-debt-deferral
@@ -1819,7 +1835,6 @@ missing:
   - "The 50,000 euro threshold is an amount that cannot be expressed other than as free text."
   - "Bank guarantee, other guarantee and waiver are alternatives, each with its own documents; the alternative cannot be expressed."
   - "Interest accrual, the effect of a voluntary-period request on enforcement, and the grant or refusal decision cannot be expressed."
-  - "The need to have no notification pending acknowledgement before using the online service is a condition with no matching pair."
 nodes:
   - {id: tax-debt-deferral, type: Procedure}
   - {id: aeat, type: Agency}
@@ -1847,6 +1862,8 @@ nodes:
   - {id: guarantee-commitment, type: Document}
   - {id: pay-proposed-instalments, type: Step}
   - {id: schedule-proposed, type: Requirement}
+  - {id: acknowledge-pending-notifications, type: Step}
+  - {id: notification-pending-acknowledgement, type: Requirement}
 edges:
   - {from: tax-debt-deferral, relation: competence_of, to: aeat}
   - {from: law-58-2003-art-65, relation: part_of, to: law-58-2003}
@@ -1878,6 +1895,9 @@ edges:
   - {from: pay-proposed-instalments, relation: applies_if, to: schedule-proposed}
   - {from: identify-debts, relation: precedes, to: submit-deferral-request}
   - {from: submit-deferral-request, relation: precedes, to: pay-proposed-instalments}
+  - {from: tax-debt-deferral, relation: has_step, to: acknowledge-pending-notifications}
+  - {from: acknowledge-pending-notifications, relation: applies_if, to: notification-pending-acknowledgement}
+  - {from: acknowledge-pending-notifications, relation: precedes, to: submit-deferral-request}
 ```
 
 ### Change of tax address (*Comunicación del cambio de domicilio fiscal*)
@@ -2155,6 +2175,7 @@ Benefit for employees who become legally unemployed with at least 360 days of un
 | `rdl-8-2015-art-268` | `Article` | Art. 268, claim and start of the right |
 | `rdl-8-2015-art-269` | `Article` | Art. 269, duration |
 | `sepe-contributory-benefit-page` | `OfficialPage` | [SEPE page on the contributory benefit](https://www.sepe.es/HomeSepe/prestaciones-desempleo/prestacion-contributiva/prestacion-contributiva-mas-de-un-anyo.html) |
+| `public-registry-office` | `Channel` | In person at any public registry office |
 
 Edges:
 
@@ -2177,10 +2198,11 @@ Edges:
 - `rdl-8-2015-art-267` `part_of` → `rdl-8-2015`
 - `rdl-8-2015-art-268` `part_of` → `rdl-8-2015`
 - `rdl-8-2015-art-269` `part_of` → `rdl-8-2015`
+- `claim-contributory-benefit` `via` → `public-registry-office`
 
 | Covered by vocabulary 1.0 | What is missing |
 |---|---|
-| partial | Entitlement conditions (360 days contributed, legal unemployment, below ordinary retirement age, no incompatible work or pension) apply to the whole procedure; applies_if is allowed only from a Step.<br>The 15 working day deadline, its later start after paid untaken holiday, and the loss of days for a late claim cannot be expressed.<br>Duration scaled to days contributed, the amount percentages and the monthly payment cannot be expressed.<br>Identity can be shown with alternative documents that differ by nationality; alternatives between documents cannot be expressed.<br>The family register book or birth certificate relates to the children listed on the claim; a condition on a single document has no allowed pair.<br>The activity agreement is included in the application form; a document signed or produced within a step cannot be expressed.<br>Filing at any public registry office, rather than the agency's own office, cannot be told apart from other in-person filing.<br>Seafarers have their claim handled by the Instituto Social de la Marina; a condition on competence_of cannot be expressed. |
+| partial | Entitlement conditions (360 days contributed, legal unemployment, below ordinary retirement age, no incompatible work or pension) apply to the whole procedure; applies_if is allowed only from a Step.<br>The 15 working day deadline, its later start after paid untaken holiday, and the loss of days for a late claim cannot be expressed.<br>Duration scaled to days contributed, the amount percentages and the monthly payment cannot be expressed.<br>Identity can be shown with alternative documents that differ by nationality; alternatives between documents cannot be expressed.<br>The family register book or birth certificate relates to the children listed on the claim; a condition on a single document has no allowed pair.<br>The activity agreement is included in the application form; a document signed or produced within a step cannot be expressed.<br>Seafarers have their claim handled by the Instituto Social de la Marina; a condition on competence_of cannot be expressed. |
 
 ```yaml
 procedure: unemployment-contributory-benefit
@@ -2193,7 +2215,6 @@ missing:
   - "Identity can be shown with alternative documents that differ by nationality; alternatives between documents cannot be expressed."
   - "The family register book or birth certificate relates to the children listed on the claim; a condition on a single document has no allowed pair."
   - "The activity agreement is included in the application form; a document signed or produced within a step cannot be expressed."
-  - "Filing at any public registry office, rather than the agency's own office, cannot be told apart from other in-person filing."
   - "Seafarers have their claim handled by the Instituto Social de la Marina; a condition on competence_of cannot be expressed."
 nodes:
   - {id: unemployment-contributory-benefit, type: Procedure}
@@ -2220,6 +2241,7 @@ nodes:
   - {id: rdl-8-2015-art-268, type: Article}
   - {id: rdl-8-2015-art-269, type: Article}
   - {id: sepe-contributory-benefit-page, type: OfficialPage}
+  - {id: public-registry-office, type: Channel}
 edges:
   - {from: job-loss, relation: involves, to: unemployment-contributory-benefit}
   - {from: unemployment-contributory-benefit, relation: requires, to: jobseeker-registration}
@@ -2251,6 +2273,7 @@ edges:
   - {from: rdl-8-2015-art-267, relation: part_of, to: rdl-8-2015}
   - {from: rdl-8-2015-art-268, relation: part_of, to: rdl-8-2015}
   - {from: rdl-8-2015-art-269, relation: part_of, to: rdl-8-2015}
+  - {from: claim-contributory-benefit, relation: via, to: public-registry-office}
 ```
 
 ### Claiming the unemployment assistance benefit after the contributory one runs out (*Subsidio por desempleo por agotamiento de la prestación contributiva*)
@@ -2407,6 +2430,8 @@ Social Security allowance of 100% of the contribution-based daily rate paid duri
 | `ss-birth-benefit-page` | `OfficialPage` | [Seguridad Social page on the benefit](https://www.seg-social.es/wps/portal/wss/internet/Trabajadores/PrestacionesPensionesTrabajadores/6b96a085-4dc0-47af-b2cb-97e00716791e) |
 | `ss-birth-leave-page` | `OfficialPage` | [Seguridad Social page on leave periods](https://www.seg-social.es/wps/portal/wss/internet/Trabajadores/PrestacionesPensionesTrabajadores/6b96a085-4dc0-47af-b2cb-97e00716791e/0b5879ed-1156-4676-b38c-7229dcba9c49/descansoet) |
 | `ss-birth-application-page` | `OfficialPage` | [Seguridad Social page on applying](https://www.seg-social.es/wps/portal/wss/internet/Pensionistas/Servicios/34887/40968/675dcd57-75d3-4a97-926a-1ba60fa72d32) |
+| `receive-decision-notification` | `Step` | Receive the decision, notified only electronically |
+| `electronic-notification` | `Channel` | Electronic notification |
 
 Edges:
 
@@ -2421,10 +2446,13 @@ Edges:
 - `rdl-8-2015-art-178` `part_of` → `rdl-8-2015`
 - `rd-295-2009-art-14` `part_of` → `rd-295-2009`
 - `rdl-2-2015-art-48` `part_of` → `rdl-2-2015`
+- `birth-and-childcare-benefit` `has_step` → `receive-decision-notification`
+- `claim-birth-benefit` `precedes` → `receive-decision-notification`
+- `receive-decision-notification` `via` → `electronic-notification`
 
 | Covered by vocabulary 1.0 | What is missing |
 |---|---|
-| partial | Minimum contribution periods by age, and the requirement to be registered at the start of each leave period, apply to the whole procedure; applies_if is allowed only from a Step.<br>Leave lengths, the split between compulsory and flexible weeks and the age limits of the child for using them cannot be expressed.<br>The amount and the 30 day decision period cannot be expressed.<br>The maternity report, civil registry proof and company certificate are each needed only in some cases (birth, data not already held by the authority); a condition on a single document has no allowed pair.<br>The maternity report is produced by the public health service, and the company certificate by the employer; who produces a document cannot be expressed.<br>Adoption and foster care need different documents from a birth; alternatives between sets of documents cannot be expressed.<br>Workers lacking only the minimum contribution period can get a non-contributory allowance instead; an alternative outcome cannot be expressed.<br>Seafarers are handled by the Instituto Social de la Marina; a condition on competence_of cannot be expressed.<br>Decisions are notified only electronically; a channel used by the agency to answer, not by the person to do a step, cannot be expressed. |
+| partial | Minimum contribution periods by age, and the requirement to be registered at the start of each leave period, apply to the whole procedure; applies_if is allowed only from a Step.<br>Leave lengths, the split between compulsory and flexible weeks and the age limits of the child for using them cannot be expressed.<br>The amount and the 30 day decision period cannot be expressed.<br>The maternity report, civil registry proof and company certificate are each needed only in some cases (birth, data not already held by the authority); a condition on a single document has no allowed pair.<br>The maternity report is produced by the public health service, and the company certificate by the employer; who produces a document cannot be expressed.<br>Adoption and foster care need different documents from a birth; alternatives between sets of documents cannot be expressed.<br>Workers lacking only the minimum contribution period can get a non-contributory allowance instead; an alternative outcome cannot be expressed.<br>Seafarers are handled by the Instituto Social de la Marina; a condition on competence_of cannot be expressed. |
 
 ```yaml
 procedure: birth-and-childcare-benefit
@@ -2439,7 +2467,6 @@ missing:
   - "Adoption and foster care need different documents from a birth; alternatives between sets of documents cannot be expressed."
   - "Workers lacking only the minimum contribution period can get a non-contributory allowance instead; an alternative outcome cannot be expressed."
   - "Seafarers are handled by the Instituto Social de la Marina; a condition on competence_of cannot be expressed."
-  - "Decisions are notified only electronically; a channel used by the agency to answer, not by the person to do a step, cannot be expressed."
 nodes:
   - {id: birth-and-childcare-benefit, type: Procedure}
   - {id: birth-or-adoption, type: LifeEvent}
@@ -2462,6 +2489,8 @@ nodes:
   - {id: ss-birth-benefit-page, type: OfficialPage}
   - {id: ss-birth-leave-page, type: OfficialPage}
   - {id: ss-birth-application-page, type: OfficialPage}
+  - {id: receive-decision-notification, type: Step}
+  - {id: electronic-notification, type: Channel}
 edges:
   - {from: birth-or-adoption, relation: involves, to: birth-and-childcare-benefit}
   - {from: birth-and-childcare-benefit, relation: has_step, to: claim-birth-benefit}
@@ -2484,6 +2513,9 @@ edges:
   - {from: rdl-8-2015-art-178, relation: part_of, to: rdl-8-2015}
   - {from: rd-295-2009-art-14, relation: part_of, to: rd-295-2009}
   - {from: rdl-2-2015-art-48, relation: part_of, to: rdl-2-2015}
+  - {from: birth-and-childcare-benefit, relation: has_step, to: receive-decision-notification}
+  - {from: claim-birth-benefit, relation: precedes, to: receive-decision-notification}
+  - {from: receive-decision-notification, relation: via, to: electronic-notification}
 ```
 
 ## Housing
@@ -2907,6 +2939,8 @@ Everyone living in Spain must be registered in the municipal register (padrón) 
 | `declare-former-residents` | `Step` | Sign a sworn statement about registered people who no longer live at the address |
 | `former-residents-declaration` | `FormOrFee` | Declaración responsable para el empadronamiento |
 | `former-residents-registered` | `Requirement` | People registered at the address no longer live there |
+| `apostille-foreign-documents` | `Step` | Obtain an apostille for foreign documents |
+| `documents-issued-outside-eu` | `Requirement` | A document was issued outside the European Union |
 
 Edges:
 
@@ -2931,10 +2965,13 @@ Edges:
 - `declare-former-residents` `done_at` → `madrid-padron-page`
 - `book-register-appointment` `precedes` → `submit-register-request`
 - `submit-register-request` `precedes` → `provide-consents`
+- `municipal-register-registration` `has_step` → `apostille-foreign-documents`
+- `apostille-foreign-documents` `applies_if` → `documents-issued-outside-eu`
+- `apostille-foreign-documents` `precedes` → `submit-register-request`
 
 | Covered by vocabulary 1.0 | What is missing |
 |---|---|
-| partial | The three-month limit for the city to decide and the 5-day limit for consents cannot be expressed as deadlines.<br>Which documents are needed depends on nationality, age and the title to the home: a Document cannot carry its own condition or alternatives.<br>Non-EU nationals without long-term residence must renew every two years or the entry lapses: recurrence and expiry cannot be expressed.<br>The duty to register applies to everyone living in the municipality: Procedure to Requirement is not an allowed pair.<br>The city starts a removal file for registered people who no longer live at the address: an action by the agency on third parties cannot be expressed.<br>Appointments are limited to one address each and one per person every 30 days, in the name of an adult taking part: limits on a channel or step cannot be expressed.<br>Foreign documents from outside the EU must carry an apostille: a condition on a Document cannot be expressed.<br>The new entry cancels any earlier municipal registration: an effect on an existing registration cannot be expressed. |
+| partial | The three-month limit for the city to decide and the 5-day limit for consents cannot be expressed as deadlines.<br>Which documents are needed depends on nationality, age and the title to the home: a Document cannot carry its own condition or alternatives.<br>Non-EU nationals without long-term residence must renew every two years or the entry lapses: recurrence and expiry cannot be expressed.<br>The duty to register applies to everyone living in the municipality: Procedure to Requirement is not an allowed pair.<br>The city starts a removal file for registered people who no longer live at the address: an action by the agency on third parties cannot be expressed.<br>Appointments are limited to one address each and one per person every 30 days, in the name of an adult taking part: limits on a channel or step cannot be expressed.<br>The new entry cancels any earlier municipal registration: an effect on an existing registration cannot be expressed. |
 
 ```yaml
 procedure: municipal-register-registration
@@ -2947,7 +2984,6 @@ missing:
   - "The duty to register applies to everyone living in the municipality: Procedure to Requirement is not an allowed pair."
   - "The city starts a removal file for registered people who no longer live at the address: an action by the agency on third parties cannot be expressed."
   - "Appointments are limited to one address each and one per person every 30 days, in the name of an adult taking part: limits on a channel or step cannot be expressed."
-  - "Foreign documents from outside the EU must carry an apostille: a condition on a Document cannot be expressed."
   - "The new entry cancels any earlier municipal registration: an effect on an existing registration cannot be expressed."
 nodes:
   - {id: municipal-register-registration, type: Procedure}
@@ -2973,6 +3009,8 @@ nodes:
   - {id: declare-former-residents, type: Step}
   - {id: former-residents-declaration, type: FormOrFee}
   - {id: former-residents-registered, type: Requirement}
+  - {id: apostille-foreign-documents, type: Step}
+  - {id: documents-issued-outside-eu, type: Requirement}
 edges:
   - {from: moving-home, relation: involves, to: municipal-register-registration}
   - {from: municipal-register-registration, relation: competence_of, to: ayuntamiento-madrid}
@@ -3009,6 +3047,9 @@ edges:
   - {from: declare-former-residents, relation: done_at, to: madrid-padron-page}
   - {from: book-register-appointment, relation: precedes, to: submit-register-request}
   - {from: submit-register-request, relation: precedes, to: provide-consents}
+  - {from: municipal-register-registration, relation: has_step, to: apostille-foreign-documents}
+  - {from: apostille-foreign-documents, relation: applies_if, to: documents-issued-outside-eu}
+  - {from: apostille-foreign-documents, relation: precedes, to: submit-register-request}
 ```
 
 ## Family
@@ -3489,6 +3530,8 @@ Registers a death, which is compulsory, on a declaration in the official form wi
 | `obtain-judicial-declaration` | `Step` | Obtain a court ruling or order establishing the death |
 | `register-death` | `Step` | The registry registers the death and issues the death certificate |
 | `issue-burial-licence` | `Step` | The registry issues the burial or cremation licence |
+| `obtain-judicial-authorisation` | `Step` | Obtain judicial authorisation before the burial licence |
+| `signs-of-violent-death` | `Requirement` | There are signs of a violent death |
 
 Edges:
 
@@ -3530,10 +3573,13 @@ Edges:
 - `register-death` `done_at` → `justice-death-application-page`
 - `register-death` `precedes` → `issue-burial-licence`
 - `issue-burial-licence` `done_at` → `justice-death-application-page`
+- `death-registration` `has_step` → `obtain-judicial-authorisation`
+- `obtain-judicial-authorisation` `applies_if` → `signs-of-violent-death`
+- `obtain-judicial-authorisation` `precedes` → `issue-burial-licence`
 
 | Covered by vocabulary 1.0 | What is missing |
 |---|---|
-| partial | The declarant or funeral home must complete the health centre's notification within 24 hours, and those outside health centres must report as soon as possible: deadlines cannot be expressed.<br>Who must promote the registration (health centre, certifying doctor, relatives, director of the establishment, residents) cannot be expressed.<br>Declaring in person and filing through a funeral home or health centre are alternatives: alternative steps cannot be marked as such.<br>With signs of violent death the burial licence waits for judicial authorisation: a condition that blocks a step cannot be expressed.<br>Without a foreign death certificate a registry file is needed for a death abroad: an alternative prerequisite cannot be expressed.<br>Which registry records the death (place of death, place the body was found, burial or first port on a journey, disaster proceedings) and the possible transfer to the deceased's domicile registry cannot be expressed.<br>The registration closes the person's individual registry record and proves the fact, date, time and place of death: legal effects cannot be expressed.<br>The two ministry pages differ on whether a funeral home can file electronically with a paper medical certificate: conflicting or versioned facts cannot be expressed.<br>Electronic filing depends on the new registry system being installed at the competent office: availability by territory cannot be expressed. |
+| partial | The declarant or funeral home must complete the health centre's notification within 24 hours, and those outside health centres must report as soon as possible: deadlines cannot be expressed.<br>Who must promote the registration (health centre, certifying doctor, relatives, director of the establishment, residents) cannot be expressed.<br>Declaring in person and filing through a funeral home or health centre are alternatives: alternative steps cannot be marked as such.<br>Without a foreign death certificate a registry file is needed for a death abroad: an alternative prerequisite cannot be expressed.<br>Which registry records the death (place of death, place the body was found, burial or first port on a journey, disaster proceedings) and the possible transfer to the deceased's domicile registry cannot be expressed.<br>The registration closes the person's individual registry record and proves the fact, date, time and place of death: legal effects cannot be expressed.<br>The two ministry pages differ on whether a funeral home can file electronically with a paper medical certificate: conflicting or versioned facts cannot be expressed.<br>Electronic filing depends on the new registry system being installed at the competent office: availability by territory cannot be expressed. |
 
 ```yaml
 procedure: death-registration
@@ -3543,7 +3589,6 @@ missing:
   - "The declarant or funeral home must complete the health centre's notification within 24 hours, and those outside health centres must report as soon as possible: deadlines cannot be expressed."
   - "Who must promote the registration (health centre, certifying doctor, relatives, director of the establishment, residents) cannot be expressed."
   - "Declaring in person and filing through a funeral home or health centre are alternatives: alternative steps cannot be marked as such."
-  - "With signs of violent death the burial licence waits for judicial authorisation: a condition that blocks a step cannot be expressed."
   - "Without a foreign death certificate a registry file is needed for a death abroad: an alternative prerequisite cannot be expressed."
   - "Which registry records the death (place of death, place the body was found, burial or first port on a journey, disaster proceedings) and the possible transfer to the deceased's domicile registry cannot be expressed."
   - "The registration closes the person's individual registry record and proves the fact, date, time and place of death: legal effects cannot be expressed."
@@ -3588,6 +3633,8 @@ nodes:
   - {id: obtain-judicial-declaration, type: Step}
   - {id: register-death, type: Step}
   - {id: issue-burial-licence, type: Step}
+  - {id: obtain-judicial-authorisation, type: Step}
+  - {id: signs-of-violent-death, type: Requirement}
 edges:
   - {from: death, relation: involves, to: death-registration}
   - {from: death-registration, relation: competence_of, to: registro-civil}
@@ -3651,6 +3698,9 @@ edges:
   - {from: register-death, relation: done_at, to: justice-death-application-page}
   - {from: register-death, relation: precedes, to: issue-burial-licence}
   - {from: issue-burial-licence, relation: done_at, to: justice-death-application-page}
+  - {from: death-registration, relation: has_step, to: obtain-judicial-authorisation}
+  - {from: obtain-judicial-authorisation, relation: applies_if, to: signs-of-violent-death}
+  - {from: obtain-judicial-authorisation, relation: precedes, to: issue-burial-licence}
 ```
 
 ### Last-wills certificate (*Certificado de Actos de Última Voluntad*)
@@ -3699,6 +3749,8 @@ Shows whether a deceased person made a will and before which notary; it is neede
 | `attach-foreign-death-certificate` | `Step` | Attach the foreign death certificate |
 | `collect-certificate` | `Step` | Receive or download the certificate |
 | `legalise-certificate` | `Step` | Have the certificate legalised |
+| `request-own-certificate` | `Step` | Request the certificate on one's own acts |
+| `applicant-is-testator` | `Requirement` | The applicant is the person whose acts are certified |
 
 Edges:
 
@@ -3730,10 +3782,12 @@ Edges:
 - `legalise-certificate` `applies_if` → `use-abroad`
 - `legalise-certificate` `done_at` → `justice-last-wills-counter-page`, `pag-succession-page`
 - `last-wills-certificate` `requires` → `death-registration`
+- `last-wills-certificate` `has_step` → `request-own-certificate`
+- `request-own-certificate` `applies_if` → `applicant-is-testator`
 
 | Covered by vocabulary 1.0 | What is missing |
 |---|---|
-| partial | The request cannot be filed until 15 working days after the death (the regulation's annex says fifteen days): a waiting period after an event cannot be expressed.<br>Who may request (any interested person once the death is proven) is a condition on the whole procedure: Procedure to Requirement is not an allowed pair.<br>An online request must use an electronic certificate other than the deceased's: a condition on a Document cannot be expressed.<br>Online, in-person and postal requests are alternative routes: alternative steps cannot be marked as such.<br>Payment options (online banking, bank counter, transfer from abroad) and the fee amount cannot be expressed as attributes of the fee.<br>Issue times (normally at once in person, about 10 working days by post) and the 90-day download window cannot be expressed.<br>The filing office differs between the Comunidad de Madrid and the rest of Spain: territorial variants of a step cannot be expressed.<br>A living person can request the certificate on their own acts: a second applicant situation without a death cannot be expressed in this procedure.<br>The certificate is used to obtain a copy of the last will from the notary and for succession acts, which are not drawn: a downstream use that is not a legal obligation cannot be expressed. |
+| partial | The request cannot be filed until 15 working days after the death (the regulation's annex says fifteen days): a waiting period after an event cannot be expressed.<br>Who may request (any interested person once the death is proven) is a condition on the whole procedure: Procedure to Requirement is not an allowed pair.<br>An online request must use an electronic certificate other than the deceased's: a condition on a Document cannot be expressed.<br>Online, in-person and postal requests are alternative routes: alternative steps cannot be marked as such.<br>Payment options (online banking, bank counter, transfer from abroad) and the fee amount cannot be expressed as attributes of the fee.<br>Issue times (normally at once in person, about 10 working days by post) and the 90-day download window cannot be expressed.<br>The filing office differs between the Comunidad de Madrid and the rest of Spain: territorial variants of a step cannot be expressed.<br>The certificate is used to obtain a copy of the last will from the notary and for succession acts, which are not drawn: a downstream use that is not a legal obligation cannot be expressed. |
 
 ```yaml
 procedure: last-wills-certificate
@@ -3747,7 +3801,6 @@ missing:
   - "Payment options (online banking, bank counter, transfer from abroad) and the fee amount cannot be expressed as attributes of the fee."
   - "Issue times (normally at once in person, about 10 working days by post) and the 90-day download window cannot be expressed."
   - "The filing office differs between the Comunidad de Madrid and the rest of Spain: territorial variants of a step cannot be expressed."
-  - "A living person can request the certificate on their own acts: a second applicant situation without a death cannot be expressed in this procedure."
   - "The certificate is used to obtain a copy of the last will from the notary and for succession acts, which are not drawn: a downstream use that is not a legal obligation cannot be expressed."
 nodes:
   - {id: last-wills-certificate, type: Procedure}
@@ -3781,6 +3834,8 @@ nodes:
   - {id: attach-foreign-death-certificate, type: Step}
   - {id: collect-certificate, type: Step}
   - {id: legalise-certificate, type: Step}
+  - {id: request-own-certificate, type: Step}
+  - {id: applicant-is-testator, type: Requirement}
 edges:
   - {from: death, relation: involves, to: last-wills-certificate}
   - {from: last-wills-certificate, relation: competence_of, to: ministerio-de-justicia}
@@ -3830,6 +3885,8 @@ edges:
   - {from: legalise-certificate, relation: done_at, to: justice-last-wills-counter-page}
   - {from: legalise-certificate, relation: done_at, to: pag-succession-page}
   - {from: last-wills-certificate, relation: requires, to: death-registration}
+  - {from: last-wills-certificate, relation: has_step, to: request-own-certificate}
+  - {from: request-own-certificate, relation: applies_if, to: applicant-is-testator}
 ```
 
 ## Immigration
