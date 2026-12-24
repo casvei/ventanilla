@@ -17,7 +17,7 @@ nodes:
   - id: tgss
     type: Agency
     title: Social Security treasury
-    description: Tesoreria General de la Seguridad Social (TGSS).
+    description: Tesorería General de la Seguridad Social (TGSS).
     url: https://www.example.org/tgss
     status: needs_review
 ```
