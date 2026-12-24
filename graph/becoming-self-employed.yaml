@@ -1,0 +1,248 @@
+variables:
+  - id: has-social-security-number
+    question: ¿Tienes ya un número de la Seguridad Social?
+    type: boolean
+nodes:
+  - id: becoming-self-employed
+    type: LifeEvent
+    title: "Empezar a trabajar por cuenta propia"
+    description: "Comienzo de una actividad económica propia como persona física: exige darse de alta ante Hacienda y ante la Seguridad Social."
+    url: https://portal.seg-social.gob.es/wps/portal/importass/importass/Colectivos/Trabajo+Autonomo/guia
+    locator: "heading:1. Darte de alta en el Régimen Especial de Trabajo Autónomo"
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
+    relations:
+      involves:
+        - {to: self-employed-registration}
+  - id: self-employed-registration
+    type: Procedure
+    title: "Alta como trabajador autónomo"
+    description: "Comprende la declaración censal ante la Agencia Tributaria y el alta en el Régimen Especial de Trabajadores Autónomos (RETA), además de pedir antes el número de la Seguridad Social si no se tiene. Para tramitar por internet sirven Cl@ve o el certificado electrónico, pero no son las únicas vías. El modelo 036 puede presentarse en papel. El portal de la Seguridad Social admite además, con carácter general, DNI electrónico, SMS (si consta tu móvil), videoidentificación en los servicios que la ofrezcan y, sin medios de identificación, copia del DNI o NIE con un selfie."
+    url: https://portal.seg-social.gob.es/wps/portal/importass/importass/Categorias/Altas%2C+bajas+y+modificaciones/Altas+y+afiliacion+de+trabajadores/Alta_trabajo_autonomo
+    fallback_url: https://portal.seg-social.gob.es/wps/portal/importass/importass/Colectivos/Trabajo+Autonomo/guia
+    locator: "heading:Alta en trabajo autónomo"
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
+    relations:
+      requires:
+        - {to: clave-registration, one_of: identification}
+        - {to: digital-certificate, one_of: identification}
+      has_step:
+        - {to: file-census-registration}
+        - {to: request-social-security-number}
+        - {to: register-in-reta}
+      competence_of:
+        - {to: aeat}
+        - {to: tgss}
+      regulated_by:
+        - {to: rd-1065-2007-art-9}
+        - {to: rdl-8-2015-art-305}
+        - {to: rdl-8-2015-art-307}
+        - {to: rd-84-1996-art-32}
+        - {to: rd-84-1996-art-46}
+      triggers_obligation:
+        - {to: vat-quarterly-return}
+        - {to: income-tax-instalment}
+  - id: file-census-registration
+    type: Step
+    title: "Presentar la declaración censal de alta"
+    description: "Comunica a la Agencia Tributaria el inicio de la actividad con el modelo 036. Se puede presentar por internet con certificado electrónico o, siendo persona física, con Cl@ve; o en papel, entregándolo en la oficina de la Agencia Tributaria de tu domicilio fiscal o enviándolo allí por correo certificado, sin necesidad de Cl@ve ni certificado. Según la Seguridad Social, algunos colectivos (por ejemplo, socios de cooperativas, socios administradores o familiares colaboradores) no tienen que darse de alta en Hacienda."
+    url: https://sede.agenciatributaria.gob.es/Sede/censos-nif-domicilio-fiscal/tramites-censales-relacionados-empresarios-profesionales-retenedores/presentar-declaracion-censal.html
+    locator: "heading:Presentación vía telemática"
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
+    deadline_text: "Antes de iniciar la actividad."
+    relations:
+      requires:
+        - {to: modelo-036}
+      via:
+        - {to: online-tax-agency}
+        - {to: in-person-tax-office}
+        - {to: post-to-tax-office}
+      done_at:
+        - {to: aeat-census-filing-page}
+  - id: request-social-security-number
+    type: Step
+    title: "Pedir el número de la Seguridad Social"
+    description: "Solicita el número con el que te identifica la Seguridad Social (NUSS o NAF); el resultado es tener ese número para el alta como autónomo. Por internet se admite Cl@ve, certificado o DNI electrónico y, sin identificación electrónica y siendo mayor de edad o menor emancipado, fotografía del documento de identidad y un selfie. El SMS no sirve mientras no tengas número."
+    url: https://portal.seg-social.gob.es/wps/portal/importass/importass/Categorias/altas%2C+bajas+y+modificaciones/altas+y+afiliacion+de+trabajadores/solicitar+el+numero+de+la+seguridad+social
+    locator: "heading:Si no dispones de identificación electrónica"
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
+    relations:
+      applies_if:
+        - {to: no-social-security-number}
+      precedes:
+        - {to: register-in-reta}
+      via:
+        - {to: online-social-security-number}
+      done_at:
+        - {to: importass-social-security-number-page}
+  - id: register-in-reta
+    type: Step
+    title: "Solicitar el alta en el RETA"
+    description: "Pide el alta en el régimen de autónomos indicando actividad, fecha de inicio, rendimientos previstos, base de cotización, mutua y cuenta de cargo. Se tramita por medios electrónicos. Si se pide fuera de plazo, los efectos se cuentan desde el primer día del mes y pueden exigirse recargos."
+    url: https://portal.seg-social.gob.es/wps/portal/importass/importass/Categorias/Altas%2C+bajas+y+modificaciones/Altas+y+afiliacion+de+trabajadores/Alta_trabajo_autonomo
+    locator: "heading:Alta en trabajo autónomo"
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
+    deadline_text: "Antes de empezar la actividad, y como mucho 60 días naturales antes de la fecha de inicio prevista."
+    relations:
+      requires:
+        - {to: identity-document}
+        - {to: social-security-number}
+        - {to: bank-account}
+      via:
+        - {to: online-social-security-portal}
+      done_at:
+        - {to: importass-self-employed-registration-page}
+  - id: modelo-036
+    type: FormOrFee
+    title: "Modelo 036"
+    description: "Declaración censal de alta, modificación y baja de empresarios, profesionales y retenedores. Admite presentación por internet o en papel."
+    url: https://sede.agenciatributaria.gob.es/Sede/procedimientoini/G322.shtml
+    locator: "heading:Modelo 036. Censo de empresarios, profesionales y retenedores - Declaración censal de alta, modificación y baja."
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
+    code: "036"
+  - id: identity-document
+    type: Document
+    title: "DNI o NIE"
+    description: "Documento que acredita tu identidad al pedir el alta."
+    url: https://portal.seg-social.gob.es/wps/portal/importass/importass/Colectivos/Trabajo+Autonomo/guia
+    locator: "heading:1. Darte de alta en el Régimen Especial de Trabajo Autónomo"
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
+  - id: social-security-number
+    type: Document
+    title: "Número de la Seguridad Social"
+    description: "El NUSS o NAF que ya tengas asignado o que hayas pedido antes del alta."
+    url: https://portal.seg-social.gob.es/wps/portal/importass/importass/Colectivos/Trabajo+Autonomo/guia
+    locator: "heading:1. Darte de alta en el Régimen Especial de Trabajo Autónomo"
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
+  - id: bank-account
+    type: Document
+    title: "Cuenta bancaria"
+    description: "IBAN de la cuenta donde se domicilia la cuota. Si la titularidad es de otra persona, hacen falta su documento de identificación y su autorización."
+    url: https://portal.seg-social.gob.es/wps/portal/importass/importass/Categorias/Altas%2C+bajas+y+modificaciones/Altas+y+afiliacion+de+trabajadores/Alta_trabajo_autonomo
+    locator: "heading:Qué necesitas"
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
+  - id: no-social-security-number
+    type: Requirement
+    title: "No tener número de la Seguridad Social"
+    description: "Se aplica a quien todavía no tiene número asignado. Quien haya trabajado antes o haya estado cubierto por el Seguro Escolar puede tenerlo ya."
+    url: https://portal.seg-social.gob.es/wps/portal/importass/importass/Categorias/altas%2C+bajas+y+modificaciones/altas+y+afiliacion+de+trabajadores/solicitar+el+numero+de+la+seguridad+social
+    locator: "heading:A quién va dirigido"
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
+    condition: {var: has-social-security-number, equals: false}
+  - id: online-tax-agency
+    type: Channel
+    title: "Sede electrónica de la Agencia Tributaria"
+    description: "Presentación por internet con certificado electrónico o, para personas físicas, con Cl@ve."
+    url: https://sede.agenciatributaria.gob.es/Sede/censos-nif-domicilio-fiscal/tramites-censales-relacionados-empresarios-profesionales-retenedores/presentar-declaracion-censal.html
+    locator: "heading:Presentación vía telemática"
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
+    kind: online
+  - id: in-person-tax-office
+    type: Channel
+    title: "Entrega en papel en la oficina tributaria"
+    description: "Entrega del impreso en papel en la oficina de la Agencia Tributaria del domicilio fiscal."
+    url: https://sede.agenciatributaria.gob.es/Sede/censos-nif-domicilio-fiscal/tramites-censales-relacionados-empresarios-profesionales-retenedores/presentar-declaracion-censal/presentacion-impreso.html
+    locator: "heading:Presentación en impreso"
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
+    kind: in_person
+  - id: post-to-tax-office
+    type: Channel
+    title: "Envío en papel por correo certificado"
+    description: "Envío del impreso en papel por correo certificado a la oficina tributaria del domicilio fiscal."
+    url: https://sede.agenciatributaria.gob.es/Sede/censos-nif-domicilio-fiscal/tramites-censales-relacionados-empresarios-profesionales-retenedores/presentar-declaracion-censal/presentacion-impreso.html
+    locator: "heading:Presentación en impreso"
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
+    kind: post
+  - id: online-social-security-number
+    type: Channel
+    title: "Solicitud por internet del número"
+    description: "Solicitud en el portal Importass, con identificación electrónica o con fotografía del documento de identidad y un selfie."
+    url: https://portal.seg-social.gob.es/wps/portal/importass/importass/Categorias/altas%2C+bajas+y+modificaciones/altas+y+afiliacion+de+trabajadores/solicitar+el+numero+de+la+seguridad+social
+    locator: "heading:Si no dispones de identificación electrónica"
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
+    kind: online
+  - id: online-social-security-portal
+    type: Channel
+    title: "Portal Importass"
+    description: "Trámite por internet en la Seguridad Social. El portal indica como vías de acceso Cl@ve, certificado o DNI electrónico, SMS si consta tu móvil y videoidentificación en los servicios que la ofrezcan."
+    url: https://portal.seg-social.gob.es/wps/portal/importass/importass/ayuda
+    locator: "heading:Cómo tramitar online"
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
+    kind: online
+  - id: aeat-census-filing-page
+    type: OfficialPage
+    title: "Agencia Tributaria: presentación de la declaración censal"
+    description: "Explica cómo y dónde presentar el modelo 036, por internet o en papel."
+    url: https://sede.agenciatributaria.gob.es/Sede/censos-nif-domicilio-fiscal/tramites-censales-relacionados-empresarios-profesionales-retenedores/presentar-declaracion-censal.html
+    fallback_url: https://sede.agenciatributaria.gob.es/Sede/censos-nif-domicilio-fiscal/tramites-censales-relacionados-empresarios-profesionales-retenedores/presentar-declaracion-censal/presentacion-impreso.html
+    locator: "heading:Cómo y dónde presentar la declaración censal"
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
+  - id: importass-social-security-number-page
+    type: OfficialPage
+    title: "Seguridad Social: solicitud del número"
+    description: "Servicio y requisitos para pedir el número de la Seguridad Social."
+    url: https://portal.seg-social.gob.es/wps/portal/importass/importass/Categorias/altas%2C+bajas+y+modificaciones/altas+y+afiliacion+de+trabajadores/solicitar+el+numero+de+la+seguridad+social
+    fallback_url: https://www.seg-social.es/wps/portal/wss/internet/Trabajadores/Afiliacion/10817/31190/572
+    locator: "heading:Solicitar el Número de la Seguridad Social"
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
+  - id: importass-self-employed-registration-page
+    type: OfficialPage
+    title: "Seguridad Social: alta en trabajo autónomo"
+    description: "Servicio, requisitos y plazos del alta en el RETA."
+    url: https://portal.seg-social.gob.es/wps/portal/importass/importass/Categorias/Altas%2C+bajas+y+modificaciones/Altas+y+afiliacion+de+trabajadores/Alta_trabajo_autonomo
+    fallback_url: https://portal.seg-social.gob.es/wps/portal/importass/importass/Colectivos/Trabajo+Autonomo/guia
+    locator: "heading:Alta en trabajo autónomo"
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
+  - id: aeat
+    type: Agency
+    title: "Agencia Estatal de Administración Tributaria"
+    description: "Organismo competente para el censo tributario, el IVA y el IRPF."
+    url: https://sede.agenciatributaria.gob.es/Sede/censos-nif-domicilio-fiscal/tramites-censales-relacionados-empresarios-profesionales-retenedores/presentar-declaracion-censal.html
+    locator: "heading:Cómo y dónde presentar la declaración censal"
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
+  - id: tgss
+    type: Agency
+    title: "Tesorería General de la Seguridad Social"
+    description: "Organismo competente para la afiliación, las altas y las cuotas de la Seguridad Social."
+    url: https://portal.seg-social.gob.es/wps/portal/importass/importass/ayuda
+    locator: "heading:Sobre el portal"
+    scope: state
+    status: needs_review
+    last_verified: "2026-12-24"
