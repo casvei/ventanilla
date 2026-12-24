@@ -4,7 +4,9 @@ Real Spanish administrative procedures, modelled as subgraphs with the initial v
 
 ## Method
 
-**Choosing procedures.** Registration as self-employed and used-car transfer are fixed. The others were picked by the author inside the four domains as common cases for a private person or a self-employed worker; no usage statistics back the choice. A procedure stays only if its official sources could be fetched.
+**Choosing procedures.** Registration as self-employed and used-car transfer are fixed. The others were picked by the author inside seven domains (self-employment, vehicles, personal taxation, employment, housing, family and immigration) as common cases for a private person or a self-employed worker; no usage statistics back the choice. A procedure stays only if its official sources could be fetched.
+
+**Second official source.** For each case, other pages of the competent agency and of public portals were followed from site navigation or search, looking for another page on the same procedure or node. The search was not exhaustive.
 
 **Official sources.** Only pages of a public administration and publications of an official gazette. Procedure facts (steps, documents, forms, fees, agency, deadlines) come from the page of the competent agency; norms and articles from the official publication in the BOE (Boletín Oficial del Estado). Where the traffic agency's e-office did not answer, pages of its public website are used.
 
@@ -61,7 +63,7 @@ Each entry gives the agency, norm and official pages, then the subgraph (node ta
 | Key | Content |
 |---|---|
 | `procedure` | Kebab-case id of the procedure, unique in this document |
-| `domain` | `self-employment`, `vehicles`, `personal-taxation` or `employment`; later domains add their own |
+| `domain` | `self-employment`, `vehicles`, `personal-taxation`, `employment`, `housing`, `family` or `immigration`; later domains add their own |
 | `coverage` | `"yes"`, `"partial"` or `"no"`, always quoted |
 | `missing` | List of named gaps; empty when `coverage` is `"yes"` |
 | `nodes` | List of `id` (unique within the block) and `type` |
@@ -260,6 +262,8 @@ On ending the activity, request RETA deregistration within 6 calendar days (or s
 | `online` | `Channel` | Online |
 | `in-person` | `Channel` | In person |
 | `registered-in-tax-census` | `Requirement` | The person is registered with the tax agency |
+| `provide-requested-documents` | `Step` | Provide the documents the TGSS asks for after the request |
+| `tgss-asks-for-documents` | `Requirement` | The TGSS asks for further documents |
 
 Edges:
 
@@ -276,10 +280,14 @@ Edges:
 - `file-census-deregistration` `applies_if` → `registered-in-tax-census`
 - `file-census-deregistration` `via` → `online`, `in-person`
 - `file-census-deregistration` `done_at` → `aeat-census-deregistration-page`, `aeat-census-filing-page`
+- `self-employed-deregistration` `has_step` → `provide-requested-documents`
+- `provide-requested-documents` `applies_if` → `tgss-asks-for-documents`
+- `deregister-from-reta` `precedes` → `provide-requested-documents`
+- `provide-requested-documents` `done_at` → `importass-self-employed-deregistration-page`
 
 | Covered by vocabulary 1.0 | What is missing |
 |---|---|
-| partial | The 6-day, 60-day and one-month deadlines cannot be expressed.<br>Deregistration applies only when all activities end (ending one of several is a different service): Procedure to Requirement is not an allowed pair.<br>The data required (end date, reason, IAE codes) cannot be expressed as data items.<br>Effective date rules (three exact-date deregistrations a year, end of month otherwise or when late) cannot be expressed.<br>Documents the TGSS may ask for afterwards are optional and unspecified on the agency page: an optional Document cannot be expressed. |
+| partial | The 6-day, 60-day and one-month deadlines cannot be expressed.<br>Deregistration applies only when all activities end (ending one of several is a different service): Procedure to Requirement is not an allowed pair.<br>The data required (end date, reason, IAE codes) cannot be expressed as data items.<br>Effective date rules (three exact-date deregistrations a year, end of month otherwise or when late) cannot be expressed. |
 
 ```yaml
 procedure: self-employed-deregistration
@@ -290,7 +298,6 @@ missing:
   - "Deregistration applies only when all activities end (ending one of several is a different service): Procedure to Requirement is not an allowed pair."
   - "The data required (end date, reason, IAE codes) cannot be expressed as data items."
   - "Effective date rules (three exact-date deregistrations a year, end of month otherwise or when late) cannot be expressed."
-  - "Documents the TGSS may ask for afterwards are optional and unspecified on the agency page: an optional Document cannot be expressed."
 nodes:
   - {id: self-employed-deregistration, type: Procedure}
   - {id: tgss, type: Agency}
@@ -312,6 +319,8 @@ nodes:
   - {id: online, type: Channel}
   - {id: in-person, type: Channel}
   - {id: registered-in-tax-census, type: Requirement}
+  - {id: provide-requested-documents, type: Step}
+  - {id: tgss-asks-for-documents, type: Requirement}
 edges:
   - {from: self-employed-deregistration, relation: competence_of, to: tgss}
   - {from: self-employed-deregistration, relation: competence_of, to: aeat}
@@ -334,6 +343,10 @@ edges:
   - {from: file-census-deregistration, relation: via, to: in-person}
   - {from: file-census-deregistration, relation: done_at, to: aeat-census-deregistration-page}
   - {from: file-census-deregistration, relation: done_at, to: aeat-census-filing-page}
+  - {from: self-employed-deregistration, relation: has_step, to: provide-requested-documents}
+  - {from: provide-requested-documents, relation: applies_if, to: tgss-asks-for-documents}
+  - {from: deregister-from-reta, relation: precedes, to: provide-requested-documents}
+  - {from: provide-requested-documents, relation: done_at, to: importass-self-employed-deregistration-page}
 ```
 
 ### Quarterly VAT return (*Autoliquidación trimestral del IVA (modelo 303)*)
@@ -1780,6 +1793,8 @@ A taxpayer with a temporary cash shortage asks to postpone or split a tax debt. 
 | `guarantee-commitment` | `Document` | Commitment of bank guarantee or surety insurance, or the documents for another guarantee or waiver |
 | `pay-proposed-instalments` | `Step` | Pay the proposed instalments while the request is processed |
 | `schedule-proposed` | `Requirement` | The request proposes payment dates, or the agency sets a provisional schedule |
+| `acknowledge-pending-notifications` | `Step` | Acknowledge pending notifications before using the online service |
+| `notification-pending-acknowledgement` | `Requirement` | A notification is pending acknowledgement |
 
 Edges:
 
@@ -1804,10 +1819,13 @@ Edges:
 - `pay-proposed-instalments` `applies_if` → `schedule-proposed`
 - `identify-debts` `precedes` → `submit-deferral-request`
 - `submit-deferral-request` `precedes` → `pay-proposed-instalments`
+- `tax-debt-deferral` `has_step` → `acknowledge-pending-notifications`
+- `acknowledge-pending-notifications` `applies_if` → `notification-pending-acknowledgement`
+- `acknowledge-pending-notifications` `precedes` → `submit-deferral-request`
 
 | Covered by vocabulary 1.0 | What is missing |
 |---|---|
-| partial | The transitory financial difficulty and the excluded kinds of debt are conditions on the whole procedure; the pair Procedure to Requirement does not exist.<br>The request deadlines, which depend on the collection period, cannot be expressed.<br>The 50,000 euro threshold is an amount that cannot be expressed other than as free text.<br>Bank guarantee, other guarantee and waiver are alternatives, each with its own documents; the alternative cannot be expressed.<br>Interest accrual, the effect of a voluntary-period request on enforcement, and the grant or refusal decision cannot be expressed.<br>The need to have no notification pending acknowledgement before using the online service is a condition with no matching pair. |
+| partial | The transitory financial difficulty and the excluded kinds of debt are conditions on the whole procedure; the pair Procedure to Requirement does not exist.<br>The request deadlines, which depend on the collection period, cannot be expressed.<br>The 50,000 euro threshold is an amount that cannot be expressed other than as free text.<br>Bank guarantee, other guarantee and waiver are alternatives, each with its own documents; the alternative cannot be expressed.<br>Interest accrual, the effect of a voluntary-period request on enforcement, and the grant or refusal decision cannot be expressed. |
 
 ```yaml
 procedure: tax-debt-deferral
@@ -1819,7 +1837,6 @@ missing:
   - "The 50,000 euro threshold is an amount that cannot be expressed other than as free text."
   - "Bank guarantee, other guarantee and waiver are alternatives, each with its own documents; the alternative cannot be expressed."
   - "Interest accrual, the effect of a voluntary-period request on enforcement, and the grant or refusal decision cannot be expressed."
-  - "The need to have no notification pending acknowledgement before using the online service is a condition with no matching pair."
 nodes:
   - {id: tax-debt-deferral, type: Procedure}
   - {id: aeat, type: Agency}
@@ -1847,6 +1864,8 @@ nodes:
   - {id: guarantee-commitment, type: Document}
   - {id: pay-proposed-instalments, type: Step}
   - {id: schedule-proposed, type: Requirement}
+  - {id: acknowledge-pending-notifications, type: Step}
+  - {id: notification-pending-acknowledgement, type: Requirement}
 edges:
   - {from: tax-debt-deferral, relation: competence_of, to: aeat}
   - {from: law-58-2003-art-65, relation: part_of, to: law-58-2003}
@@ -1878,6 +1897,9 @@ edges:
   - {from: pay-proposed-instalments, relation: applies_if, to: schedule-proposed}
   - {from: identify-debts, relation: precedes, to: submit-deferral-request}
   - {from: submit-deferral-request, relation: precedes, to: pay-proposed-instalments}
+  - {from: tax-debt-deferral, relation: has_step, to: acknowledge-pending-notifications}
+  - {from: acknowledge-pending-notifications, relation: applies_if, to: notification-pending-acknowledgement}
+  - {from: acknowledge-pending-notifications, relation: precedes, to: submit-deferral-request}
 ```
 
 ### Change of tax address (*Comunicación del cambio de domicilio fiscal*)
@@ -2155,6 +2177,7 @@ Benefit for employees who become legally unemployed with at least 360 days of un
 | `rdl-8-2015-art-268` | `Article` | Art. 268, claim and start of the right |
 | `rdl-8-2015-art-269` | `Article` | Art. 269, duration |
 | `sepe-contributory-benefit-page` | `OfficialPage` | [SEPE page on the contributory benefit](https://www.sepe.es/HomeSepe/prestaciones-desempleo/prestacion-contributiva/prestacion-contributiva-mas-de-un-anyo.html) |
+| `public-registry-office` | `Channel` | In person at any public registry office |
 
 Edges:
 
@@ -2177,10 +2200,11 @@ Edges:
 - `rdl-8-2015-art-267` `part_of` → `rdl-8-2015`
 - `rdl-8-2015-art-268` `part_of` → `rdl-8-2015`
 - `rdl-8-2015-art-269` `part_of` → `rdl-8-2015`
+- `claim-contributory-benefit` `via` → `public-registry-office`
 
 | Covered by vocabulary 1.0 | What is missing |
 |---|---|
-| partial | Entitlement conditions (360 days contributed, legal unemployment, below ordinary retirement age, no incompatible work or pension) apply to the whole procedure; applies_if is allowed only from a Step.<br>The 15 working day deadline, its later start after paid untaken holiday, and the loss of days for a late claim cannot be expressed.<br>Duration scaled to days contributed, the amount percentages and the monthly payment cannot be expressed.<br>Identity can be shown with alternative documents that differ by nationality; alternatives between documents cannot be expressed.<br>The family register book or birth certificate relates to the children listed on the claim; a condition on a single document has no allowed pair.<br>The activity agreement is included in the application form; a document signed or produced within a step cannot be expressed.<br>Filing at any public registry office, rather than the agency's own office, cannot be told apart from other in-person filing.<br>Seafarers have their claim handled by the Instituto Social de la Marina; a condition on competence_of cannot be expressed. |
+| partial | Entitlement conditions (360 days contributed, legal unemployment, below ordinary retirement age, no incompatible work or pension) apply to the whole procedure; applies_if is allowed only from a Step.<br>The 15 working day deadline, its later start after paid untaken holiday, and the loss of days for a late claim cannot be expressed.<br>Duration scaled to days contributed, the amount percentages and the monthly payment cannot be expressed.<br>Identity can be shown with alternative documents that differ by nationality; alternatives between documents cannot be expressed.<br>The family register book or birth certificate relates to the children listed on the claim; a condition on a single document has no allowed pair.<br>The activity agreement is included in the application form; a document signed or produced within a step cannot be expressed.<br>Seafarers have their claim handled by the Instituto Social de la Marina; a condition on competence_of cannot be expressed. |
 
 ```yaml
 procedure: unemployment-contributory-benefit
@@ -2193,7 +2217,6 @@ missing:
   - "Identity can be shown with alternative documents that differ by nationality; alternatives between documents cannot be expressed."
   - "The family register book or birth certificate relates to the children listed on the claim; a condition on a single document has no allowed pair."
   - "The activity agreement is included in the application form; a document signed or produced within a step cannot be expressed."
-  - "Filing at any public registry office, rather than the agency's own office, cannot be told apart from other in-person filing."
   - "Seafarers have their claim handled by the Instituto Social de la Marina; a condition on competence_of cannot be expressed."
 nodes:
   - {id: unemployment-contributory-benefit, type: Procedure}
@@ -2220,6 +2243,7 @@ nodes:
   - {id: rdl-8-2015-art-268, type: Article}
   - {id: rdl-8-2015-art-269, type: Article}
   - {id: sepe-contributory-benefit-page, type: OfficialPage}
+  - {id: public-registry-office, type: Channel}
 edges:
   - {from: job-loss, relation: involves, to: unemployment-contributory-benefit}
   - {from: unemployment-contributory-benefit, relation: requires, to: jobseeker-registration}
@@ -2251,6 +2275,7 @@ edges:
   - {from: rdl-8-2015-art-267, relation: part_of, to: rdl-8-2015}
   - {from: rdl-8-2015-art-268, relation: part_of, to: rdl-8-2015}
   - {from: rdl-8-2015-art-269, relation: part_of, to: rdl-8-2015}
+  - {from: claim-contributory-benefit, relation: via, to: public-registry-office}
 ```
 
 ### Claiming the unemployment assistance benefit after the contributory one runs out (*Subsidio por desempleo por agotamiento de la prestación contributiva*)
@@ -2407,6 +2432,8 @@ Social Security allowance of 100% of the contribution-based daily rate paid duri
 | `ss-birth-benefit-page` | `OfficialPage` | [Seguridad Social page on the benefit](https://www.seg-social.es/wps/portal/wss/internet/Trabajadores/PrestacionesPensionesTrabajadores/6b96a085-4dc0-47af-b2cb-97e00716791e) |
 | `ss-birth-leave-page` | `OfficialPage` | [Seguridad Social page on leave periods](https://www.seg-social.es/wps/portal/wss/internet/Trabajadores/PrestacionesPensionesTrabajadores/6b96a085-4dc0-47af-b2cb-97e00716791e/0b5879ed-1156-4676-b38c-7229dcba9c49/descansoet) |
 | `ss-birth-application-page` | `OfficialPage` | [Seguridad Social page on applying](https://www.seg-social.es/wps/portal/wss/internet/Pensionistas/Servicios/34887/40968/675dcd57-75d3-4a97-926a-1ba60fa72d32) |
+| `receive-decision-notification` | `Step` | Receive the decision, notified only electronically |
+| `electronic-notification` | `Channel` | Electronic notification |
 
 Edges:
 
@@ -2421,10 +2448,13 @@ Edges:
 - `rdl-8-2015-art-178` `part_of` → `rdl-8-2015`
 - `rd-295-2009-art-14` `part_of` → `rd-295-2009`
 - `rdl-2-2015-art-48` `part_of` → `rdl-2-2015`
+- `birth-and-childcare-benefit` `has_step` → `receive-decision-notification`
+- `claim-birth-benefit` `precedes` → `receive-decision-notification`
+- `receive-decision-notification` `via` → `electronic-notification`
 
 | Covered by vocabulary 1.0 | What is missing |
 |---|---|
-| partial | Minimum contribution periods by age, and the requirement to be registered at the start of each leave period, apply to the whole procedure; applies_if is allowed only from a Step.<br>Leave lengths, the split between compulsory and flexible weeks and the age limits of the child for using them cannot be expressed.<br>The amount and the 30 day decision period cannot be expressed.<br>The maternity report, civil registry proof and company certificate are each needed only in some cases (birth, data not already held by the authority); a condition on a single document has no allowed pair.<br>The maternity report is produced by the public health service, and the company certificate by the employer; who produces a document cannot be expressed.<br>Adoption and foster care need different documents from a birth; alternatives between sets of documents cannot be expressed.<br>Workers lacking only the minimum contribution period can get a non-contributory allowance instead; an alternative outcome cannot be expressed.<br>Seafarers are handled by the Instituto Social de la Marina; a condition on competence_of cannot be expressed.<br>Decisions are notified only electronically; a channel used by the agency to answer, not by the person to do a step, cannot be expressed. |
+| partial | Minimum contribution periods by age, and the requirement to be registered at the start of each leave period, apply to the whole procedure; applies_if is allowed only from a Step.<br>Leave lengths, the split between compulsory and flexible weeks and the age limits of the child for using them cannot be expressed.<br>The amount and the 30 day decision period cannot be expressed.<br>The maternity report, civil registry proof and company certificate are each needed only in some cases (birth, data not already held by the authority); a condition on a single document has no allowed pair.<br>The maternity report is produced by the public health service, and the company certificate by the employer; who produces a document cannot be expressed.<br>Adoption and foster care need different documents from a birth; alternatives between sets of documents cannot be expressed.<br>Workers lacking only the minimum contribution period can get a non-contributory allowance instead; an alternative outcome cannot be expressed.<br>Seafarers are handled by the Instituto Social de la Marina; a condition on competence_of cannot be expressed. |
 
 ```yaml
 procedure: birth-and-childcare-benefit
@@ -2439,7 +2469,6 @@ missing:
   - "Adoption and foster care need different documents from a birth; alternatives between sets of documents cannot be expressed."
   - "Workers lacking only the minimum contribution period can get a non-contributory allowance instead; an alternative outcome cannot be expressed."
   - "Seafarers are handled by the Instituto Social de la Marina; a condition on competence_of cannot be expressed."
-  - "Decisions are notified only electronically; a channel used by the agency to answer, not by the person to do a step, cannot be expressed."
 nodes:
   - {id: birth-and-childcare-benefit, type: Procedure}
   - {id: birth-or-adoption, type: LifeEvent}
@@ -2462,6 +2491,8 @@ nodes:
   - {id: ss-birth-benefit-page, type: OfficialPage}
   - {id: ss-birth-leave-page, type: OfficialPage}
   - {id: ss-birth-application-page, type: OfficialPage}
+  - {id: receive-decision-notification, type: Step}
+  - {id: electronic-notification, type: Channel}
 edges:
   - {from: birth-or-adoption, relation: involves, to: birth-and-childcare-benefit}
   - {from: birth-and-childcare-benefit, relation: has_step, to: claim-birth-benefit}
@@ -2484,4 +2515,2274 @@ edges:
   - {from: rdl-8-2015-art-178, relation: part_of, to: rdl-8-2015}
   - {from: rd-295-2009-art-14, relation: part_of, to: rd-295-2009}
   - {from: rdl-2-2015-art-48, relation: part_of, to: rdl-2-2015}
+  - {from: birth-and-childcare-benefit, relation: has_step, to: receive-decision-notification}
+  - {from: claim-birth-benefit, relation: precedes, to: receive-decision-notification}
+  - {from: receive-decision-notification, relation: via, to: electronic-notification}
 ```
+
+## Housing
+
+### Lodging a tenancy deposit, Comunidad de Madrid (*Depósito de fianzas de arrendamiento en la Comunidad de Madrid, régimen general*)
+
+In the Comunidad de Madrid the landlord of a home or other urban property must lodge the tenant's cash deposit with the regional social housing agency within 30 days of the contract. The landlord fills in a self-assessment online and pays by card, from a Banco Santander account or at one of its branches; the contract itself does not have to be attached. Lodging carries no fee and earns no interest. Other regions have their own rules.
+
+- **Competent agency:** Agencia de Vivienda Social de la Comunidad de Madrid, under the Consejería de Vivienda, Transportes e Infraestructuras (regional)
+- **Regulating norm:** [Ley 29/1994, de 24 de noviembre, de Arrendamientos Urbanos, art. 36](https://www.boe.es/buscar/act.php?id=BOE-A-1994-26003)
+- **Regulating norm:** [Decreto 181/1996, de 5 de diciembre (régimen de depósito de fianzas de arrendamientos en la Comunidad de Madrid), art. 4](https://www.bocm.es/boletin/CM_Orden_BOCM/2016/11/24/BOCM-20161124-20.PDF)
+- **Regulating norm:** [Decreto 181/1996, de 5 de diciembre (régimen de depósito de fianzas de arrendamientos en la Comunidad de Madrid), art. 6](https://www.bocm.es/boletin/CM_Orden_BOCM/2016/11/24/BOCM-20161124-20.PDF)
+- **Regulating norm:** [Decreto 181/1996, de 5 de diciembre (régimen de depósito de fianzas de arrendamientos en la Comunidad de Madrid), art. 8](https://www.bocm.es/boletin/CM_Orden_BOCM/2016/11/24/BOCM-20161124-20.PDF)
+- **Official page:** [Depósito de fianzas en Régimen General](https://sede.comunidad.madrid/impuestos-tasas-precios-publicos/deposito-fianzas-regimen-general)
+- **Official page:** [Fianzas de arrendamiento](https://www.comunidad.madrid/vivienda/fianzas-arrendamiento)
+- **Official page:** [Resolución 2170/2017, modelos de solicitud de fianzas de arrendamientos (BOCM)](https://www.bocm.es/boletin/CM_Orden_BOCM/2017/08/01/BOCM-20170801-7.PDF)
+
+| Node | Type | What it is |
+|---|---|---|
+| `tenancy-deposit-lodging` | `Procedure` | Lodging a tenancy deposit, general regime, Comunidad de Madrid |
+| `letting-a-property` | `LifeEvent` | Letting a home or other urban property |
+| `agencia-vivienda-social-madrid` | `Agency` | Agencia de Vivienda Social de la Comunidad de Madrid |
+| `consejeria-vivienda-madrid` | `Agency` | Consejería de Vivienda, Transportes e Infraestructuras |
+| `lau-art-36` | `Article` | Cash deposit required when a lease is signed |
+| `lau` | `Norm` | [Ley 29/1994, de 24 de noviembre, de Arrendamientos Urbanos](https://www.boe.es/buscar/act.php?id=BOE-A-1994-26003) |
+| `decreto-181-1996-art-4` | `Article` | Where and when the deposit is lodged (wording of Decreto 111/2016) |
+| `decreto-181-1996` | `Norm` | [Decreto 181/1996, de 5 de diciembre (régimen de depósito de fianzas de arrendamientos en la Comunidad de Madrid)](https://www.bocm.es/boletin/CM_Orden_BOCM/2016/11/24/BOCM-20161124-20.PDF) |
+| `decreto-181-1996-art-6` | `Article` | Surcharge for late payment (wording of Decreto 111/2016) |
+| `decreto-181-1996-art-8` | `Article` | Proof of the deposit and contents of the form (wording of Decreto 111/2016) |
+| `madrid-deposit-procedure-page` | `OfficialPage` | [Depósito de fianzas en Régimen General](https://sede.comunidad.madrid/impuestos-tasas-precios-publicos/deposito-fianzas-regimen-general) |
+| `madrid-deposit-information-page` | `OfficialPage` | [Fianzas de arrendamiento](https://www.comunidad.madrid/vivienda/fianzas-arrendamiento) |
+| `bocm-deposit-forms-page` | `OfficialPage` | [Resolución 2170/2017, modelos de solicitud de fianzas de arrendamientos (BOCM)](https://www.bocm.es/boletin/CM_Orden_BOCM/2017/08/01/BOCM-20170801-7.PDF) |
+| `complete-deposit-form` | `Step` | Complete and file the self-assessment for the deposit |
+| `modelo-251` | `FormOrFee` | Modelo 251, deposit of tenancy deposits |
+| `online` | `Channel` | Online |
+| `in-person` | `Channel` | In person |
+| `pay-through-gateway` | `Step` | Pay through the payment gateway of the application |
+| `has-card-or-santander-account` | `Requirement` | The landlord has a credit card or an account at Banco Santander to pay with |
+| `pay-at-bank-branch` | `Step` | Print the form and pay at a Banco Santander branch |
+| `no-card-or-santander-account` | `Requirement` | The landlord has no credit card and no account at Banco Santander |
+| `offset-earlier-deposit` | `Step` | Move an earlier deposit to the new contract and pay or recover the difference |
+| `earlier-deposit-same-landlord` | `Requirement` | A deposit is already lodged for an earlier contract of the same landlord |
+| `update-deposit` | `Step` | Update the lodged amount |
+| `deposit-amount-changed` | `Requirement` | The deposit amount of the contract has gone up or down with the rent |
+| `modelo-252` | `FormOrFee` | Modelo 252, offsetting or updating tenancy deposits |
+| `book-registry-appointment` | `Step` | Book an appointment at the registry office |
+| `office-requires-appointment` | `Requirement` | The paper filing is at a registry office that requires an appointment |
+| `tenancy-deposit-refund` | `Procedure` | Refund of the lodged deposit |
+| `tenancy-deposit-holder-change` | `Procedure` | Change of the holder of a lodged deposit |
+
+Edges:
+
+- `letting-a-property` `involves` → `tenancy-deposit-lodging`
+- `tenancy-deposit-lodging` `competence_of` → `agencia-vivienda-social-madrid`, `consejeria-vivienda-madrid`
+- `tenancy-deposit-lodging` `regulated_by` → `lau-art-36`, `decreto-181-1996-art-4`, `decreto-181-1996-art-6`, `decreto-181-1996-art-8`
+- `lau-art-36` `part_of` → `lau`
+- `decreto-181-1996-art-4` `part_of` → `decreto-181-1996`
+- `decreto-181-1996-art-6` `part_of` → `decreto-181-1996`
+- `decreto-181-1996-art-8` `part_of` → `decreto-181-1996`
+- `tenancy-deposit-lodging` `has_step` → `complete-deposit-form`, `pay-through-gateway`, `pay-at-bank-branch`, `offset-earlier-deposit`, `update-deposit`, `book-registry-appointment`
+- `complete-deposit-form` `requires` → `modelo-251`
+- `complete-deposit-form` `via` → `online`, `in-person`
+- `complete-deposit-form` `done_at` → `madrid-deposit-procedure-page`, `madrid-deposit-information-page`, `bocm-deposit-forms-page`
+- `book-registry-appointment` `applies_if` → `office-requires-appointment`
+- `book-registry-appointment` `done_at` → `madrid-deposit-procedure-page`
+- `pay-through-gateway` `applies_if` → `has-card-or-santander-account`
+- `pay-through-gateway` `via` → `online`
+- `pay-through-gateway` `done_at` → `madrid-deposit-procedure-page`
+- `pay-at-bank-branch` `applies_if` → `no-card-or-santander-account`
+- `pay-at-bank-branch` `requires` → `modelo-251`
+- `pay-at-bank-branch` `via` → `in-person`
+- `pay-at-bank-branch` `done_at` → `madrid-deposit-procedure-page`
+- `offset-earlier-deposit` `applies_if` → `earlier-deposit-same-landlord`
+- `offset-earlier-deposit` `requires` → `modelo-252`
+- `offset-earlier-deposit` `via` → `online`
+- `offset-earlier-deposit` `done_at` → `madrid-deposit-procedure-page`, `madrid-deposit-information-page`, `bocm-deposit-forms-page`
+- `update-deposit` `applies_if` → `deposit-amount-changed`
+- `update-deposit` `requires` → `modelo-252`
+- `update-deposit` `via` → `online`
+- `update-deposit` `done_at` → `madrid-deposit-procedure-page`, `madrid-deposit-information-page`, `bocm-deposit-forms-page`
+- `complete-deposit-form` `precedes` → `pay-through-gateway`, `pay-at-bank-branch`
+- `tenancy-deposit-refund` `requires` → `tenancy-deposit-lodging`
+- `tenancy-deposit-holder-change` `requires` → `tenancy-deposit-lodging`
+
+| Covered by vocabulary 1.0 | What is missing |
+|---|---|
+| partial | The deposit is one month of rent for a home and two months for other uses: an amount that depends on the use cannot be expressed.<br>The 30-day limit from the day after the contract is signed (the procedure page says business days, the information page and the decree just days) cannot be expressed as a deadline.<br>Late payment carries a 2% surcharge, or 5% after more than a year: effects of missing a deadline cannot be expressed.<br>Lodging is compulsory for landlords and sublandlords: who must carry out a procedure cannot be expressed.<br>A garage space let on its own needs no deposit, and public administrations among others are exempt: Procedure to Requirement is not an allowed pair.<br>Landlords with five or more contracts whose deposits reach 6,000 euros may use a special agreed regime instead, and utility companies must: an alternative procedure cannot be expressed.<br>Companies and others bound to deal electronically may not file in person: a condition on a Channel cannot be expressed.<br>Paying from a bank account through the gateway needs prior electronic identification: a Document cannot carry its own condition.<br>The receipt that proves the deposit is the outcome of the procedure: what a step produces cannot be expressed.<br>The national provision that lets regions require lodging is an additional provision of the law, not an article: it cannot be an Article node. |
+
+```yaml
+procedure: tenancy-deposit-lodging
+domain: housing
+coverage: "partial"
+missing:
+  - "The deposit is one month of rent for a home and two months for other uses: an amount that depends on the use cannot be expressed."
+  - "The 30-day limit from the day after the contract is signed (the procedure page says business days, the information page and the decree just days) cannot be expressed as a deadline."
+  - "Late payment carries a 2% surcharge, or 5% after more than a year: effects of missing a deadline cannot be expressed."
+  - "Lodging is compulsory for landlords and sublandlords: who must carry out a procedure cannot be expressed."
+  - "A garage space let on its own needs no deposit, and public administrations among others are exempt: Procedure to Requirement is not an allowed pair."
+  - "Landlords with five or more contracts whose deposits reach 6,000 euros may use a special agreed regime instead, and utility companies must: an alternative procedure cannot be expressed."
+  - "Companies and others bound to deal electronically may not file in person: a condition on a Channel cannot be expressed."
+  - "Paying from a bank account through the gateway needs prior electronic identification: a Document cannot carry its own condition."
+  - "The receipt that proves the deposit is the outcome of the procedure: what a step produces cannot be expressed."
+  - "The national provision that lets regions require lodging is an additional provision of the law, not an article: it cannot be an Article node."
+nodes:
+  - {id: tenancy-deposit-lodging, type: Procedure}
+  - {id: letting-a-property, type: LifeEvent}
+  - {id: agencia-vivienda-social-madrid, type: Agency}
+  - {id: consejeria-vivienda-madrid, type: Agency}
+  - {id: lau-art-36, type: Article}
+  - {id: lau, type: Norm}
+  - {id: decreto-181-1996-art-4, type: Article}
+  - {id: decreto-181-1996, type: Norm}
+  - {id: decreto-181-1996-art-6, type: Article}
+  - {id: decreto-181-1996-art-8, type: Article}
+  - {id: madrid-deposit-procedure-page, type: OfficialPage}
+  - {id: madrid-deposit-information-page, type: OfficialPage}
+  - {id: bocm-deposit-forms-page, type: OfficialPage}
+  - {id: complete-deposit-form, type: Step}
+  - {id: modelo-251, type: FormOrFee}
+  - {id: online, type: Channel}
+  - {id: in-person, type: Channel}
+  - {id: pay-through-gateway, type: Step}
+  - {id: has-card-or-santander-account, type: Requirement}
+  - {id: pay-at-bank-branch, type: Step}
+  - {id: no-card-or-santander-account, type: Requirement}
+  - {id: offset-earlier-deposit, type: Step}
+  - {id: earlier-deposit-same-landlord, type: Requirement}
+  - {id: update-deposit, type: Step}
+  - {id: deposit-amount-changed, type: Requirement}
+  - {id: modelo-252, type: FormOrFee}
+  - {id: book-registry-appointment, type: Step}
+  - {id: office-requires-appointment, type: Requirement}
+  - {id: tenancy-deposit-refund, type: Procedure}
+  - {id: tenancy-deposit-holder-change, type: Procedure}
+edges:
+  - {from: letting-a-property, relation: involves, to: tenancy-deposit-lodging}
+  - {from: tenancy-deposit-lodging, relation: competence_of, to: agencia-vivienda-social-madrid}
+  - {from: tenancy-deposit-lodging, relation: competence_of, to: consejeria-vivienda-madrid}
+  - {from: tenancy-deposit-lodging, relation: regulated_by, to: lau-art-36}
+  - {from: tenancy-deposit-lodging, relation: regulated_by, to: decreto-181-1996-art-4}
+  - {from: tenancy-deposit-lodging, relation: regulated_by, to: decreto-181-1996-art-6}
+  - {from: tenancy-deposit-lodging, relation: regulated_by, to: decreto-181-1996-art-8}
+  - {from: lau-art-36, relation: part_of, to: lau}
+  - {from: decreto-181-1996-art-4, relation: part_of, to: decreto-181-1996}
+  - {from: decreto-181-1996-art-6, relation: part_of, to: decreto-181-1996}
+  - {from: decreto-181-1996-art-8, relation: part_of, to: decreto-181-1996}
+  - {from: tenancy-deposit-lodging, relation: has_step, to: complete-deposit-form}
+  - {from: tenancy-deposit-lodging, relation: has_step, to: pay-through-gateway}
+  - {from: tenancy-deposit-lodging, relation: has_step, to: pay-at-bank-branch}
+  - {from: tenancy-deposit-lodging, relation: has_step, to: offset-earlier-deposit}
+  - {from: tenancy-deposit-lodging, relation: has_step, to: update-deposit}
+  - {from: tenancy-deposit-lodging, relation: has_step, to: book-registry-appointment}
+  - {from: complete-deposit-form, relation: requires, to: modelo-251}
+  - {from: complete-deposit-form, relation: via, to: online}
+  - {from: complete-deposit-form, relation: via, to: in-person}
+  - {from: complete-deposit-form, relation: done_at, to: madrid-deposit-procedure-page}
+  - {from: complete-deposit-form, relation: done_at, to: madrid-deposit-information-page}
+  - {from: complete-deposit-form, relation: done_at, to: bocm-deposit-forms-page}
+  - {from: book-registry-appointment, relation: applies_if, to: office-requires-appointment}
+  - {from: book-registry-appointment, relation: done_at, to: madrid-deposit-procedure-page}
+  - {from: pay-through-gateway, relation: applies_if, to: has-card-or-santander-account}
+  - {from: pay-through-gateway, relation: via, to: online}
+  - {from: pay-through-gateway, relation: done_at, to: madrid-deposit-procedure-page}
+  - {from: pay-at-bank-branch, relation: applies_if, to: no-card-or-santander-account}
+  - {from: pay-at-bank-branch, relation: requires, to: modelo-251}
+  - {from: pay-at-bank-branch, relation: via, to: in-person}
+  - {from: pay-at-bank-branch, relation: done_at, to: madrid-deposit-procedure-page}
+  - {from: offset-earlier-deposit, relation: applies_if, to: earlier-deposit-same-landlord}
+  - {from: offset-earlier-deposit, relation: requires, to: modelo-252}
+  - {from: offset-earlier-deposit, relation: via, to: online}
+  - {from: offset-earlier-deposit, relation: done_at, to: madrid-deposit-procedure-page}
+  - {from: offset-earlier-deposit, relation: done_at, to: madrid-deposit-information-page}
+  - {from: offset-earlier-deposit, relation: done_at, to: bocm-deposit-forms-page}
+  - {from: update-deposit, relation: applies_if, to: deposit-amount-changed}
+  - {from: update-deposit, relation: requires, to: modelo-252}
+  - {from: update-deposit, relation: via, to: online}
+  - {from: update-deposit, relation: done_at, to: madrid-deposit-procedure-page}
+  - {from: update-deposit, relation: done_at, to: madrid-deposit-information-page}
+  - {from: update-deposit, relation: done_at, to: bocm-deposit-forms-page}
+  - {from: complete-deposit-form, relation: precedes, to: pay-through-gateway}
+  - {from: complete-deposit-form, relation: precedes, to: pay-at-bank-branch}
+  - {from: tenancy-deposit-refund, relation: requires, to: tenancy-deposit-lodging}
+  - {from: tenancy-deposit-holder-change, relation: requires, to: tenancy-deposit-lodging}
+```
+
+### Transfer tax on buying a second-hand home, Comunidad de Madrid (*Impuesto sobre Transmisiones Patrimoniales Onerosas (modelo 600)*)
+
+The buyer self-assesses the tax on form 600 within 30 business days of the deed or contract, online or at an office by appointment. The general rate for real estate is 6%, with a 10% reduction of the tax due for a habitual home worth up to 250,000 euros and a 4% rate for large families. The base is the Cadastre reference value, or the declared value or price if higher.
+
+- **Competent agency:** Comunidad de Madrid (regional tax administration)
+- **Regulating norm:** [Real Decreto Legislativo 1/1993, de 24 de septiembre (texto refundido de la Ley del Impuesto sobre Transmisiones Patrimoniales y Actos Jurídicos Documentados), art. 7](https://www.boe.es/buscar/act.php?id=BOE-A-1993-25359)
+- **Regulating norm:** [Real Decreto Legislativo 1/1993, de 24 de septiembre (texto refundido de la Ley del Impuesto sobre Transmisiones Patrimoniales y Actos Jurídicos Documentados), art. 8](https://www.boe.es/buscar/act.php?id=BOE-A-1993-25359)
+- **Regulating norm:** [Real Decreto Legislativo 1/1993, de 24 de septiembre (texto refundido de la Ley del Impuesto sobre Transmisiones Patrimoniales y Actos Jurídicos Documentados), art. 10](https://www.boe.es/buscar/act.php?id=BOE-A-1993-25359)
+- **Regulating norm:** [Real Decreto 828/1995, de 29 de mayo (Reglamento del Impuesto sobre Transmisiones Patrimoniales y Actos Jurídicos Documentados), art. 102](https://www.boe.es/buscar/act.php?id=BOE-A-1995-15071)
+- **Official page:** [Transmisiones Patrimoniales Onerosas](https://www.comunidad.madrid/atencion-contribuyente/transmisiones-patrimoniales-onerosas)
+
+| Node | Type | What it is |
+|---|---|---|
+| `resale-home-transfer-tax` | `Procedure` | Transfer tax on buying a second-hand home, Comunidad de Madrid |
+| `home-purchase` | `LifeEvent` | Buying a home |
+| `comunidad-madrid` | `Agency` | Comunidad de Madrid, tax administration |
+| `rdl-1-1993-art-7` | `Article` | Transfers subject to the tax |
+| `rdl-1-1993` | `Norm` | [Real Decreto Legislativo 1/1993, de 24 de septiembre (texto refundido de la Ley del Impuesto sobre Transmisiones Patrimoniales y Actos Jurídicos Documentados)](https://www.boe.es/buscar/act.php?id=BOE-A-1993-25359) |
+| `rdl-1-1993-art-8` | `Article` | The acquirer is the taxpayer |
+| `rdl-1-1993-art-10` | `Article` | Tax base: reference value of real estate |
+| `rd-828-1995-art-102` | `Article` | Filing deadline |
+| `rd-828-1995` | `Norm` | [Real Decreto 828/1995, de 29 de mayo (Reglamento del Impuesto sobre Transmisiones Patrimoniales y Actos Jurídicos Documentados)](https://www.boe.es/buscar/act.php?id=BOE-A-1995-15071) |
+| `madrid-transfer-tax-page` | `OfficialPage` | [Transmisiones Patrimoniales Onerosas](https://www.comunidad.madrid/atencion-contribuyente/transmisiones-patrimoniales-onerosas) |
+| `self-assess-and-pay-transfer-tax` | `Step` | Complete form 600 and pay the tax |
+| `modelo-600` | `FormOrFee` | Modelo 600, self-assessment of the transfer tax |
+| `sale-not-subject-to-vat` | `Requirement` | The sale is not subject to VAT, as in a second-hand sale by a private person |
+| `online` | `Channel` | Online |
+| `in-person` | `Channel` | In person |
+| `file-transfer-tax-return` | `Step` | File the self-assessment with the deed or contract |
+| `acquisition-deed` | `Document` | Public deed (first copy and simple copy) or other document of the sale |
+
+Edges:
+
+- `home-purchase` `involves` → `resale-home-transfer-tax`
+- `resale-home-transfer-tax` `competence_of` → `comunidad-madrid`
+- `resale-home-transfer-tax` `regulated_by` → `rdl-1-1993-art-7`, `rdl-1-1993-art-8`, `rdl-1-1993-art-10`, `rd-828-1995-art-102`
+- `rdl-1-1993-art-7` `part_of` → `rdl-1-1993`
+- `rdl-1-1993-art-8` `part_of` → `rdl-1-1993`
+- `rdl-1-1993-art-10` `part_of` → `rdl-1-1993`
+- `rd-828-1995-art-102` `part_of` → `rd-828-1995`
+- `resale-home-transfer-tax` `has_step` → `self-assess-and-pay-transfer-tax`, `file-transfer-tax-return`
+- `self-assess-and-pay-transfer-tax` `requires` → `modelo-600`
+- `self-assess-and-pay-transfer-tax` `applies_if` → `sale-not-subject-to-vat`
+- `self-assess-and-pay-transfer-tax` `via` → `online`, `in-person`
+- `self-assess-and-pay-transfer-tax` `done_at` → `madrid-transfer-tax-page`
+- `file-transfer-tax-return` `requires` → `acquisition-deed`, `modelo-600`
+- `file-transfer-tax-return` `applies_if` → `sale-not-subject-to-vat`
+- `file-transfer-tax-return` `via` → `online`, `in-person`
+- `file-transfer-tax-return` `done_at` → `madrid-transfer-tax-page`
+- `self-assess-and-pay-transfer-tax` `precedes` → `file-transfer-tax-return`
+
+| Covered by vocabulary 1.0 | What is missing |
+|---|---|
+| partial | The 30 business day deadline counted from the deed cannot be expressed.<br>The 6% general rate, the 10% reduction and the 4% large-family rate, with their conditions, cannot be expressed.<br>The tax base rule (the highest of reference value, declared value and price) cannot be expressed.<br>The taxpayer is the buyer: who must carry out a step cannot be expressed.<br>The region competent is the one where the property is: territorial competence of an Agency cannot be expressed. |
+
+```yaml
+procedure: resale-home-transfer-tax
+domain: housing
+coverage: "partial"
+missing:
+  - "The 30 business day deadline counted from the deed cannot be expressed."
+  - "The 6% general rate, the 10% reduction and the 4% large-family rate, with their conditions, cannot be expressed."
+  - "The tax base rule (the highest of reference value, declared value and price) cannot be expressed."
+  - "The taxpayer is the buyer: who must carry out a step cannot be expressed."
+  - "The region competent is the one where the property is: territorial competence of an Agency cannot be expressed."
+nodes:
+  - {id: resale-home-transfer-tax, type: Procedure}
+  - {id: home-purchase, type: LifeEvent}
+  - {id: comunidad-madrid, type: Agency}
+  - {id: rdl-1-1993-art-7, type: Article}
+  - {id: rdl-1-1993, type: Norm}
+  - {id: rdl-1-1993-art-8, type: Article}
+  - {id: rdl-1-1993-art-10, type: Article}
+  - {id: rd-828-1995-art-102, type: Article}
+  - {id: rd-828-1995, type: Norm}
+  - {id: madrid-transfer-tax-page, type: OfficialPage}
+  - {id: self-assess-and-pay-transfer-tax, type: Step}
+  - {id: modelo-600, type: FormOrFee}
+  - {id: sale-not-subject-to-vat, type: Requirement}
+  - {id: online, type: Channel}
+  - {id: in-person, type: Channel}
+  - {id: file-transfer-tax-return, type: Step}
+  - {id: acquisition-deed, type: Document}
+edges:
+  - {from: home-purchase, relation: involves, to: resale-home-transfer-tax}
+  - {from: resale-home-transfer-tax, relation: competence_of, to: comunidad-madrid}
+  - {from: resale-home-transfer-tax, relation: regulated_by, to: rdl-1-1993-art-7}
+  - {from: rdl-1-1993-art-7, relation: part_of, to: rdl-1-1993}
+  - {from: resale-home-transfer-tax, relation: regulated_by, to: rdl-1-1993-art-8}
+  - {from: rdl-1-1993-art-8, relation: part_of, to: rdl-1-1993}
+  - {from: resale-home-transfer-tax, relation: regulated_by, to: rdl-1-1993-art-10}
+  - {from: rdl-1-1993-art-10, relation: part_of, to: rdl-1-1993}
+  - {from: resale-home-transfer-tax, relation: regulated_by, to: rd-828-1995-art-102}
+  - {from: rd-828-1995-art-102, relation: part_of, to: rd-828-1995}
+  - {from: resale-home-transfer-tax, relation: has_step, to: self-assess-and-pay-transfer-tax}
+  - {from: self-assess-and-pay-transfer-tax, relation: requires, to: modelo-600}
+  - {from: self-assess-and-pay-transfer-tax, relation: applies_if, to: sale-not-subject-to-vat}
+  - {from: self-assess-and-pay-transfer-tax, relation: via, to: online}
+  - {from: self-assess-and-pay-transfer-tax, relation: via, to: in-person}
+  - {from: self-assess-and-pay-transfer-tax, relation: done_at, to: madrid-transfer-tax-page}
+  - {from: resale-home-transfer-tax, relation: has_step, to: file-transfer-tax-return}
+  - {from: file-transfer-tax-return, relation: requires, to: acquisition-deed}
+  - {from: file-transfer-tax-return, relation: requires, to: modelo-600}
+  - {from: file-transfer-tax-return, relation: applies_if, to: sale-not-subject-to-vat}
+  - {from: file-transfer-tax-return, relation: via, to: online}
+  - {from: file-transfer-tax-return, relation: via, to: in-person}
+  - {from: file-transfer-tax-return, relation: done_at, to: madrid-transfer-tax-page}
+  - {from: self-assess-and-pay-transfer-tax, relation: precedes, to: file-transfer-tax-return}
+```
+
+### Declaring a change of owner to the Cadastre (*Declaración catastral por alteración de la titularidad (modelo 900D)*)
+
+Whoever acquires a property must declare it to the Cadastre within two months. No declaration is needed when the deed is public or registration has been requested and the cadastral reference was proven, because notaries and registrars pass the information on, or when the seller has asked in time to be removed as owner.
+
+- **Competent agency:** Dirección General del Catastro (state)
+- **Regulating norm:** [Real Decreto Legislativo 1/2004, de 5 de marzo (texto refundido de la Ley del Catastro Inmobiliario), art. 13](https://www.boe.es/buscar/act.php?id=BOE-A-2004-4163)
+- **Regulating norm:** [Real Decreto Legislativo 1/2004, de 5 de marzo (texto refundido de la Ley del Catastro Inmobiliario), art. 14](https://www.boe.es/buscar/act.php?id=BOE-A-2004-4163)
+- **Regulating norm:** [Real Decreto Legislativo 1/2004, de 5 de marzo (texto refundido de la Ley del Catastro Inmobiliario), art. 16](https://www.boe.es/buscar/act.php?id=BOE-A-2004-4163)
+- **Official page:** [Portal del Catastro: Procedimientos y trámites](https://www.catastro.hacienda.gob.es/es-ES/procedimientos_tramites.html)
+- **Official page:** [Portal del Catastro: Preguntas frecuentes](https://www.catastro.hacienda.gob.es/es-es/faqs.html)
+
+| Node | Type | What it is |
+|---|---|---|
+| `cadastral-ownership-change` | `Procedure` | Declaring a change of owner to the Cadastre |
+| `home-purchase` | `LifeEvent` | Buying a home |
+| `cadastre` | `Agency` | Dirección General del Catastro |
+| `rdl-1-2004-art-13` | `Article` | Duty to declare |
+| `rdl-1-2004` | `Norm` | [Real Decreto Legislativo 1/2004, de 5 de marzo (texto refundido de la Ley del Catastro Inmobiliario)](https://www.boe.es/buscar/act.php?id=BOE-A-2004-4163) |
+| `rdl-1-2004-art-14` | `Article` | Communications by notaries and registrars |
+| `rdl-1-2004-art-16` | `Article` | Acts to be declared or communicated |
+| `cadastre-procedures-page` | `OfficialPage` | [Portal del Catastro: Procedimientos y trámites](https://www.catastro.hacienda.gob.es/es-ES/procedimientos_tramites.html) |
+| `cadastre-faq-page` | `OfficialPage` | [Portal del Catastro: Preguntas frecuentes](https://www.catastro.hacienda.gob.es/es-es/faqs.html) |
+| `file-cadastral-declaration` | `Step` | File the declaration of the acquisition |
+| `proof-of-acquisition` | `Document` | Deed, registry certificate or note, court ruling or private contract showing the acquisition |
+| `modelo-900d` | `FormOrFee` | Modelo 900D, cadastral declaration |
+| `not-exempt-from-cadastral-declaration` | `Requirement` | The acquisition is not covered by an exemption (notary or registrar communication with a proven cadastral reference, or the seller's removal request) |
+| `online` | `Channel` | Online |
+| `in-person` | `Channel` | In person |
+
+Edges:
+
+- `home-purchase` `involves` → `cadastral-ownership-change`
+- `cadastral-ownership-change` `competence_of` → `cadastre`
+- `cadastral-ownership-change` `regulated_by` → `rdl-1-2004-art-13`, `rdl-1-2004-art-14`, `rdl-1-2004-art-16`
+- `rdl-1-2004-art-13` `part_of` → `rdl-1-2004`
+- `rdl-1-2004-art-14` `part_of` → `rdl-1-2004`
+- `rdl-1-2004-art-16` `part_of` → `rdl-1-2004`
+- `cadastral-ownership-change` `has_step` → `file-cadastral-declaration`
+- `file-cadastral-declaration` `requires` → `proof-of-acquisition`, `modelo-900d`
+- `file-cadastral-declaration` `applies_if` → `not-exempt-from-cadastral-declaration`
+- `file-cadastral-declaration` `via` → `online`, `in-person`
+- `file-cadastral-declaration` `done_at` → `cadastre-procedures-page`, `cadastre-faq-page`
+
+| Covered by vocabulary 1.0 | What is missing |
+|---|---|
+| partial | The two-month deadline from the day after the acquisition cannot be expressed.<br>The exemption is a set of alternative and combined conditions: a Requirement is a single node with no and/or structure.<br>Notaries and registrars communicating the change to the Cadastre is a step by a third party that replaces the procedure: neither the actor nor the replacement can be expressed.<br>Electronic filing is compulsory for some declarants: a condition on a Channel cannot be expressed.<br>A representative must also prove representation: a Document cannot carry its own condition. |
+
+```yaml
+procedure: cadastral-ownership-change
+domain: housing
+coverage: "partial"
+missing:
+  - "The two-month deadline from the day after the acquisition cannot be expressed."
+  - "The exemption is a set of alternative and combined conditions: a Requirement is a single node with no and/or structure."
+  - "Notaries and registrars communicating the change to the Cadastre is a step by a third party that replaces the procedure: neither the actor nor the replacement can be expressed."
+  - "Electronic filing is compulsory for some declarants: a condition on a Channel cannot be expressed."
+  - "A representative must also prove representation: a Document cannot carry its own condition."
+nodes:
+  - {id: cadastral-ownership-change, type: Procedure}
+  - {id: home-purchase, type: LifeEvent}
+  - {id: cadastre, type: Agency}
+  - {id: rdl-1-2004-art-13, type: Article}
+  - {id: rdl-1-2004, type: Norm}
+  - {id: rdl-1-2004-art-14, type: Article}
+  - {id: rdl-1-2004-art-16, type: Article}
+  - {id: cadastre-procedures-page, type: OfficialPage}
+  - {id: cadastre-faq-page, type: OfficialPage}
+  - {id: file-cadastral-declaration, type: Step}
+  - {id: proof-of-acquisition, type: Document}
+  - {id: modelo-900d, type: FormOrFee}
+  - {id: not-exempt-from-cadastral-declaration, type: Requirement}
+  - {id: online, type: Channel}
+  - {id: in-person, type: Channel}
+edges:
+  - {from: home-purchase, relation: involves, to: cadastral-ownership-change}
+  - {from: cadastral-ownership-change, relation: competence_of, to: cadastre}
+  - {from: cadastral-ownership-change, relation: regulated_by, to: rdl-1-2004-art-13}
+  - {from: rdl-1-2004-art-13, relation: part_of, to: rdl-1-2004}
+  - {from: cadastral-ownership-change, relation: regulated_by, to: rdl-1-2004-art-14}
+  - {from: rdl-1-2004-art-14, relation: part_of, to: rdl-1-2004}
+  - {from: cadastral-ownership-change, relation: regulated_by, to: rdl-1-2004-art-16}
+  - {from: rdl-1-2004-art-16, relation: part_of, to: rdl-1-2004}
+  - {from: cadastral-ownership-change, relation: has_step, to: file-cadastral-declaration}
+  - {from: file-cadastral-declaration, relation: requires, to: proof-of-acquisition}
+  - {from: file-cadastral-declaration, relation: requires, to: modelo-900d}
+  - {from: file-cadastral-declaration, relation: applies_if, to: not-exempt-from-cadastral-declaration}
+  - {from: file-cadastral-declaration, relation: via, to: online}
+  - {from: file-cadastral-declaration, relation: via, to: in-person}
+  - {from: file-cadastral-declaration, relation: done_at, to: cadastre-procedures-page}
+  - {from: file-cadastral-declaration, relation: done_at, to: cadastre-faq-page}
+```
+
+### Registration in the municipal register, city of Madrid (*Alta y cambio de domicilio en el Padrón Municipal*)
+
+Everyone living in Spain must be registered in the municipal register (padrón) of the municipality where they habitually live. In Madrid the request is made online with electronic identification, or at a citizen service office by appointment, which can be booked online, by phone or at an office. The city has up to three months to decide.
+
+- **Competent agency:** Ayuntamiento de Madrid (municipal; Servicio de Padrón de Habitantes)
+- **Regulating norm:** [Ley 7/1985, de 2 de abril, Reguladora de las Bases del Régimen Local, art. 15](https://www.boe.es/buscar/act.php?id=BOE-A-1985-5392)
+- **Regulating norm:** [Ley 7/1985, de 2 de abril, Reguladora de las Bases del Régimen Local, art. 16](https://www.boe.es/buscar/act.php?id=BOE-A-1985-5392)
+- **Official page:** [Padrón Municipal. Empadronamiento (altas y cambios de domicilio)](https://sede.madrid.es/portal/site/tramites/menuitem.62876cb64654a55e2dbd7003a8a409a0/?vgnextoid=3e3debb41f6e2410VgnVCM2000000c205a0aRCRD&vgnextchannel=d6e537c190180210VgnVCM100000c90da8c0RCRD&vgnextfmt=default)
+- **Official page:** [Trámites de Padrón con cita previa](https://www.madrid.es/portales/munimadrid/es/Inicio/Sistema-municipal-de-cita-previa/Proteccion-de-datos-y-regulacion/Tramites-de-Padron-y-censo-electoral-con-cita-previa/?vgnextfmt=default&vgnextoid=3da7968042610810VgnVCM1000001d4a900aRCRD&vgnextchannel=ccb1bd2618d30810VgnVCM1000001d4a900aRCRD)
+- **Official page:** [Padrón Municipal de Habitantes, hoja padronal](https://sede.madrid.es/UnidadesDescentralizadas/UDCEstadistica/TramitesMunicipales/Ficheros/Hoja_padronal.pdf)
+
+| Node | Type | What it is |
+|---|---|---|
+| `municipal-register-registration` | `Procedure` | Registration in the municipal register, city of Madrid |
+| `moving-home` | `LifeEvent` | Moving home |
+| `ayuntamiento-madrid` | `Agency` | Ayuntamiento de Madrid |
+| `lbrl-art-15` | `Article` | Duty to register where one habitually lives |
+| `lbrl-7-1985` | `Norm` | [Ley 7/1985, de 2 de abril, Reguladora de las Bases del Régimen Local](https://www.boe.es/buscar/act.php?id=BOE-A-1985-5392) |
+| `lbrl-art-16` | `Article` | The municipal register and its mandatory data |
+| `madrid-padron-page` | `OfficialPage` | [Padrón Municipal. Empadronamiento (altas y cambios de domicilio)](https://sede.madrid.es/portal/site/tramites/menuitem.62876cb64654a55e2dbd7003a8a409a0/?vgnextoid=3e3debb41f6e2410VgnVCM2000000c205a0aRCRD&vgnextchannel=d6e537c190180210VgnVCM100000c90da8c0RCRD&vgnextfmt=default) |
+| `madrid-padron-appointment-page` | `OfficialPage` | [Trámites de Padrón con cita previa](https://www.madrid.es/portales/munimadrid/es/Inicio/Sistema-municipal-de-cita-previa/Proteccion-de-datos-y-regulacion/Tramites-de-Padron-y-censo-electoral-con-cita-previa/?vgnextfmt=default&vgnextoid=3da7968042610810VgnVCM1000001d4a900aRCRD&vgnextchannel=ccb1bd2618d30810VgnVCM1000001d4a900aRCRD) |
+| `madrid-padron-sheet-page` | `OfficialPage` | [Padrón Municipal de Habitantes, hoja padronal](https://sede.madrid.es/UnidadesDescentralizadas/UDCEstadistica/TramitesMunicipales/Ficheros/Hoja_padronal.pdf) |
+| `book-register-appointment` | `Step` | Book an appointment at a citizen service office |
+| `attends-in-person` | `Requirement` | The person chooses to do the procedure in person |
+| `online` | `Channel` | Online |
+| `by-phone` | `Channel` | By phone |
+| `submit-register-request` | `Step` | Submit the registration or change-of-address request |
+| `identity-document` | `Document` | DNI, NIE, passport or residence permit, depending on nationality and age |
+| `proof-of-home-use` | `Document` | Proof of the right to use the home (lease, deed, land registry note or the holder's authorisation) |
+| `municipal-register-sheet` | `FormOrFee` | Hoja padronal, the registration request form |
+| `in-person` | `Channel` | In person |
+| `provide-consents` | `Step` | Other people give the consents the request needs, within 5 calendar days |
+| `consent-required` | `Requirement` | The request needs the consent of other people |
+| `declare-former-residents` | `Step` | Sign a sworn statement about registered people who no longer live at the address |
+| `former-residents-declaration` | `FormOrFee` | Declaración responsable para el empadronamiento |
+| `former-residents-registered` | `Requirement` | People registered at the address no longer live there |
+| `apostille-foreign-documents` | `Step` | Obtain an apostille for foreign documents |
+| `documents-issued-outside-eu` | `Requirement` | A document was issued outside the European Union |
+
+Edges:
+
+- `moving-home` `involves` → `municipal-register-registration`
+- `municipal-register-registration` `competence_of` → `ayuntamiento-madrid`
+- `municipal-register-registration` `regulated_by` → `lbrl-art-15`, `lbrl-art-16`
+- `lbrl-art-15` `part_of` → `lbrl-7-1985`
+- `lbrl-art-16` `part_of` → `lbrl-7-1985`
+- `municipal-register-registration` `has_step` → `book-register-appointment`, `submit-register-request`, `provide-consents`, `declare-former-residents`
+- `book-register-appointment` `applies_if` → `attends-in-person`
+- `book-register-appointment` `via` → `online`, `by-phone`, `in-person`
+- `book-register-appointment` `done_at` → `madrid-padron-page`, `madrid-padron-appointment-page`, `madrid-padron-sheet-page`
+- `submit-register-request` `requires` → `identity-document`, `proof-of-home-use`, `municipal-register-sheet`
+- `submit-register-request` `via` → `online`, `in-person`
+- `submit-register-request` `done_at` → `madrid-padron-page`, `madrid-padron-appointment-page`, `madrid-padron-sheet-page`
+- `provide-consents` `applies_if` → `consent-required`
+- `provide-consents` `via` → `online`
+- `provide-consents` `done_at` → `madrid-padron-page`
+- `declare-former-residents` `requires` → `former-residents-declaration`
+- `declare-former-residents` `applies_if` → `former-residents-registered`
+- `declare-former-residents` `via` → `online`, `in-person`
+- `declare-former-residents` `done_at` → `madrid-padron-page`
+- `book-register-appointment` `precedes` → `submit-register-request`
+- `submit-register-request` `precedes` → `provide-consents`
+- `municipal-register-registration` `has_step` → `apostille-foreign-documents`
+- `apostille-foreign-documents` `applies_if` → `documents-issued-outside-eu`
+- `apostille-foreign-documents` `precedes` → `submit-register-request`
+
+| Covered by vocabulary 1.0 | What is missing |
+|---|---|
+| partial | The three-month limit for the city to decide and the 5-day limit for consents cannot be expressed as deadlines.<br>Which documents are needed depends on nationality, age and the title to the home: a Document cannot carry its own condition or alternatives.<br>Non-EU nationals without long-term residence must renew every two years or the entry lapses: recurrence and expiry cannot be expressed.<br>The duty to register applies to everyone living in the municipality: Procedure to Requirement is not an allowed pair.<br>The city starts a removal file for registered people who no longer live at the address: an action by the agency on third parties cannot be expressed.<br>Appointments are limited to one address each and one per person every 30 days, in the name of an adult taking part: limits on a channel or step cannot be expressed.<br>The new entry cancels any earlier municipal registration: an effect on an existing registration cannot be expressed. |
+
+```yaml
+procedure: municipal-register-registration
+domain: housing
+coverage: "partial"
+missing:
+  - "The three-month limit for the city to decide and the 5-day limit for consents cannot be expressed as deadlines."
+  - "Which documents are needed depends on nationality, age and the title to the home: a Document cannot carry its own condition or alternatives."
+  - "Non-EU nationals without long-term residence must renew every two years or the entry lapses: recurrence and expiry cannot be expressed."
+  - "The duty to register applies to everyone living in the municipality: Procedure to Requirement is not an allowed pair."
+  - "The city starts a removal file for registered people who no longer live at the address: an action by the agency on third parties cannot be expressed."
+  - "Appointments are limited to one address each and one per person every 30 days, in the name of an adult taking part: limits on a channel or step cannot be expressed."
+  - "The new entry cancels any earlier municipal registration: an effect on an existing registration cannot be expressed."
+nodes:
+  - {id: municipal-register-registration, type: Procedure}
+  - {id: moving-home, type: LifeEvent}
+  - {id: ayuntamiento-madrid, type: Agency}
+  - {id: lbrl-art-15, type: Article}
+  - {id: lbrl-7-1985, type: Norm}
+  - {id: lbrl-art-16, type: Article}
+  - {id: madrid-padron-page, type: OfficialPage}
+  - {id: madrid-padron-appointment-page, type: OfficialPage}
+  - {id: madrid-padron-sheet-page, type: OfficialPage}
+  - {id: book-register-appointment, type: Step}
+  - {id: attends-in-person, type: Requirement}
+  - {id: online, type: Channel}
+  - {id: by-phone, type: Channel}
+  - {id: submit-register-request, type: Step}
+  - {id: identity-document, type: Document}
+  - {id: proof-of-home-use, type: Document}
+  - {id: municipal-register-sheet, type: FormOrFee}
+  - {id: in-person, type: Channel}
+  - {id: provide-consents, type: Step}
+  - {id: consent-required, type: Requirement}
+  - {id: declare-former-residents, type: Step}
+  - {id: former-residents-declaration, type: FormOrFee}
+  - {id: former-residents-registered, type: Requirement}
+  - {id: apostille-foreign-documents, type: Step}
+  - {id: documents-issued-outside-eu, type: Requirement}
+edges:
+  - {from: moving-home, relation: involves, to: municipal-register-registration}
+  - {from: municipal-register-registration, relation: competence_of, to: ayuntamiento-madrid}
+  - {from: municipal-register-registration, relation: regulated_by, to: lbrl-art-15}
+  - {from: lbrl-art-15, relation: part_of, to: lbrl-7-1985}
+  - {from: municipal-register-registration, relation: regulated_by, to: lbrl-art-16}
+  - {from: lbrl-art-16, relation: part_of, to: lbrl-7-1985}
+  - {from: municipal-register-registration, relation: has_step, to: book-register-appointment}
+  - {from: book-register-appointment, relation: applies_if, to: attends-in-person}
+  - {from: book-register-appointment, relation: via, to: online}
+  - {from: book-register-appointment, relation: via, to: by-phone}
+  - {from: book-register-appointment, relation: via, to: in-person}
+  - {from: book-register-appointment, relation: done_at, to: madrid-padron-page}
+  - {from: book-register-appointment, relation: done_at, to: madrid-padron-appointment-page}
+  - {from: book-register-appointment, relation: done_at, to: madrid-padron-sheet-page}
+  - {from: municipal-register-registration, relation: has_step, to: submit-register-request}
+  - {from: submit-register-request, relation: requires, to: identity-document}
+  - {from: submit-register-request, relation: requires, to: proof-of-home-use}
+  - {from: submit-register-request, relation: requires, to: municipal-register-sheet}
+  - {from: submit-register-request, relation: via, to: online}
+  - {from: submit-register-request, relation: via, to: in-person}
+  - {from: submit-register-request, relation: done_at, to: madrid-padron-page}
+  - {from: submit-register-request, relation: done_at, to: madrid-padron-appointment-page}
+  - {from: submit-register-request, relation: done_at, to: madrid-padron-sheet-page}
+  - {from: municipal-register-registration, relation: has_step, to: provide-consents}
+  - {from: provide-consents, relation: applies_if, to: consent-required}
+  - {from: provide-consents, relation: via, to: online}
+  - {from: provide-consents, relation: done_at, to: madrid-padron-page}
+  - {from: municipal-register-registration, relation: has_step, to: declare-former-residents}
+  - {from: declare-former-residents, relation: requires, to: former-residents-declaration}
+  - {from: declare-former-residents, relation: applies_if, to: former-residents-registered}
+  - {from: declare-former-residents, relation: via, to: online}
+  - {from: declare-former-residents, relation: via, to: in-person}
+  - {from: declare-former-residents, relation: done_at, to: madrid-padron-page}
+  - {from: book-register-appointment, relation: precedes, to: submit-register-request}
+  - {from: submit-register-request, relation: precedes, to: provide-consents}
+  - {from: municipal-register-registration, relation: has_step, to: apostille-foreign-documents}
+  - {from: apostille-foreign-documents, relation: applies_if, to: documents-issued-outside-eu}
+  - {from: apostille-foreign-documents, relation: precedes, to: submit-register-request}
+```
+
+## Family
+
+### Birth registration in the Civil Registry (*Inscripción de nacimiento en el Registro Civil*)
+
+Records a birth, with its date, time, place, the child's identity, sex and parentage. Health centres send the declaration electronically within 72 hours of the birth; where that is not done or the case requires appearing in person, those obliged declare it at the Civil Registry within ten days.
+
+- **Competent agency:** Registro Civil (Civil Registry office, municipal or consular)
+- **Regulating norm:** [Ley 20/2011, de 21 de julio, del Registro Civil, art. 44](https://www.boe.es/buscar/act.php?id=BOE-A-2011-12628)
+- **Regulating norm:** [Ley 20/2011, de 21 de julio, del Registro Civil, art. 45](https://www.boe.es/buscar/act.php?id=BOE-A-2011-12628)
+- **Regulating norm:** [Ley 20/2011, de 21 de julio, del Registro Civil, art. 46](https://www.boe.es/buscar/act.php?id=BOE-A-2011-12628)
+- **Regulating norm:** [Ley 20/2011, de 21 de julio, del Registro Civil, art. 47](https://www.boe.es/buscar/act.php?id=BOE-A-2011-12628)
+- **Official page:** [Solicitud de inscripción de nacimiento](https://www.mjusticia.gob.es/ciudadania/tramites/solicitud-inscripcion-nacimiento)
+- **Official page:** [Declaración de Nacimiento en el Registro Civil (Acceso para centros sanitarios)](https://www.mjusticia.gob.es/ciudadania/tramites/inscripcion-nacimiento-hospitales)
+- **Official page:** [Inscripción de Nacimiento (sede electrónica)](https://sede.mjusticia.gob.es/es/tramites/inscripcion-nacimiento)
+- **Official page:** [Inscripción de nacimiento en el Registro Civil español](https://administracion.gob.es/tu-espacio-europeo/derechos-obligaciones/ciudadanos/familia/menores/nacimiento)
+
+| Node | Type | What it is |
+|---|---|---|
+| `birth-registration` | `Procedure` | Birth registration in the Civil Registry |
+| `birth` | `LifeEvent` | A child is born |
+| `registro-civil` | `Agency` | Registro Civil (Civil Registry) |
+| `birth-report` | `Document` | Medical birth report (parte facultativo de nacimiento) |
+| `birth-declaration-form` | `FormOrFee` | Official birth declaration form signed by the declarant or both parents |
+| `parents-identity-document` | `Document` | Identity documents of the parents and declarants |
+| `proof-of-marriage` | `Document` | Family book or marriage certificate, where the parents are married |
+| `firstborn-birth-certificate` | `Document` | Birth certificate of the first child or its family book page, where applicable |
+| `marriage-certificate-with-separation-note` | `Document` | Marriage certificate with the separation or divorce note |
+| `separation-or-divorce-judgment` | `Document` | Final separation or divorce judgment (certified copy) |
+| `born-in-health-centre` | `Requirement` | Born in a health centre able to send the declaration electronically, in a case that does not require appearing at the registry |
+| `not-sent-by-health-centre` | `Requirement` | Born outside a health centre, or the declaration was not sent within 72 hours or cannot be sent from the centre |
+| `previous-marriage-presumption` | `Requirement` | The mother or gestating parent has a previous marriage whose presumption of paternity must be rebutted |
+| `de-facto-separation` | `Requirement` | The previous marriage ended only in de facto separation |
+| `declaration-deadline-passed` | `Requirement` | The declaration deadline has passed |
+| `submitted-documents-defective` | `Requirement` | The documents sent contain an error, omission or inaccuracy |
+| `online` | `Channel` | Online |
+| `in-person` | `Channel` | In person |
+| `lrc-art-44` | `Article` | What is registered and how the registration is made |
+| `lrc` | `Norm` | [Ley 20/2011, de 21 de julio, del Registro Civil](https://www.boe.es/buscar/act.php?id=BOE-A-2011-12628) |
+| `lrc-art-45` | `Article` | Who must promote the birth registration |
+| `lrc-art-46` | `Article` | Notification of the birth by health centres |
+| `lrc-art-47` | `Article` | Declaration by others obliged, deadline and late registration |
+| `justice-birth-application-page` | `OfficialPage` | [Solicitud de inscripción de nacimiento](https://www.mjusticia.gob.es/ciudadania/tramites/solicitud-inscripcion-nacimiento) |
+| `justice-birth-hospitals-page` | `OfficialPage` | [Declaración de Nacimiento en el Registro Civil (Acceso para centros sanitarios)](https://www.mjusticia.gob.es/ciudadania/tramites/inscripcion-nacimiento-hospitales) |
+| `justice-birth-e-office-page` | `OfficialPage` | [Inscripción de Nacimiento (sede electrónica)](https://sede.mjusticia.gob.es/es/tramites/inscripcion-nacimiento) |
+| `pag-birth-page` | `OfficialPage` | [Inscripción de nacimiento en el Registro Civil español](https://administracion.gob.es/tu-espacio-europeo/derechos-obligaciones/ciudadanos/familia/menores/nacimiento) |
+| `send-declaration-from-health-centre` | `Step` | Health centre sends the signed declaration and birth report to the Civil Registry within 72 hours |
+| `declare-birth-at-registry` | `Step` | Declare the birth at the Civil Registry office |
+| `rebut-paternity-presumption` | `Step` | Rebut the presumption of paternity of a previous marriage |
+| `attend-with-two-witnesses` | `Step` | Attend the registry with two witnesses |
+| `resolve-late-registration` | `Step` | Obtain a resolution in a registry file before a late declaration is registered |
+| `correct-submitted-documents` | `Step` | Go to the registry to correct the documents sent |
+| `receive-birth-certificate` | `Step` | Receive the literal birth certificate, preferably electronically |
+| `update-family-book` | `Step` | Have the family book updated with the birth |
+| `family-book-update-wanted` | `Requirement` | The parents ask for their family book to be updated |
+
+Edges:
+
+- `birth` `involves` → `birth-registration`
+- `birth-registration` `competence_of` → `registro-civil`
+- `birth-registration` `regulated_by` → `lrc-art-44`, `lrc-art-45`, `lrc-art-46`, `lrc-art-47`
+- `lrc-art-44` `part_of` → `lrc`
+- `lrc-art-45` `part_of` → `lrc`
+- `lrc-art-46` `part_of` → `lrc`
+- `lrc-art-47` `part_of` → `lrc`
+- `birth-registration` `has_step` → `send-declaration-from-health-centre`, `declare-birth-at-registry`, `rebut-paternity-presumption`, `attend-with-two-witnesses`, `resolve-late-registration`, `correct-submitted-documents`, `receive-birth-certificate`, `update-family-book`
+- `send-declaration-from-health-centre` `applies_if` → `born-in-health-centre`
+- `send-declaration-from-health-centre` `requires` → `birth-report`, `birth-declaration-form`, `parents-identity-document`, `proof-of-marriage`, `firstborn-birth-certificate`
+- `send-declaration-from-health-centre` `via` → `online`
+- `send-declaration-from-health-centre` `done_at` → `justice-birth-hospitals-page`, `justice-birth-e-office-page`, `justice-birth-application-page`
+- `declare-birth-at-registry` `applies_if` → `not-sent-by-health-centre`
+- `declare-birth-at-registry` `requires` → `birth-report`, `birth-declaration-form`, `parents-identity-document`, `proof-of-marriage`
+- `declare-birth-at-registry` `via` → `in-person`
+- `declare-birth-at-registry` `done_at` → `justice-birth-application-page`, `pag-birth-page`
+- `rebut-paternity-presumption` `applies_if` → `previous-marriage-presumption`
+- `rebut-paternity-presumption` `requires` → `marriage-certificate-with-separation-note`, `separation-or-divorce-judgment`
+- `rebut-paternity-presumption` `via` → `in-person`
+- `rebut-paternity-presumption` `done_at` → `justice-birth-application-page`
+- `attend-with-two-witnesses` `applies_if` → `de-facto-separation`
+- `attend-with-two-witnesses` `via` → `in-person`
+- `attend-with-two-witnesses` `done_at` → `justice-birth-application-page`
+- `resolve-late-registration` `applies_if` → `declaration-deadline-passed`
+- `resolve-late-registration` `via` → `in-person`
+- `resolve-late-registration` `done_at` → `pag-birth-page`, `justice-birth-application-page`
+- `correct-submitted-documents` `applies_if` → `submitted-documents-defective`
+- `correct-submitted-documents` `done_at` → `justice-birth-application-page`
+- `receive-birth-certificate` `done_at` → `justice-birth-application-page`
+- `update-family-book` `applies_if` → `family-book-update-wanted`
+
+| Covered by vocabulary 1.0 | What is missing |
+|---|---|
+| partial | Declaration deadlines (72 hours for the health centre; ten days otherwise, up to 30 with just cause) cannot be expressed.<br>Who must promote the registration (health centre, attending staff, parents, nearest relative) and who may apply depending on marriage cannot be expressed.<br>Proof of marriage and the first child's certificate apply only in some cases: a Document cannot carry its own condition.<br>Non-marital children need both parents' declaration for both lines of parentage: a condition on who signs cannot be expressed.<br>In-person cases such as a minor parent, supported decision measures, an absent or dead parent, foreign parents of different nationalities or a mother who has renounced the child are only partly drawn: one condition per step cannot list these alternatives with their effects.<br>The registry where the birth is recorded (place of birth, parents' domicile within the deadline, consular office, first known place of stay) and the transitional regime of the new registry model cannot be expressed.<br>The data entered (name, order of surnames, parentage, time of birth) cannot be expressed as data items.<br>The procedure is free of charge: a cost of zero cannot be expressed.<br>A foreigner acquiring Spanish nationality must first have the birth registered if not already: a condition on a prerequisite procedure cannot be expressed.<br>The ministry links a data declaration sheet headed Registro Civil Central without saying in which case it is used. |
+
+```yaml
+procedure: birth-registration
+domain: family
+coverage: "partial"
+missing:
+  - "Declaration deadlines (72 hours for the health centre; ten days otherwise, up to 30 with just cause) cannot be expressed."
+  - "Who must promote the registration (health centre, attending staff, parents, nearest relative) and who may apply depending on marriage cannot be expressed."
+  - "Proof of marriage and the first child's certificate apply only in some cases: a Document cannot carry its own condition."
+  - "Non-marital children need both parents' declaration for both lines of parentage: a condition on who signs cannot be expressed."
+  - "In-person cases such as a minor parent, supported decision measures, an absent or dead parent, foreign parents of different nationalities or a mother who has renounced the child are only partly drawn: one condition per step cannot list these alternatives with their effects."
+  - "The registry where the birth is recorded (place of birth, parents' domicile within the deadline, consular office, first known place of stay) and the transitional regime of the new registry model cannot be expressed."
+  - "The data entered (name, order of surnames, parentage, time of birth) cannot be expressed as data items."
+  - "The procedure is free of charge: a cost of zero cannot be expressed."
+  - "A foreigner acquiring Spanish nationality must first have the birth registered if not already: a condition on a prerequisite procedure cannot be expressed."
+  - "The ministry links a data declaration sheet headed Registro Civil Central without saying in which case it is used."
+nodes:
+  - {id: birth-registration, type: Procedure}
+  - {id: birth, type: LifeEvent}
+  - {id: registro-civil, type: Agency}
+  - {id: birth-report, type: Document}
+  - {id: birth-declaration-form, type: FormOrFee}
+  - {id: parents-identity-document, type: Document}
+  - {id: proof-of-marriage, type: Document}
+  - {id: firstborn-birth-certificate, type: Document}
+  - {id: marriage-certificate-with-separation-note, type: Document}
+  - {id: separation-or-divorce-judgment, type: Document}
+  - {id: born-in-health-centre, type: Requirement}
+  - {id: not-sent-by-health-centre, type: Requirement}
+  - {id: previous-marriage-presumption, type: Requirement}
+  - {id: de-facto-separation, type: Requirement}
+  - {id: declaration-deadline-passed, type: Requirement}
+  - {id: submitted-documents-defective, type: Requirement}
+  - {id: online, type: Channel}
+  - {id: in-person, type: Channel}
+  - {id: lrc-art-44, type: Article}
+  - {id: lrc, type: Norm}
+  - {id: lrc-art-45, type: Article}
+  - {id: lrc-art-46, type: Article}
+  - {id: lrc-art-47, type: Article}
+  - {id: justice-birth-application-page, type: OfficialPage}
+  - {id: justice-birth-hospitals-page, type: OfficialPage}
+  - {id: justice-birth-e-office-page, type: OfficialPage}
+  - {id: pag-birth-page, type: OfficialPage}
+  - {id: send-declaration-from-health-centre, type: Step}
+  - {id: declare-birth-at-registry, type: Step}
+  - {id: rebut-paternity-presumption, type: Step}
+  - {id: attend-with-two-witnesses, type: Step}
+  - {id: resolve-late-registration, type: Step}
+  - {id: correct-submitted-documents, type: Step}
+  - {id: receive-birth-certificate, type: Step}
+  - {id: update-family-book, type: Step}
+  - {id: family-book-update-wanted, type: Requirement}
+edges:
+  - {from: birth, relation: involves, to: birth-registration}
+  - {from: birth-registration, relation: competence_of, to: registro-civil}
+  - {from: birth-registration, relation: regulated_by, to: lrc-art-44}
+  - {from: lrc-art-44, relation: part_of, to: lrc}
+  - {from: birth-registration, relation: regulated_by, to: lrc-art-45}
+  - {from: lrc-art-45, relation: part_of, to: lrc}
+  - {from: birth-registration, relation: regulated_by, to: lrc-art-46}
+  - {from: lrc-art-46, relation: part_of, to: lrc}
+  - {from: birth-registration, relation: regulated_by, to: lrc-art-47}
+  - {from: lrc-art-47, relation: part_of, to: lrc}
+  - {from: birth-registration, relation: has_step, to: send-declaration-from-health-centre}
+  - {from: birth-registration, relation: has_step, to: declare-birth-at-registry}
+  - {from: birth-registration, relation: has_step, to: rebut-paternity-presumption}
+  - {from: birth-registration, relation: has_step, to: attend-with-two-witnesses}
+  - {from: birth-registration, relation: has_step, to: resolve-late-registration}
+  - {from: birth-registration, relation: has_step, to: correct-submitted-documents}
+  - {from: birth-registration, relation: has_step, to: receive-birth-certificate}
+  - {from: send-declaration-from-health-centre, relation: applies_if, to: born-in-health-centre}
+  - {from: send-declaration-from-health-centre, relation: requires, to: birth-report}
+  - {from: send-declaration-from-health-centre, relation: requires, to: birth-declaration-form}
+  - {from: send-declaration-from-health-centre, relation: requires, to: parents-identity-document}
+  - {from: send-declaration-from-health-centre, relation: requires, to: proof-of-marriage}
+  - {from: send-declaration-from-health-centre, relation: requires, to: firstborn-birth-certificate}
+  - {from: send-declaration-from-health-centre, relation: via, to: online}
+  - {from: send-declaration-from-health-centre, relation: done_at, to: justice-birth-hospitals-page}
+  - {from: send-declaration-from-health-centre, relation: done_at, to: justice-birth-e-office-page}
+  - {from: send-declaration-from-health-centre, relation: done_at, to: justice-birth-application-page}
+  - {from: declare-birth-at-registry, relation: applies_if, to: not-sent-by-health-centre}
+  - {from: declare-birth-at-registry, relation: requires, to: birth-report}
+  - {from: declare-birth-at-registry, relation: requires, to: birth-declaration-form}
+  - {from: declare-birth-at-registry, relation: requires, to: parents-identity-document}
+  - {from: declare-birth-at-registry, relation: requires, to: proof-of-marriage}
+  - {from: declare-birth-at-registry, relation: via, to: in-person}
+  - {from: declare-birth-at-registry, relation: done_at, to: justice-birth-application-page}
+  - {from: declare-birth-at-registry, relation: done_at, to: pag-birth-page}
+  - {from: rebut-paternity-presumption, relation: applies_if, to: previous-marriage-presumption}
+  - {from: rebut-paternity-presumption, relation: requires, to: marriage-certificate-with-separation-note}
+  - {from: rebut-paternity-presumption, relation: requires, to: separation-or-divorce-judgment}
+  - {from: rebut-paternity-presumption, relation: via, to: in-person}
+  - {from: rebut-paternity-presumption, relation: done_at, to: justice-birth-application-page}
+  - {from: attend-with-two-witnesses, relation: applies_if, to: de-facto-separation}
+  - {from: attend-with-two-witnesses, relation: via, to: in-person}
+  - {from: attend-with-two-witnesses, relation: done_at, to: justice-birth-application-page}
+  - {from: resolve-late-registration, relation: applies_if, to: declaration-deadline-passed}
+  - {from: resolve-late-registration, relation: via, to: in-person}
+  - {from: resolve-late-registration, relation: done_at, to: pag-birth-page}
+  - {from: resolve-late-registration, relation: done_at, to: justice-birth-application-page}
+  - {from: correct-submitted-documents, relation: applies_if, to: submitted-documents-defective}
+  - {from: correct-submitted-documents, relation: done_at, to: justice-birth-application-page}
+  - {from: receive-birth-certificate, relation: done_at, to: justice-birth-application-page}
+  - {from: birth-registration, relation: has_step, to: update-family-book}
+  - {from: update-family-book, relation: applies_if, to: family-book-update-wanted}
+```
+
+### Marriage file and marriage registration (*Expediente o acta matrimonial e inscripción del matrimonio*)
+
+Before a civil marriage, the couple prove capacity and absence of impediments through a file at the Civil Registry (or a deed before a notary), which ends in a resolution authorising or refusing the marriage. The marriage is then celebrated and registered.
+
+- **Competent agency:** Registro Civil (Civil Registry office of the domicile of either party, or consular office); a notary may handle the alternative deed
+- **Regulating norm:** [Real Decreto de 24 de julio de 1889 (Código Civil), art. 51](https://www.boe.es/buscar/act.php?id=BOE-A-1889-4763)
+- **Regulating norm:** [Real Decreto de 24 de julio de 1889 (Código Civil), art. 56](https://www.boe.es/buscar/act.php?id=BOE-A-1889-4763)
+- **Regulating norm:** [Ley 20/2011, de 21 de julio, del Registro Civil, art. 58](https://www.boe.es/buscar/act.php?id=BOE-A-2011-12628)
+- **Regulating norm:** [Ley 20/2011, de 21 de julio, del Registro Civil, art. 59](https://www.boe.es/buscar/act.php?id=BOE-A-2011-12628)
+- **Official page:** [Expediente registral y acta de autorización matrimonial](https://www.mjusticia.gob.es/ciudadania/tramites/expediente-registral-acta-autorizacion-matrimonial)
+- **Official page:** [Matrimonio](https://administracion.gob.es/tu-espacio-europeo/derechos-obligaciones/ciudadanos/familia/pareja/matrimonio)
+
+| Node | Type | What it is |
+|---|---|---|
+| `marriage-file` | `Procedure` | Marriage file and marriage registration |
+| `marriage` | `LifeEvent` | Two people decide to marry |
+| `registro-civil` | `Agency` | Registro Civil (Civil Registry) |
+| `marriage-authorisation-request` | `FormOrFee` | Request for authorisation signed by both parties |
+| `identity-document` | `Document` | DNI, NIE or passport of both parties |
+| `literal-birth-certificate` | `Document` | Literal birth certificate, when the receiving body cannot consult it |
+| `previous-marriage-certificate` | `Document` | Literal certificate of any previous marriage, when it cannot be consulted |
+| `proof-of-dissolution` | `Document` | Proof that previous marriages were dissolved |
+| `municipal-register-certificate` | `Document` | Municipal register certificate (certificado de empadronamiento) |
+| `witness-identification` | `Document` | Identification of the witnesses |
+| `common-children-data` | `Document` | Identifying data of common children |
+| `power-of-attorney` | `Document` | Power of attorney for marriage by proxy |
+| `medical-opinion` | `Document` | Medical opinion on capacity to consent |
+| `emancipation-or-dispensation` | `Document` | Proof of emancipation or dispensation |
+| `previously-married` | `Requirement` | One of the parties was married before |
+| `common-children` | `Requirement` | The parties have children in common |
+| `marriage-by-proxy` | `Requirement` | The marriage is by proxy |
+| `consent-capacity-in-doubt` | `Requirement` | A health condition clearly and substantially may prevent consent despite support measures |
+| `minor-or-impediment` | `Requirement` | Emancipation or a dispensation is needed |
+| `marrying-abroad-certificate-required` | `Requirement` | Marrying abroad or in a religious form where a certificate of capacity is demanded |
+| `in-person` | `Channel` | In person |
+| `by-post` | `Channel` | By post |
+| `codigo-civil-art-51` | `Article` | Who is competent to check the requirements and to celebrate the marriage |
+| `codigo-civil` | `Norm` | [Real Decreto de 24 de julio de 1889 (Código Civil)](https://www.boe.es/buscar/act.php?id=BOE-A-1889-4763) |
+| `codigo-civil-art-56` | `Article` | Prior proof of capacity and absence of impediments |
+| `lrc-art-58` | `Article` | Marriage authorisation procedure |
+| `lrc` | `Norm` | [Ley 20/2011, de 21 de julio, del Registro Civil](https://www.boe.es/buscar/act.php?id=BOE-A-2011-12628) |
+| `lrc-art-59` | `Article` | Registration of the marriage |
+| `justice-marriage-file-page` | `OfficialPage` | [Expediente registral y acta de autorización matrimonial](https://www.mjusticia.gob.es/ciudadania/tramites/expediente-registral-acta-autorizacion-matrimonial) |
+| `pag-marriage-page` | `OfficialPage` | [Matrimonio](https://administracion.gob.es/tu-espacio-europeo/derechos-obligaciones/ciudadanos/familia/pareja/matrimonio) |
+| `submit-authorisation-request` | `Step` | Submit the signed request and documents at the registry of either domicile |
+| `document-previous-marriage` | `Step` | Prove the previous marriage and its dissolution |
+| `declare-common-children` | `Step` | Give the identifying data of common children |
+| `provide-proxy-power` | `Step` | Provide the power of attorney for marriage by proxy |
+| `prove-emancipation-or-dispensation` | `Step` | Prove emancipation or dispensation |
+| `hear-parties` | `Step` | The registry officer hears each party separately and in private |
+| `obtain-medical-opinion` | `Step` | Obtain a medical opinion on capacity to consent |
+| `resolve-authorisation` | `Step` | Reasoned resolution authorising or refusing the marriage, with the matrimonial property regime |
+| `issue-capacity-certificate` | `Step` | Receive the certificate of matrimonial capacity |
+| `celebrate-marriage` | `Step` | Celebrate the marriage before a competent authority and two witnesses |
+| `register-marriage` | `Step` | Registration of the marriage and delivery of the certificate to each spouse |
+
+Edges:
+
+- `marriage` `involves` → `marriage-file`
+- `marriage-file` `competence_of` → `registro-civil`
+- `marriage-file` `regulated_by` → `codigo-civil-art-51`, `codigo-civil-art-56`, `lrc-art-58`, `lrc-art-59`
+- `codigo-civil-art-51` `part_of` → `codigo-civil`
+- `codigo-civil-art-56` `part_of` → `codigo-civil`
+- `lrc-art-58` `part_of` → `lrc`
+- `lrc-art-59` `part_of` → `lrc`
+- `marriage-file` `has_step` → `submit-authorisation-request`, `document-previous-marriage`, `declare-common-children`, `provide-proxy-power`, `prove-emancipation-or-dispensation`, `hear-parties`, `obtain-medical-opinion`, `resolve-authorisation`, `issue-capacity-certificate`, `celebrate-marriage`, `register-marriage`
+- `submit-authorisation-request` `requires` → `marriage-authorisation-request`, `identity-document`, `literal-birth-certificate`, `municipal-register-certificate`, `witness-identification`
+- `submit-authorisation-request` `via` → `in-person`, `by-post`
+- `submit-authorisation-request` `done_at` → `justice-marriage-file-page`, `pag-marriage-page`
+- `submit-authorisation-request` `precedes` → `hear-parties`
+- `document-previous-marriage` `applies_if` → `previously-married`
+- `document-previous-marriage` `requires` → `previous-marriage-certificate`, `proof-of-dissolution`
+- `document-previous-marriage` `done_at` → `justice-marriage-file-page`, `pag-marriage-page`
+- `document-previous-marriage` `precedes` → `hear-parties`
+- `declare-common-children` `applies_if` → `common-children`
+- `declare-common-children` `requires` → `common-children-data`
+- `declare-common-children` `done_at` → `justice-marriage-file-page`
+- `provide-proxy-power` `applies_if` → `marriage-by-proxy`
+- `provide-proxy-power` `requires` → `power-of-attorney`
+- `provide-proxy-power` `done_at` → `justice-marriage-file-page`
+- `prove-emancipation-or-dispensation` `applies_if` → `minor-or-impediment`
+- `prove-emancipation-or-dispensation` `requires` → `emancipation-or-dispensation`
+- `prove-emancipation-or-dispensation` `done_at` → `pag-marriage-page`
+- `hear-parties` `done_at` → `justice-marriage-file-page`
+- `hear-parties` `precedes` → `resolve-authorisation`
+- `obtain-medical-opinion` `applies_if` → `consent-capacity-in-doubt`
+- `obtain-medical-opinion` `requires` → `medical-opinion`
+- `obtain-medical-opinion` `done_at` → `justice-marriage-file-page`, `pag-marriage-page`
+- `obtain-medical-opinion` `precedes` → `resolve-authorisation`
+- `resolve-authorisation` `done_at` → `justice-marriage-file-page`, `pag-marriage-page`
+- `resolve-authorisation` `precedes` → `celebrate-marriage`, `issue-capacity-certificate`
+- `issue-capacity-certificate` `applies_if` → `marrying-abroad-certificate-required`
+- `issue-capacity-certificate` `done_at` → `pag-marriage-page`
+- `celebrate-marriage` `via` → `in-person`
+- `celebrate-marriage` `done_at` → `pag-marriage-page`
+- `celebrate-marriage` `precedes` → `register-marriage`
+- `register-marriage` `done_at` → `pag-marriage-page`
+
+| Covered by vocabulary 1.0 | What is missing |
+|---|---|
+| partial | The notarial route (a deed before a notary of either domicile) is an alternative competent authority: a notary is not a public body, so it is not an Agency.<br>Who celebrates (mayor or councillor, justice administration lawyer, notary, consular official) depends on who resolved the file: alternative competent bodies and that dependency cannot be expressed.<br>The capacity certificate is valid for six months, and after a year without marriage new announcements or checks are needed: validity periods and expiry cannot be expressed.<br>An appeal against the resolution goes to the registry officer and then to the Dirección General de Seguridad Jurídica y Fe Pública: appeals cannot be expressed.<br>The content of the request (identity and profession, previous spouses, declaration of no impediment, chosen authority, places of residence in the last two years) cannot be expressed as data items.<br>A marriage in danger of death needs no prior file: an exemption from the whole procedure cannot be expressed.<br>Religious and foreign marriages reach the registry through a certificate, without this file: alternative routes to registration cannot be expressed.<br>Which registry is competent (domicile of either party, common domicile under the new model, consular office) cannot be expressed.<br>Foreign couples may marry under the form of their personal law: a choice of applicable law cannot be expressed. |
+
+```yaml
+procedure: marriage-file
+domain: family
+coverage: "partial"
+missing:
+  - "The notarial route (a deed before a notary of either domicile) is an alternative competent authority: a notary is not a public body, so it is not an Agency."
+  - "Who celebrates (mayor or councillor, justice administration lawyer, notary, consular official) depends on who resolved the file: alternative competent bodies and that dependency cannot be expressed."
+  - "The capacity certificate is valid for six months, and after a year without marriage new announcements or checks are needed: validity periods and expiry cannot be expressed."
+  - "An appeal against the resolution goes to the registry officer and then to the Dirección General de Seguridad Jurídica y Fe Pública: appeals cannot be expressed."
+  - "The content of the request (identity and profession, previous spouses, declaration of no impediment, chosen authority, places of residence in the last two years) cannot be expressed as data items."
+  - "A marriage in danger of death needs no prior file: an exemption from the whole procedure cannot be expressed."
+  - "Religious and foreign marriages reach the registry through a certificate, without this file: alternative routes to registration cannot be expressed."
+  - "Which registry is competent (domicile of either party, common domicile under the new model, consular office) cannot be expressed."
+  - "Foreign couples may marry under the form of their personal law: a choice of applicable law cannot be expressed."
+nodes:
+  - {id: marriage-file, type: Procedure}
+  - {id: marriage, type: LifeEvent}
+  - {id: registro-civil, type: Agency}
+  - {id: marriage-authorisation-request, type: FormOrFee}
+  - {id: identity-document, type: Document}
+  - {id: literal-birth-certificate, type: Document}
+  - {id: previous-marriage-certificate, type: Document}
+  - {id: proof-of-dissolution, type: Document}
+  - {id: municipal-register-certificate, type: Document}
+  - {id: witness-identification, type: Document}
+  - {id: common-children-data, type: Document}
+  - {id: power-of-attorney, type: Document}
+  - {id: medical-opinion, type: Document}
+  - {id: emancipation-or-dispensation, type: Document}
+  - {id: previously-married, type: Requirement}
+  - {id: common-children, type: Requirement}
+  - {id: marriage-by-proxy, type: Requirement}
+  - {id: consent-capacity-in-doubt, type: Requirement}
+  - {id: minor-or-impediment, type: Requirement}
+  - {id: marrying-abroad-certificate-required, type: Requirement}
+  - {id: in-person, type: Channel}
+  - {id: by-post, type: Channel}
+  - {id: codigo-civil-art-51, type: Article}
+  - {id: codigo-civil, type: Norm}
+  - {id: codigo-civil-art-56, type: Article}
+  - {id: lrc-art-58, type: Article}
+  - {id: lrc, type: Norm}
+  - {id: lrc-art-59, type: Article}
+  - {id: justice-marriage-file-page, type: OfficialPage}
+  - {id: pag-marriage-page, type: OfficialPage}
+  - {id: submit-authorisation-request, type: Step}
+  - {id: document-previous-marriage, type: Step}
+  - {id: declare-common-children, type: Step}
+  - {id: provide-proxy-power, type: Step}
+  - {id: prove-emancipation-or-dispensation, type: Step}
+  - {id: hear-parties, type: Step}
+  - {id: obtain-medical-opinion, type: Step}
+  - {id: resolve-authorisation, type: Step}
+  - {id: issue-capacity-certificate, type: Step}
+  - {id: celebrate-marriage, type: Step}
+  - {id: register-marriage, type: Step}
+edges:
+  - {from: marriage, relation: involves, to: marriage-file}
+  - {from: marriage-file, relation: competence_of, to: registro-civil}
+  - {from: marriage-file, relation: regulated_by, to: codigo-civil-art-51}
+  - {from: codigo-civil-art-51, relation: part_of, to: codigo-civil}
+  - {from: marriage-file, relation: regulated_by, to: codigo-civil-art-56}
+  - {from: codigo-civil-art-56, relation: part_of, to: codigo-civil}
+  - {from: marriage-file, relation: regulated_by, to: lrc-art-58}
+  - {from: lrc-art-58, relation: part_of, to: lrc}
+  - {from: marriage-file, relation: regulated_by, to: lrc-art-59}
+  - {from: lrc-art-59, relation: part_of, to: lrc}
+  - {from: marriage-file, relation: has_step, to: submit-authorisation-request}
+  - {from: marriage-file, relation: has_step, to: document-previous-marriage}
+  - {from: marriage-file, relation: has_step, to: declare-common-children}
+  - {from: marriage-file, relation: has_step, to: provide-proxy-power}
+  - {from: marriage-file, relation: has_step, to: prove-emancipation-or-dispensation}
+  - {from: marriage-file, relation: has_step, to: hear-parties}
+  - {from: marriage-file, relation: has_step, to: obtain-medical-opinion}
+  - {from: marriage-file, relation: has_step, to: resolve-authorisation}
+  - {from: marriage-file, relation: has_step, to: issue-capacity-certificate}
+  - {from: marriage-file, relation: has_step, to: celebrate-marriage}
+  - {from: marriage-file, relation: has_step, to: register-marriage}
+  - {from: submit-authorisation-request, relation: requires, to: marriage-authorisation-request}
+  - {from: submit-authorisation-request, relation: requires, to: identity-document}
+  - {from: submit-authorisation-request, relation: requires, to: literal-birth-certificate}
+  - {from: submit-authorisation-request, relation: requires, to: municipal-register-certificate}
+  - {from: submit-authorisation-request, relation: requires, to: witness-identification}
+  - {from: submit-authorisation-request, relation: via, to: in-person}
+  - {from: submit-authorisation-request, relation: via, to: by-post}
+  - {from: submit-authorisation-request, relation: done_at, to: justice-marriage-file-page}
+  - {from: submit-authorisation-request, relation: done_at, to: pag-marriage-page}
+  - {from: submit-authorisation-request, relation: precedes, to: hear-parties}
+  - {from: document-previous-marriage, relation: applies_if, to: previously-married}
+  - {from: document-previous-marriage, relation: requires, to: previous-marriage-certificate}
+  - {from: document-previous-marriage, relation: requires, to: proof-of-dissolution}
+  - {from: document-previous-marriage, relation: done_at, to: justice-marriage-file-page}
+  - {from: document-previous-marriage, relation: done_at, to: pag-marriage-page}
+  - {from: document-previous-marriage, relation: precedes, to: hear-parties}
+  - {from: declare-common-children, relation: applies_if, to: common-children}
+  - {from: declare-common-children, relation: requires, to: common-children-data}
+  - {from: declare-common-children, relation: done_at, to: justice-marriage-file-page}
+  - {from: provide-proxy-power, relation: applies_if, to: marriage-by-proxy}
+  - {from: provide-proxy-power, relation: requires, to: power-of-attorney}
+  - {from: provide-proxy-power, relation: done_at, to: justice-marriage-file-page}
+  - {from: prove-emancipation-or-dispensation, relation: applies_if, to: minor-or-impediment}
+  - {from: prove-emancipation-or-dispensation, relation: requires, to: emancipation-or-dispensation}
+  - {from: prove-emancipation-or-dispensation, relation: done_at, to: pag-marriage-page}
+  - {from: hear-parties, relation: done_at, to: justice-marriage-file-page}
+  - {from: hear-parties, relation: precedes, to: resolve-authorisation}
+  - {from: obtain-medical-opinion, relation: applies_if, to: consent-capacity-in-doubt}
+  - {from: obtain-medical-opinion, relation: requires, to: medical-opinion}
+  - {from: obtain-medical-opinion, relation: done_at, to: justice-marriage-file-page}
+  - {from: obtain-medical-opinion, relation: done_at, to: pag-marriage-page}
+  - {from: obtain-medical-opinion, relation: precedes, to: resolve-authorisation}
+  - {from: resolve-authorisation, relation: done_at, to: justice-marriage-file-page}
+  - {from: resolve-authorisation, relation: done_at, to: pag-marriage-page}
+  - {from: resolve-authorisation, relation: precedes, to: celebrate-marriage}
+  - {from: resolve-authorisation, relation: precedes, to: issue-capacity-certificate}
+  - {from: issue-capacity-certificate, relation: applies_if, to: marrying-abroad-certificate-required}
+  - {from: issue-capacity-certificate, relation: done_at, to: pag-marriage-page}
+  - {from: celebrate-marriage, relation: via, to: in-person}
+  - {from: celebrate-marriage, relation: done_at, to: pag-marriage-page}
+  - {from: celebrate-marriage, relation: precedes, to: register-marriage}
+  - {from: register-marriage, relation: done_at, to: pag-marriage-page}
+```
+
+### Death registration (*Inscripción de defunción en el Registro Civil*)
+
+Registers a death, which is compulsory, on a declaration in the official form with the medical death certificate. Funeral homes usually file it for the family, health centres notify electronically, and the registry then issues the burial or cremation licence.
+
+- **Competent agency:** Registro Civil (Civil Registry office of the place of death)
+- **Regulating norm:** [Ley 20/2011, de 21 de julio, del Registro Civil, art. 62](https://www.boe.es/buscar/act.php?id=BOE-A-2011-12628)
+- **Regulating norm:** [Ley 20/2011, de 21 de julio, del Registro Civil, art. 63](https://www.boe.es/buscar/act.php?id=BOE-A-2011-12628)
+- **Regulating norm:** [Ley 20/2011, de 21 de julio, del Registro Civil, art. 64](https://www.boe.es/buscar/act.php?id=BOE-A-2011-12628)
+- **Regulating norm:** [Ley 20/2011, de 21 de julio, del Registro Civil, art. 65](https://www.boe.es/buscar/act.php?id=BOE-A-2011-12628)
+- **Regulating norm:** [Ley 20/2011, de 21 de julio, del Registro Civil, art. 66](https://www.boe.es/buscar/act.php?id=BOE-A-2011-12628)
+- **Regulating norm:** [Ley 20/2011, de 21 de julio, del Registro Civil, art. 67](https://www.boe.es/buscar/act.php?id=BOE-A-2011-12628)
+- **Official page:** [Solicitud de inscripción de defunción](https://www.mjusticia.gob.es/ciudadania/tramites/solicitud-inscripcion-defuncion)
+- **Official page:** [Declaración de Defunción en el Registro Civil (Acceso para funerarias)](https://www.mjusticia.gob.es/ciudadania/tramites/declaracion-defuncion-funerarias)
+- **Official page:** [Inscripción de Defunción (sede electrónica)](https://sede.mjusticia.gob.es/es/tramites/inscripcion-defuncion)
+
+| Node | Type | What it is |
+|---|---|---|
+| `death-registration` | `Procedure` | Death registration |
+| `death` | `LifeEvent` | A person dies |
+| `registro-civil` | `Agency` | Registro Civil (Civil Registry) |
+| `medical-death-certificate` | `Document` | Medical death certificate (certificado médico de defunción, paper or electronic) |
+| `deceased-identity-document` | `Document` | Copy of the DNI or passport of the deceased |
+| `death-declaration-form` | `FormOrFee` | Official death declaration signed by a relative, with authorisation to the funeral home |
+| `data-declaration-sheet` | `FormOrFee` | Data declaration sheet (hoja declaratoria de datos) |
+| `foreign-death-certificate` | `Document` | Death certificate from the foreign civil registry |
+| `spanish-birth-certificate` | `Document` | Literal birth certificate of the deceased from a Spanish registry |
+| `spanish-identity-documentation` | `Document` | Spanish identity documentation of the deceased, if available |
+| `promoter-address-proof` | `Document` | Proof of the address in Spain of the person requesting registration |
+| `judicial-ruling` | `Document` | Court ruling or order establishing the death |
+| `death-outside-health-centre` | `Requirement` | The death occurred outside a health centre |
+| `natural-death-in-health-centre` | `Requirement` | Natural death in a health centre |
+| `funeral-home-electronic-filing` | `Requirement` | Non-judicial death certified electronically or on paper, filed by a funeral home at a registry able to receive it |
+| `death-abroad` | `Requirement` | A Spanish citizen died abroad and is registered at the Registro Civil Central |
+| `body-missing-or-buried` | `Requirement` | The body disappeared or was buried before registration |
+| `online` | `Channel` | Online |
+| `in-person` | `Channel` | In person |
+| `lrc-art-62` | `Article` | Compulsory registration, declaration, certificate and burial licence |
+| `lrc` | `Norm` | [Ley 20/2011, de 21 de julio, del Registro Civil](https://www.boe.es/buscar/act.php?id=BOE-A-2011-12628) |
+| `lrc-art-63` | `Article` | Who must promote the death registration |
+| `lrc-art-64` | `Article` | Notification of deaths by health centres |
+| `lrc-art-65` | `Article` | Deaths outside health centres |
+| `lrc-art-66` | `Article` | Medical death certificate |
+| `lrc-art-67` | `Article` | Special cases of death registration |
+| `justice-death-application-page` | `OfficialPage` | [Solicitud de inscripción de defunción](https://www.mjusticia.gob.es/ciudadania/tramites/solicitud-inscripcion-defuncion) |
+| `justice-death-funeral-home-page` | `OfficialPage` | [Declaración de Defunción en el Registro Civil (Acceso para funerarias)](https://www.mjusticia.gob.es/ciudadania/tramites/declaracion-defuncion-funerarias) |
+| `justice-death-e-office-page` | `OfficialPage` | [Inscripción de Defunción (sede electrónica)](https://sede.mjusticia.gob.es/es/tramites/inscripcion-defuncion) |
+| `certify-death` | `Step` | The doctor certifies the death and sends the certificate to the registry |
+| `notify-authority` | `Step` | Inform the public authority, which notifies the registry |
+| `notify-from-health-centre` | `Step` | The health centre sends the form and electronic medical certificate to the registry |
+| `file-declaration-by-funeral-home` | `Step` | The funeral home files the declaration electronically |
+| `declare-death-at-registry` | `Step` | Declare the death in person at the Civil Registry |
+| `register-death-abroad` | `Step` | Request registration at the Registro Civil Central of a death abroad |
+| `obtain-judicial-declaration` | `Step` | Obtain a court ruling or order establishing the death |
+| `register-death` | `Step` | The registry registers the death and issues the death certificate |
+| `issue-burial-licence` | `Step` | The registry issues the burial or cremation licence |
+| `obtain-judicial-authorisation` | `Step` | Obtain judicial authorisation before the burial licence |
+| `signs-of-violent-death` | `Requirement` | There are signs of a violent death |
+
+Edges:
+
+- `death` `involves` → `death-registration`
+- `death-registration` `competence_of` → `registro-civil`
+- `death-registration` `regulated_by` → `lrc-art-62`, `lrc-art-63`, `lrc-art-64`, `lrc-art-65`, `lrc-art-66`, `lrc-art-67`
+- `lrc-art-62` `part_of` → `lrc`
+- `lrc-art-63` `part_of` → `lrc`
+- `lrc-art-64` `part_of` → `lrc`
+- `lrc-art-65` `part_of` → `lrc`
+- `lrc-art-66` `part_of` → `lrc`
+- `lrc-art-67` `part_of` → `lrc`
+- `death-registration` `has_step` → `certify-death`, `notify-authority`, `notify-from-health-centre`, `file-declaration-by-funeral-home`, `declare-death-at-registry`, `register-death-abroad`, `obtain-judicial-declaration`, `register-death`, `issue-burial-licence`
+- `certify-death` `requires` → `medical-death-certificate`
+- `certify-death` `done_at` → `justice-death-application-page`, `justice-death-funeral-home-page`
+- `certify-death` `precedes` → `register-death`
+- `notify-authority` `applies_if` → `death-outside-health-centre`
+- `notify-authority` `done_at` → `justice-death-application-page`
+- `notify-from-health-centre` `applies_if` → `natural-death-in-health-centre`
+- `notify-from-health-centre` `requires` → `death-declaration-form`, `medical-death-certificate`
+- `notify-from-health-centre` `via` → `online`
+- `notify-from-health-centre` `done_at` → `justice-death-application-page`
+- `file-declaration-by-funeral-home` `applies_if` → `funeral-home-electronic-filing`
+- `file-declaration-by-funeral-home` `requires` → `medical-death-certificate`, `deceased-identity-document`, `death-declaration-form`
+- `file-declaration-by-funeral-home` `via` → `online`
+- `file-declaration-by-funeral-home` `done_at` → `justice-death-funeral-home-page`, `justice-death-e-office-page`
+- `file-declaration-by-funeral-home` `precedes` → `register-death`
+- `declare-death-at-registry` `requires` → `medical-death-certificate`, `deceased-identity-document`, `death-declaration-form`
+- `declare-death-at-registry` `via` → `in-person`
+- `declare-death-at-registry` `done_at` → `justice-death-application-page`
+- `declare-death-at-registry` `precedes` → `register-death`
+- `register-death-abroad` `applies_if` → `death-abroad`
+- `register-death-abroad` `requires` → `foreign-death-certificate`, `spanish-birth-certificate`, `spanish-identity-documentation`, `promoter-address-proof`, `data-declaration-sheet`
+- `register-death-abroad` `done_at` → `justice-death-application-page`
+- `obtain-judicial-declaration` `applies_if` → `body-missing-or-buried`
+- `obtain-judicial-declaration` `requires` → `judicial-ruling`
+- `obtain-judicial-declaration` `done_at` → `justice-death-application-page`
+- `obtain-judicial-declaration` `precedes` → `register-death`
+- `register-death` `done_at` → `justice-death-application-page`
+- `register-death` `precedes` → `issue-burial-licence`
+- `issue-burial-licence` `done_at` → `justice-death-application-page`
+- `death-registration` `has_step` → `obtain-judicial-authorisation`
+- `obtain-judicial-authorisation` `applies_if` → `signs-of-violent-death`
+- `obtain-judicial-authorisation` `precedes` → `issue-burial-licence`
+
+| Covered by vocabulary 1.0 | What is missing |
+|---|---|
+| partial | The declarant or funeral home must complete the health centre's notification within 24 hours, and those outside health centres must report as soon as possible: deadlines cannot be expressed.<br>Who must promote the registration (health centre, certifying doctor, relatives, director of the establishment, residents) cannot be expressed.<br>Declaring in person and filing through a funeral home or health centre are alternatives: alternative steps cannot be marked as such.<br>Without a foreign death certificate a registry file is needed for a death abroad: an alternative prerequisite cannot be expressed.<br>Which registry records the death (place of death, place the body was found, burial or first port on a journey, disaster proceedings) and the possible transfer to the deceased's domicile registry cannot be expressed.<br>The registration closes the person's individual registry record and proves the fact, date, time and place of death: legal effects cannot be expressed.<br>The two ministry pages differ on whether a funeral home can file electronically with a paper medical certificate: conflicting or versioned facts cannot be expressed.<br>Electronic filing depends on the new registry system being installed at the competent office: availability by territory cannot be expressed. |
+
+```yaml
+procedure: death-registration
+domain: family
+coverage: "partial"
+missing:
+  - "The declarant or funeral home must complete the health centre's notification within 24 hours, and those outside health centres must report as soon as possible: deadlines cannot be expressed."
+  - "Who must promote the registration (health centre, certifying doctor, relatives, director of the establishment, residents) cannot be expressed."
+  - "Declaring in person and filing through a funeral home or health centre are alternatives: alternative steps cannot be marked as such."
+  - "Without a foreign death certificate a registry file is needed for a death abroad: an alternative prerequisite cannot be expressed."
+  - "Which registry records the death (place of death, place the body was found, burial or first port on a journey, disaster proceedings) and the possible transfer to the deceased's domicile registry cannot be expressed."
+  - "The registration closes the person's individual registry record and proves the fact, date, time and place of death: legal effects cannot be expressed."
+  - "The two ministry pages differ on whether a funeral home can file electronically with a paper medical certificate: conflicting or versioned facts cannot be expressed."
+  - "Electronic filing depends on the new registry system being installed at the competent office: availability by territory cannot be expressed."
+nodes:
+  - {id: death-registration, type: Procedure}
+  - {id: death, type: LifeEvent}
+  - {id: registro-civil, type: Agency}
+  - {id: medical-death-certificate, type: Document}
+  - {id: deceased-identity-document, type: Document}
+  - {id: death-declaration-form, type: FormOrFee}
+  - {id: data-declaration-sheet, type: FormOrFee}
+  - {id: foreign-death-certificate, type: Document}
+  - {id: spanish-birth-certificate, type: Document}
+  - {id: spanish-identity-documentation, type: Document}
+  - {id: promoter-address-proof, type: Document}
+  - {id: judicial-ruling, type: Document}
+  - {id: death-outside-health-centre, type: Requirement}
+  - {id: natural-death-in-health-centre, type: Requirement}
+  - {id: funeral-home-electronic-filing, type: Requirement}
+  - {id: death-abroad, type: Requirement}
+  - {id: body-missing-or-buried, type: Requirement}
+  - {id: online, type: Channel}
+  - {id: in-person, type: Channel}
+  - {id: lrc-art-62, type: Article}
+  - {id: lrc, type: Norm}
+  - {id: lrc-art-63, type: Article}
+  - {id: lrc-art-64, type: Article}
+  - {id: lrc-art-65, type: Article}
+  - {id: lrc-art-66, type: Article}
+  - {id: lrc-art-67, type: Article}
+  - {id: justice-death-application-page, type: OfficialPage}
+  - {id: justice-death-funeral-home-page, type: OfficialPage}
+  - {id: justice-death-e-office-page, type: OfficialPage}
+  - {id: certify-death, type: Step}
+  - {id: notify-authority, type: Step}
+  - {id: notify-from-health-centre, type: Step}
+  - {id: file-declaration-by-funeral-home, type: Step}
+  - {id: declare-death-at-registry, type: Step}
+  - {id: register-death-abroad, type: Step}
+  - {id: obtain-judicial-declaration, type: Step}
+  - {id: register-death, type: Step}
+  - {id: issue-burial-licence, type: Step}
+  - {id: obtain-judicial-authorisation, type: Step}
+  - {id: signs-of-violent-death, type: Requirement}
+edges:
+  - {from: death, relation: involves, to: death-registration}
+  - {from: death-registration, relation: competence_of, to: registro-civil}
+  - {from: death-registration, relation: regulated_by, to: lrc-art-62}
+  - {from: lrc-art-62, relation: part_of, to: lrc}
+  - {from: death-registration, relation: regulated_by, to: lrc-art-63}
+  - {from: lrc-art-63, relation: part_of, to: lrc}
+  - {from: death-registration, relation: regulated_by, to: lrc-art-64}
+  - {from: lrc-art-64, relation: part_of, to: lrc}
+  - {from: death-registration, relation: regulated_by, to: lrc-art-65}
+  - {from: lrc-art-65, relation: part_of, to: lrc}
+  - {from: death-registration, relation: regulated_by, to: lrc-art-66}
+  - {from: lrc-art-66, relation: part_of, to: lrc}
+  - {from: death-registration, relation: regulated_by, to: lrc-art-67}
+  - {from: lrc-art-67, relation: part_of, to: lrc}
+  - {from: death-registration, relation: has_step, to: certify-death}
+  - {from: death-registration, relation: has_step, to: notify-authority}
+  - {from: death-registration, relation: has_step, to: notify-from-health-centre}
+  - {from: death-registration, relation: has_step, to: file-declaration-by-funeral-home}
+  - {from: death-registration, relation: has_step, to: declare-death-at-registry}
+  - {from: death-registration, relation: has_step, to: register-death-abroad}
+  - {from: death-registration, relation: has_step, to: obtain-judicial-declaration}
+  - {from: death-registration, relation: has_step, to: register-death}
+  - {from: death-registration, relation: has_step, to: issue-burial-licence}
+  - {from: certify-death, relation: requires, to: medical-death-certificate}
+  - {from: certify-death, relation: done_at, to: justice-death-application-page}
+  - {from: certify-death, relation: done_at, to: justice-death-funeral-home-page}
+  - {from: certify-death, relation: precedes, to: register-death}
+  - {from: notify-authority, relation: applies_if, to: death-outside-health-centre}
+  - {from: notify-authority, relation: done_at, to: justice-death-application-page}
+  - {from: notify-from-health-centre, relation: applies_if, to: natural-death-in-health-centre}
+  - {from: notify-from-health-centre, relation: requires, to: death-declaration-form}
+  - {from: notify-from-health-centre, relation: requires, to: medical-death-certificate}
+  - {from: notify-from-health-centre, relation: via, to: online}
+  - {from: notify-from-health-centre, relation: done_at, to: justice-death-application-page}
+  - {from: file-declaration-by-funeral-home, relation: applies_if, to: funeral-home-electronic-filing}
+  - {from: file-declaration-by-funeral-home, relation: requires, to: medical-death-certificate}
+  - {from: file-declaration-by-funeral-home, relation: requires, to: deceased-identity-document}
+  - {from: file-declaration-by-funeral-home, relation: requires, to: death-declaration-form}
+  - {from: file-declaration-by-funeral-home, relation: via, to: online}
+  - {from: file-declaration-by-funeral-home, relation: done_at, to: justice-death-funeral-home-page}
+  - {from: file-declaration-by-funeral-home, relation: done_at, to: justice-death-e-office-page}
+  - {from: file-declaration-by-funeral-home, relation: precedes, to: register-death}
+  - {from: declare-death-at-registry, relation: requires, to: medical-death-certificate}
+  - {from: declare-death-at-registry, relation: requires, to: deceased-identity-document}
+  - {from: declare-death-at-registry, relation: requires, to: death-declaration-form}
+  - {from: declare-death-at-registry, relation: via, to: in-person}
+  - {from: declare-death-at-registry, relation: done_at, to: justice-death-application-page}
+  - {from: declare-death-at-registry, relation: precedes, to: register-death}
+  - {from: register-death-abroad, relation: applies_if, to: death-abroad}
+  - {from: register-death-abroad, relation: requires, to: foreign-death-certificate}
+  - {from: register-death-abroad, relation: requires, to: spanish-birth-certificate}
+  - {from: register-death-abroad, relation: requires, to: spanish-identity-documentation}
+  - {from: register-death-abroad, relation: requires, to: promoter-address-proof}
+  - {from: register-death-abroad, relation: requires, to: data-declaration-sheet}
+  - {from: register-death-abroad, relation: done_at, to: justice-death-application-page}
+  - {from: obtain-judicial-declaration, relation: applies_if, to: body-missing-or-buried}
+  - {from: obtain-judicial-declaration, relation: requires, to: judicial-ruling}
+  - {from: obtain-judicial-declaration, relation: done_at, to: justice-death-application-page}
+  - {from: obtain-judicial-declaration, relation: precedes, to: register-death}
+  - {from: register-death, relation: done_at, to: justice-death-application-page}
+  - {from: register-death, relation: precedes, to: issue-burial-licence}
+  - {from: issue-burial-licence, relation: done_at, to: justice-death-application-page}
+  - {from: death-registration, relation: has_step, to: obtain-judicial-authorisation}
+  - {from: obtain-judicial-authorisation, relation: applies_if, to: signs-of-violent-death}
+  - {from: obtain-judicial-authorisation, relation: precedes, to: issue-burial-licence}
+```
+
+### Last-wills certificate (*Certificado de Actos de Última Voluntad*)
+
+Shows whether a deceased person made a will and before which notary; it is needed for any succession act. It can be requested once 15 working days have passed since the death, online, in person or by post, after paying fee 006 on form 790.
+
+- **Competent agency:** Ministerio de Justicia (Registro General de Actos de Última Voluntad)
+- **Regulating norm:** [Decreto de 2 de junio de 1944 (Reglamento de la organización y régimen del Notariado), Anexo II, art. 5](https://www.boe.es/buscar/act.php?id=BOE-A-1944-6578)
+- **Regulating norm:** [Decreto de 2 de junio de 1944 (Reglamento de la organización y régimen del Notariado), Anexo II, art. 7](https://www.boe.es/buscar/act.php?id=BOE-A-1944-6578)
+- **Official page:** [Solicitud de Certificado de Actos de Última Voluntad](https://www.mjusticia.gob.es/ciudadania/tramites/solicitud-certificado-actos-ultima-voluntad-online)
+- **Official page:** [Solicitud de Certificado de Actos de Última Voluntad (presencial/ por correo postal)](https://www.mjusticia.gob.es/ciudadania/tramites/solicitud-certificado-actos-ultima-voluntad-presencial-correo)
+- **Official page:** [Certificado de Actos de Última Voluntad (sede electrónica)](https://sede.mjusticia.gob.es/es/tramites/certificado-actos-ultima)
+- **Official page:** [Descarga del formulario 790](https://www.mjusticia.gob.es/ciudadania/tramites/descarga-formulario-790-certificado-actos-ultima-voluntad)
+- **Official page:** [Sucesiones: información general](https://administracion.gob.es/tu-espacio-europeo/derechos-obligaciones/ciudadanos/familia/sucesiones/info-general)
+
+| Node | Type | What it is |
+|---|---|---|
+| `last-wills-certificate` | `Procedure` | Last-wills certificate |
+| `death` | `LifeEvent` | A person dies |
+| `ministerio-de-justicia` | `Agency` | Ministry of Justice, which keeps the Registro General de Actos de Última Voluntad |
+| `death-registration` | `Procedure` | Death registration |
+| `form-790` | `FormOrFee` | Modelo 790, application and self-assessment form |
+| `fee-790-006` | `FormOrFee` | Fee 006 (EUR 3.86) |
+| `literal-death-certificate` | `Document` | Literal death certificate naming the parents of the deceased |
+| `electronic-certificate` | `Document` | Electronic certificate or electronic DNI of the applicant |
+| `foreign-death-certificate` | `Document` | Legalised and translated foreign death certificate, or the EU multilingual standard form |
+| `death-data-not-online` | `Requirement` | The death is before 2 April 2009, is registered at a justice of the peace court, or cannot be checked electronically |
+| `death-data-online` | `Requirement` | The death is after 2 April 2009 and its registration can be checked electronically |
+| `death-abroad-not-registered` | `Requirement` | The death abroad is not registered at the Registro Civil Central or a Spanish consulate |
+| `use-abroad` | `Requirement` | The certificate is to have effect abroad |
+| `online` | `Channel` | Online |
+| `in-person` | `Channel` | In person |
+| `by-post` | `Channel` | By post |
+| `reglamento-notarial-annex-2-art-5` | `Article` | Who may obtain certificates from the General Register and the 15-day wait |
+| `reglamento-notarial-1944` | `Norm` | [Decreto de 2 de junio de 1944 (Reglamento de la organización y régimen del Notariado)](https://www.boe.es/buscar/act.php?id=BOE-A-1944-6578) |
+| `reglamento-notarial-annex-2-art-7` | `Article` | Data and death certificate to be provided with the request |
+| `justice-last-wills-online-page` | `OfficialPage` | [Solicitud de Certificado de Actos de Última Voluntad](https://www.mjusticia.gob.es/ciudadania/tramites/solicitud-certificado-actos-ultima-voluntad-online) |
+| `justice-last-wills-counter-page` | `OfficialPage` | [Solicitud de Certificado de Actos de Última Voluntad (presencial/ por correo postal)](https://www.mjusticia.gob.es/ciudadania/tramites/solicitud-certificado-actos-ultima-voluntad-presencial-correo) |
+| `justice-last-wills-e-office-page` | `OfficialPage` | [Certificado de Actos de Última Voluntad (sede electrónica)](https://sede.mjusticia.gob.es/es/tramites/certificado-actos-ultima) |
+| `justice-form-790-page` | `OfficialPage` | [Descarga del formulario 790](https://www.mjusticia.gob.es/ciudadania/tramites/descarga-formulario-790-certificado-actos-ultima-voluntad) |
+| `pag-succession-page` | `OfficialPage` | [Sucesiones: información general](https://administracion.gob.es/tu-espacio-europeo/derechos-obligaciones/ciudadanos/familia/sucesiones/info-general) |
+| `pay-fee` | `Step` | Pay the fee before or during the request |
+| `request-online` | `Step` | Request the certificate through the e-office |
+| `request-in-person-or-post` | `Step` | Request the certificate in person or by post with form 790 and proof of payment |
+| `attach-death-certificate` | `Step` | Attach the literal death certificate |
+| `attach-foreign-death-certificate` | `Step` | Attach the foreign death certificate |
+| `collect-certificate` | `Step` | Receive or download the certificate |
+| `legalise-certificate` | `Step` | Have the certificate legalised |
+| `request-own-certificate` | `Step` | Request the certificate on one's own acts |
+| `applicant-is-testator` | `Requirement` | The applicant is the person whose acts are certified |
+
+Edges:
+
+- `death` `involves` → `last-wills-certificate`
+- `last-wills-certificate` `competence_of` → `ministerio-de-justicia`
+- `last-wills-certificate` `regulated_by` → `reglamento-notarial-annex-2-art-5`, `reglamento-notarial-annex-2-art-7`
+- `reglamento-notarial-annex-2-art-5` `part_of` → `reglamento-notarial-1944`
+- `reglamento-notarial-annex-2-art-7` `part_of` → `reglamento-notarial-1944`
+- `last-wills-certificate` `has_step` → `pay-fee`, `request-online`, `request-in-person-or-post`, `attach-death-certificate`, `attach-foreign-death-certificate`, `collect-certificate`, `legalise-certificate`
+- `pay-fee` `requires` → `form-790`, `fee-790-006`
+- `pay-fee` `via` → `online`, `in-person`
+- `pay-fee` `done_at` → `justice-last-wills-counter-page`, `justice-last-wills-online-page`, `justice-form-790-page`
+- `pay-fee` `precedes` → `request-online`, `request-in-person-or-post`
+- `request-online` `applies_if` → `death-data-online`
+- `request-online` `requires` → `electronic-certificate`
+- `request-online` `via` → `online`
+- `request-online` `done_at` → `justice-last-wills-online-page`, `justice-last-wills-e-office-page`
+- `request-in-person-or-post` `requires` → `form-790`
+- `request-in-person-or-post` `via` → `in-person`, `by-post`
+- `request-in-person-or-post` `done_at` → `justice-last-wills-counter-page`, `pag-succession-page`
+- `attach-death-certificate` `applies_if` → `death-data-not-online`
+- `attach-death-certificate` `requires` → `literal-death-certificate`
+- `attach-death-certificate` `done_at` → `justice-last-wills-counter-page`, `justice-last-wills-e-office-page`
+- `attach-foreign-death-certificate` `applies_if` → `death-abroad-not-registered`
+- `attach-foreign-death-certificate` `requires` → `foreign-death-certificate`
+- `attach-foreign-death-certificate` `done_at` → `justice-last-wills-counter-page`
+- `collect-certificate` `via` → `online`, `in-person`, `by-post`
+- `collect-certificate` `done_at` → `justice-last-wills-e-office-page`, `justice-last-wills-counter-page`
+- `legalise-certificate` `applies_if` → `use-abroad`
+- `legalise-certificate` `done_at` → `justice-last-wills-counter-page`, `pag-succession-page`
+- `last-wills-certificate` `requires` → `death-registration`
+- `last-wills-certificate` `has_step` → `request-own-certificate`
+- `request-own-certificate` `applies_if` → `applicant-is-testator`
+
+| Covered by vocabulary 1.0 | What is missing |
+|---|---|
+| partial | The request cannot be filed until 15 working days after the death (the regulation's annex says fifteen days): a waiting period after an event cannot be expressed.<br>Who may request (any interested person once the death is proven) is a condition on the whole procedure: Procedure to Requirement is not an allowed pair.<br>An online request must use an electronic certificate other than the deceased's: a condition on a Document cannot be expressed.<br>Online, in-person and postal requests are alternative routes: alternative steps cannot be marked as such.<br>Payment options (online banking, bank counter, transfer from abroad) and the fee amount cannot be expressed as attributes of the fee.<br>Issue times (normally at once in person, about 10 working days by post) and the 90-day download window cannot be expressed.<br>The filing office differs between the Comunidad de Madrid and the rest of Spain: territorial variants of a step cannot be expressed.<br>The certificate is used to obtain a copy of the last will from the notary and for succession acts, which are not drawn: a downstream use that is not a legal obligation cannot be expressed. |
+
+```yaml
+procedure: last-wills-certificate
+domain: family
+coverage: "partial"
+missing:
+  - "The request cannot be filed until 15 working days after the death (the regulation's annex says fifteen days): a waiting period after an event cannot be expressed."
+  - "Who may request (any interested person once the death is proven) is a condition on the whole procedure: Procedure to Requirement is not an allowed pair."
+  - "An online request must use an electronic certificate other than the deceased's: a condition on a Document cannot be expressed."
+  - "Online, in-person and postal requests are alternative routes: alternative steps cannot be marked as such."
+  - "Payment options (online banking, bank counter, transfer from abroad) and the fee amount cannot be expressed as attributes of the fee."
+  - "Issue times (normally at once in person, about 10 working days by post) and the 90-day download window cannot be expressed."
+  - "The filing office differs between the Comunidad de Madrid and the rest of Spain: territorial variants of a step cannot be expressed."
+  - "The certificate is used to obtain a copy of the last will from the notary and for succession acts, which are not drawn: a downstream use that is not a legal obligation cannot be expressed."
+nodes:
+  - {id: last-wills-certificate, type: Procedure}
+  - {id: death, type: LifeEvent}
+  - {id: ministerio-de-justicia, type: Agency}
+  - {id: death-registration, type: Procedure}
+  - {id: form-790, type: FormOrFee}
+  - {id: fee-790-006, type: FormOrFee}
+  - {id: literal-death-certificate, type: Document}
+  - {id: electronic-certificate, type: Document}
+  - {id: foreign-death-certificate, type: Document}
+  - {id: death-data-not-online, type: Requirement}
+  - {id: death-data-online, type: Requirement}
+  - {id: death-abroad-not-registered, type: Requirement}
+  - {id: use-abroad, type: Requirement}
+  - {id: online, type: Channel}
+  - {id: in-person, type: Channel}
+  - {id: by-post, type: Channel}
+  - {id: reglamento-notarial-annex-2-art-5, type: Article}
+  - {id: reglamento-notarial-1944, type: Norm}
+  - {id: reglamento-notarial-annex-2-art-7, type: Article}
+  - {id: justice-last-wills-online-page, type: OfficialPage}
+  - {id: justice-last-wills-counter-page, type: OfficialPage}
+  - {id: justice-last-wills-e-office-page, type: OfficialPage}
+  - {id: justice-form-790-page, type: OfficialPage}
+  - {id: pag-succession-page, type: OfficialPage}
+  - {id: pay-fee, type: Step}
+  - {id: request-online, type: Step}
+  - {id: request-in-person-or-post, type: Step}
+  - {id: attach-death-certificate, type: Step}
+  - {id: attach-foreign-death-certificate, type: Step}
+  - {id: collect-certificate, type: Step}
+  - {id: legalise-certificate, type: Step}
+  - {id: request-own-certificate, type: Step}
+  - {id: applicant-is-testator, type: Requirement}
+edges:
+  - {from: death, relation: involves, to: last-wills-certificate}
+  - {from: last-wills-certificate, relation: competence_of, to: ministerio-de-justicia}
+  - {from: last-wills-certificate, relation: regulated_by, to: reglamento-notarial-annex-2-art-5}
+  - {from: reglamento-notarial-annex-2-art-5, relation: part_of, to: reglamento-notarial-1944}
+  - {from: last-wills-certificate, relation: regulated_by, to: reglamento-notarial-annex-2-art-7}
+  - {from: reglamento-notarial-annex-2-art-7, relation: part_of, to: reglamento-notarial-1944}
+  - {from: last-wills-certificate, relation: has_step, to: pay-fee}
+  - {from: last-wills-certificate, relation: has_step, to: request-online}
+  - {from: last-wills-certificate, relation: has_step, to: request-in-person-or-post}
+  - {from: last-wills-certificate, relation: has_step, to: attach-death-certificate}
+  - {from: last-wills-certificate, relation: has_step, to: attach-foreign-death-certificate}
+  - {from: last-wills-certificate, relation: has_step, to: collect-certificate}
+  - {from: last-wills-certificate, relation: has_step, to: legalise-certificate}
+  - {from: pay-fee, relation: requires, to: form-790}
+  - {from: pay-fee, relation: requires, to: fee-790-006}
+  - {from: pay-fee, relation: via, to: online}
+  - {from: pay-fee, relation: via, to: in-person}
+  - {from: pay-fee, relation: done_at, to: justice-last-wills-counter-page}
+  - {from: pay-fee, relation: done_at, to: justice-last-wills-online-page}
+  - {from: pay-fee, relation: done_at, to: justice-form-790-page}
+  - {from: pay-fee, relation: precedes, to: request-online}
+  - {from: pay-fee, relation: precedes, to: request-in-person-or-post}
+  - {from: request-online, relation: applies_if, to: death-data-online}
+  - {from: request-online, relation: requires, to: electronic-certificate}
+  - {from: request-online, relation: via, to: online}
+  - {from: request-online, relation: done_at, to: justice-last-wills-online-page}
+  - {from: request-online, relation: done_at, to: justice-last-wills-e-office-page}
+  - {from: request-in-person-or-post, relation: requires, to: form-790}
+  - {from: request-in-person-or-post, relation: via, to: in-person}
+  - {from: request-in-person-or-post, relation: via, to: by-post}
+  - {from: request-in-person-or-post, relation: done_at, to: justice-last-wills-counter-page}
+  - {from: request-in-person-or-post, relation: done_at, to: pag-succession-page}
+  - {from: attach-death-certificate, relation: applies_if, to: death-data-not-online}
+  - {from: attach-death-certificate, relation: requires, to: literal-death-certificate}
+  - {from: attach-death-certificate, relation: done_at, to: justice-last-wills-counter-page}
+  - {from: attach-death-certificate, relation: done_at, to: justice-last-wills-e-office-page}
+  - {from: attach-foreign-death-certificate, relation: applies_if, to: death-abroad-not-registered}
+  - {from: attach-foreign-death-certificate, relation: requires, to: foreign-death-certificate}
+  - {from: attach-foreign-death-certificate, relation: done_at, to: justice-last-wills-counter-page}
+  - {from: collect-certificate, relation: via, to: online}
+  - {from: collect-certificate, relation: via, to: in-person}
+  - {from: collect-certificate, relation: via, to: by-post}
+  - {from: collect-certificate, relation: done_at, to: justice-last-wills-e-office-page}
+  - {from: collect-certificate, relation: done_at, to: justice-last-wills-counter-page}
+  - {from: legalise-certificate, relation: applies_if, to: use-abroad}
+  - {from: legalise-certificate, relation: done_at, to: justice-last-wills-counter-page}
+  - {from: legalise-certificate, relation: done_at, to: pag-succession-page}
+  - {from: last-wills-certificate, relation: requires, to: death-registration}
+  - {from: last-wills-certificate, relation: has_step, to: request-own-certificate}
+  - {from: request-own-certificate, relation: applies_if, to: applicant-is-testator}
+```
+
+## Immigration
+
+### Foreigner identity number on request (*Asignación de NIE a instancia del interesado*)
+
+A foreigner who deals with Spain for economic, professional or social reasons, and is not in Spain irregularly, asks the police for a foreigner identity number, stating the reasons. The request is made in Spain or, from abroad, through a Spanish consulate, on form EX15 with the fee paid on form 790 code 012. The legal time limit is five days, and silence means refusal.
+
+- **Competent agency:** Dirección General de la Policía (state police); applications from abroad go through Spanish consular offices to the Comisaría General de Extranjería y Fronteras
+- **Regulating norm:** [Real Decreto 1155/2024, de 19 de noviembre (Reglamento de la Ley Orgánica 4/2000, sobre derechos y libertades de los extranjeros en España), art. 205](https://www.boe.es/buscar/act.php?id=BOE-A-2024-24099)
+- **Official page:** [Asignación de NIE a instancia de interesado](https://sede.policia.gob.es/portalCiudadano/_es/tramites_extranjeria_tramite_asignacion_nie.php)
+- **Official page:** [Foreigner Identity Number (NIE), Consulate of Spain in Washington](https://www.exteriores.gob.es/Consulados/washington/en/ServiciosConsulares/Paginas/Consular/NIE.aspx)
+- **Official page:** [Tasas de extranjería](https://sede.policia.gob.es/portalCiudadano/_es/tramites_extranjeria_tasas.php)
+
+| Node | Type | What it is |
+|---|---|---|
+| `nie-assignment` | `Procedure` | Foreigner identity number on request |
+| `dgp` | `Agency` | Dirección General de la Policía (state police directorate) |
+| `rd-1155-2024-art-205` | `Article` | Foreigner identity number: who receives it and how it is requested |
+| `rd-1155-2024` | `Norm` | [Real Decreto 1155/2024, de 19 de noviembre (Reglamento de la Ley Orgánica 4/2000, sobre derechos y libertades de los extranjeros en España)](https://www.boe.es/buscar/act.php?id=BOE-A-2024-24099) |
+| `police-nie-page` | `OfficialPage` | [Asignación de NIE a instancia de interesado](https://sede.policia.gob.es/portalCiudadano/_es/tramites_extranjeria_tramite_asignacion_nie.php) |
+| `washington-consulate-nie-page` | `OfficialPage` | [Foreigner Identity Number (NIE), Consulate of Spain in Washington](https://www.exteriores.gob.es/Consulados/washington/en/ServiciosConsulares/Paginas/Consular/NIE.aspx) |
+| `police-immigration-fees-page` | `OfficialPage` | [Tasas de extranjería](https://sede.policia.gob.es/portalCiudadano/_es/tramites_extranjeria_tasas.php) |
+| `pay-nie-fee` | `Step` | Complete form 790 code 012 and pay the fee |
+| `apply-in-spain` | `Step` | Apply in Spain at the police directorate, an immigration office or a police station |
+| `apply-at-consulate` | `Step` | Apply through the Spanish consular office |
+| `modelo-790-012` | `FormOrFee` | Modelo 790 code 012, police fee payment (9.84 euros for this request) |
+| `online` | `Channel` | Online |
+| `in-person` | `Channel` | In person |
+| `ex15` | `FormOrFee` | Form EX15, application for NIE and certificates |
+| `fee-receipt` | `Document` | Proof of payment of the fee |
+| `applicant-in-spain` | `Requirement` | The applicant is in Spain |
+| `passport-or-eu-id` | `Document` | Valid passport, or national identity document for EU nationals, with a copy |
+| `consular-residence-proof` | `Document` | Proof of residence in the consular district, as listed by the Washington consulate |
+| `applicant-outside-spain` | `Requirement` | The applicant is not in Spain |
+
+Edges:
+
+- `nie-assignment` `competence_of` → `dgp`
+- `nie-assignment` `regulated_by` → `rd-1155-2024-art-205`
+- `rd-1155-2024-art-205` `part_of` → `rd-1155-2024`
+- `nie-assignment` `has_step` → `pay-nie-fee`, `apply-in-spain`, `apply-at-consulate`
+- `pay-nie-fee` `requires` → `modelo-790-012`
+- `pay-nie-fee` `via` → `online`, `in-person`
+- `pay-nie-fee` `done_at` → `police-nie-page`, `police-immigration-fees-page`, `washington-consulate-nie-page`
+- `apply-in-spain` `requires` → `ex15`, `fee-receipt`
+- `apply-in-spain` `applies_if` → `applicant-in-spain`
+- `apply-in-spain` `via` → `in-person`
+- `apply-in-spain` `done_at` → `police-nie-page`
+- `apply-at-consulate` `requires` → `ex15`, `modelo-790-012`, `passport-or-eu-id`, `consular-residence-proof`
+- `apply-at-consulate` `applies_if` → `applicant-outside-spain`
+- `apply-at-consulate` `via` → `in-person`
+- `apply-at-consulate` `done_at` → `washington-consulate-nie-page`, `police-nie-page`
+- `pay-nie-fee` `precedes` → `apply-in-spain`, `apply-at-consulate`
+
+| Covered by vocabulary 1.0 | What is missing |
+|---|---|
+| partial | The applicant must not be in Spain irregularly: a condition on the whole procedure, and Procedure to Requirement is not an allowed pair.<br>The reasons for the request must be stated in it: data items cannot be expressed.<br>The five-day time limit to decide cannot be expressed as a deadline.<br>Silence after the time limit means refusal: the effect of no answer cannot be expressed.<br>The 9.84 euro amount cannot be expressed as data.<br>A representative needs a power of attorney and identification: a Document cannot carry its own condition.<br>A minor or incapacitated applicant also needs proof of the family tie or guardianship: a Document cannot carry its own condition.<br>Consular documents, payment methods and processing times differ between consulates: a rule local to one office cannot be expressed.<br>The police also assigns the number on its own initiative in other immigration procedures: an action started by the agency cannot be expressed.<br>The number identifies the holder but gives no right of residence: the result of a procedure and its effects cannot be expressed. |
+
+```yaml
+procedure: nie-assignment
+domain: immigration
+coverage: "partial"
+missing:
+  - "The applicant must not be in Spain irregularly: a condition on the whole procedure, and Procedure to Requirement is not an allowed pair."
+  - "The reasons for the request must be stated in it: data items cannot be expressed."
+  - "The five-day time limit to decide cannot be expressed as a deadline."
+  - "Silence after the time limit means refusal: the effect of no answer cannot be expressed."
+  - "The 9.84 euro amount cannot be expressed as data."
+  - "A representative needs a power of attorney and identification: a Document cannot carry its own condition."
+  - "A minor or incapacitated applicant also needs proof of the family tie or guardianship: a Document cannot carry its own condition."
+  - "Consular documents, payment methods and processing times differ between consulates: a rule local to one office cannot be expressed."
+  - "The police also assigns the number on its own initiative in other immigration procedures: an action started by the agency cannot be expressed."
+  - "The number identifies the holder but gives no right of residence: the result of a procedure and its effects cannot be expressed."
+nodes:
+  - {id: nie-assignment, type: Procedure}
+  - {id: dgp, type: Agency}
+  - {id: rd-1155-2024-art-205, type: Article}
+  - {id: rd-1155-2024, type: Norm}
+  - {id: police-nie-page, type: OfficialPage}
+  - {id: washington-consulate-nie-page, type: OfficialPage}
+  - {id: police-immigration-fees-page, type: OfficialPage}
+  - {id: pay-nie-fee, type: Step}
+  - {id: apply-in-spain, type: Step}
+  - {id: apply-at-consulate, type: Step}
+  - {id: modelo-790-012, type: FormOrFee}
+  - {id: online, type: Channel}
+  - {id: in-person, type: Channel}
+  - {id: ex15, type: FormOrFee}
+  - {id: fee-receipt, type: Document}
+  - {id: applicant-in-spain, type: Requirement}
+  - {id: passport-or-eu-id, type: Document}
+  - {id: consular-residence-proof, type: Document}
+  - {id: applicant-outside-spain, type: Requirement}
+edges:
+  - {from: nie-assignment, relation: competence_of, to: dgp}
+  - {from: nie-assignment, relation: regulated_by, to: rd-1155-2024-art-205}
+  - {from: rd-1155-2024-art-205, relation: part_of, to: rd-1155-2024}
+  - {from: nie-assignment, relation: has_step, to: pay-nie-fee}
+  - {from: pay-nie-fee, relation: requires, to: modelo-790-012}
+  - {from: pay-nie-fee, relation: via, to: online}
+  - {from: pay-nie-fee, relation: via, to: in-person}
+  - {from: pay-nie-fee, relation: done_at, to: police-nie-page}
+  - {from: pay-nie-fee, relation: done_at, to: police-immigration-fees-page}
+  - {from: pay-nie-fee, relation: done_at, to: washington-consulate-nie-page}
+  - {from: nie-assignment, relation: has_step, to: apply-in-spain}
+  - {from: apply-in-spain, relation: requires, to: ex15}
+  - {from: apply-in-spain, relation: requires, to: fee-receipt}
+  - {from: apply-in-spain, relation: applies_if, to: applicant-in-spain}
+  - {from: apply-in-spain, relation: via, to: in-person}
+  - {from: apply-in-spain, relation: done_at, to: police-nie-page}
+  - {from: nie-assignment, relation: has_step, to: apply-at-consulate}
+  - {from: apply-at-consulate, relation: requires, to: ex15}
+  - {from: apply-at-consulate, relation: requires, to: modelo-790-012}
+  - {from: apply-at-consulate, relation: requires, to: passport-or-eu-id}
+  - {from: apply-at-consulate, relation: requires, to: consular-residence-proof}
+  - {from: apply-at-consulate, relation: applies_if, to: applicant-outside-spain}
+  - {from: apply-at-consulate, relation: via, to: in-person}
+  - {from: apply-at-consulate, relation: done_at, to: washington-consulate-nie-page}
+  - {from: apply-at-consulate, relation: done_at, to: police-nie-page}
+  - {from: pay-nie-fee, relation: precedes, to: apply-in-spain}
+  - {from: pay-nie-fee, relation: precedes, to: apply-at-consulate}
+```
+
+### EU citizen registration certificate (*Certificado de registro de ciudadano de la Unión Europea*)
+
+Citizens of the EU, the European Economic Area or Switzerland who will live in Spain for more than three months apply in person for entry in the central register of foreigners, within three months of arriving. They show a passport or identity card and evidence for their situation (worker, self-employed, student or person with own means), and receive the certificate immediately.
+
+- **Competent agency:** Dirección General de la Policía (state police); filed at the province's immigration office or, failing that, a police station
+- **Regulating norm:** [Real Decreto 240/2007, de 16 de febrero (entrada, libre circulación y residencia en España de ciudadanos de la Unión Europea y del Espacio Económico Europeo), art. 7](https://www.boe.es/buscar/act.php?id=BOE-A-2007-4184)
+- **Official page:** [Certificado de registro de ciudadano de la Unión Europea](https://sede.policia.gob.es/portalCiudadano/_es/tramites_extranjeria_tramite_certificadoregistro_ciudadanoue.php)
+- **Official page:** [Inscribirte como residente](https://administracion.gob.es/tu-espacio-europeo/derechos-obligaciones/ciudadanos/residencia/obtencion-residencia/inscribirte-residente)
+- **Official page:** [Tasas de extranjería](https://sede.policia.gob.es/portalCiudadano/_es/tramites_extranjeria_tasas.php)
+
+| Node | Type | What it is |
+|---|---|---|
+| `eu-citizen-registration-certificate` | `Procedure` | EU citizen registration certificate |
+| `moving-to-spain` | `LifeEvent` | Coming to live in Spain |
+| `dgp` | `Agency` | Dirección General de la Policía (state police directorate) |
+| `rd-240-2007-art-7` | `Article` | Residence over three months and registration in the central register of foreigners |
+| `rd-240-2007` | `Norm` | [Real Decreto 240/2007, de 16 de febrero (entrada, libre circulación y residencia en España de ciudadanos de la Unión Europea y del Espacio Económico Europeo)](https://www.boe.es/buscar/act.php?id=BOE-A-2007-4184) |
+| `police-eu-registration-page` | `OfficialPage` | [Certificado de registro de ciudadano de la Unión Europea](https://sede.policia.gob.es/portalCiudadano/_es/tramites_extranjeria_tramite_certificadoregistro_ciudadanoue.php) |
+| `pag-eu-registration-page` | `OfficialPage` | [Inscribirte como residente](https://administracion.gob.es/tu-espacio-europeo/derechos-obligaciones/ciudadanos/residencia/obtencion-residencia/inscribirte-residente) |
+| `police-immigration-fees-page` | `OfficialPage` | [Tasas de extranjería](https://sede.policia.gob.es/portalCiudadano/_es/tramites_extranjeria_tasas.php) |
+| `book-eu-registration-appointment` | `Step` | Ask for an appointment |
+| `pay-eu-registration-fee` | `Step` | Complete form 790 code 012 and pay the fee |
+| `request-eu-registration` | `Step` | Apply in person for registration |
+| `prove-employment` | `Step` | Show that the person is employed |
+| `prove-self-employment` | `Step` | Show that the person is self-employed |
+| `prove-own-means` | `Step` | Show health insurance and sufficient resources |
+| `prove-studies` | `Step` | Show enrolment, health insurance and sufficient resources |
+| `modelo-790-012` | `FormOrFee` | Modelo 790 code 012, police fee payment (12 euros for this certificate) |
+| `online` | `Channel` | Online |
+| `in-person` | `Channel` | In person |
+| `ex18` | `FormOrFee` | Form EX18, application for registration of an EU citizen |
+| `passport-or-national-id` | `Document` | Valid passport or national identity document |
+| `fee-receipt` | `Document` | Proof of payment of the fee |
+| `employment-proof` | `Document` | Employer's statement of hiring or certificate of employment |
+| `is-employee` | `Requirement` | The person is an employee in Spain |
+| `self-employment-proof` | `Document` | Proof of self-employed activity |
+| `is-self-employed` | `Requirement` | The person is self-employed in Spain |
+| `health-insurance` | `Document` | Public or private health insurance covering the stay in Spain |
+| `sufficient-resources-proof` | `Document` | Proof or declaration of sufficient resources |
+| `not-working-in-spain` | `Requirement` | The person does not work in Spain |
+| `enrolment-proof` | `Document` | Enrolment at a recognised or publicly funded educational centre |
+| `is-student` | `Requirement` | The person is a student |
+| `municipal-register-registration` | `Procedure` | Registration in the register of the municipality of residence; the entry analysed covers the city of Madrid only |
+
+Edges:
+
+- `moving-to-spain` `involves` → `eu-citizen-registration-certificate`
+- `eu-citizen-registration-certificate` `competence_of` → `dgp`
+- `eu-citizen-registration-certificate` `regulated_by` → `rd-240-2007-art-7`
+- `rd-240-2007-art-7` `part_of` → `rd-240-2007`
+- `eu-citizen-registration-certificate` `has_step` → `book-eu-registration-appointment`, `pay-eu-registration-fee`, `request-eu-registration`, `prove-employment`, `prove-self-employment`, `prove-own-means`, `prove-studies`
+- `book-eu-registration-appointment` `done_at` → `pag-eu-registration-page`
+- `pay-eu-registration-fee` `requires` → `modelo-790-012`
+- `pay-eu-registration-fee` `via` → `online`, `in-person`
+- `pay-eu-registration-fee` `done_at` → `police-eu-registration-page`, `police-immigration-fees-page`
+- `request-eu-registration` `requires` → `ex18`, `passport-or-national-id`, `fee-receipt`
+- `request-eu-registration` `via` → `in-person`
+- `request-eu-registration` `done_at` → `police-eu-registration-page`, `pag-eu-registration-page`
+- `prove-employment` `requires` → `employment-proof`
+- `prove-employment` `applies_if` → `is-employee`
+- `prove-employment` `via` → `in-person`
+- `prove-employment` `done_at` → `pag-eu-registration-page`
+- `prove-self-employment` `requires` → `self-employment-proof`
+- `prove-self-employment` `applies_if` → `is-self-employed`
+- `prove-self-employment` `via` → `in-person`
+- `prove-self-employment` `done_at` → `pag-eu-registration-page`
+- `prove-own-means` `requires` → `health-insurance`, `sufficient-resources-proof`
+- `prove-own-means` `applies_if` → `not-working-in-spain`
+- `prove-own-means` `via` → `in-person`
+- `prove-own-means` `done_at` → `pag-eu-registration-page`
+- `prove-studies` `requires` → `enrolment-proof`, `health-insurance`, `sufficient-resources-proof`
+- `prove-studies` `applies_if` → `is-student`
+- `prove-studies` `via` → `in-person`
+- `prove-studies` `done_at` → `pag-eu-registration-page`
+- `book-eu-registration-appointment` `precedes` → `request-eu-registration`
+- `pay-eu-registration-fee` `precedes` → `request-eu-registration`
+- `eu-citizen-registration-certificate` `requires` → `municipal-register-registration`
+
+| Covered by vocabulary 1.0 | What is missing |
+|---|---|
+| partial | The duty applies to EU, EEA and Swiss citizens staying over three months: a condition on the whole procedure, and Procedure to Requirement is not an allowed pair.<br>The three-month deadline from entry cannot be expressed.<br>Several documents prove the same situation (contract, Social Security registration, commercial registry entry, European health card): alternative documents cannot be expressed.<br>An expired passport or identity card is replaced by a copy and the renewal request: a Document cannot carry its own condition or alternatives.<br>A worker who stops working keeps that status in certain cases: an exception to a condition cannot be expressed.<br>The certificate is issued immediately and carries the identity number: the result of a procedure and its timing cannot be expressed.<br>After five years of continuous legal residence a permanent residence certificate can be requested: an optional later procedure that depends on elapsed time cannot be expressed.<br>The 12 euro amount cannot be expressed as data. |
+
+```yaml
+procedure: eu-citizen-registration-certificate
+domain: immigration
+coverage: "partial"
+missing:
+  - "The duty applies to EU, EEA and Swiss citizens staying over three months: a condition on the whole procedure, and Procedure to Requirement is not an allowed pair."
+  - "The three-month deadline from entry cannot be expressed."
+  - "Several documents prove the same situation (contract, Social Security registration, commercial registry entry, European health card): alternative documents cannot be expressed."
+  - "An expired passport or identity card is replaced by a copy and the renewal request: a Document cannot carry its own condition or alternatives."
+  - "A worker who stops working keeps that status in certain cases: an exception to a condition cannot be expressed."
+  - "The certificate is issued immediately and carries the identity number: the result of a procedure and its timing cannot be expressed."
+  - "After five years of continuous legal residence a permanent residence certificate can be requested: an optional later procedure that depends on elapsed time cannot be expressed."
+  - "The 12 euro amount cannot be expressed as data."
+nodes:
+  - {id: eu-citizen-registration-certificate, type: Procedure}
+  - {id: moving-to-spain, type: LifeEvent}
+  - {id: dgp, type: Agency}
+  - {id: rd-240-2007-art-7, type: Article}
+  - {id: rd-240-2007, type: Norm}
+  - {id: police-eu-registration-page, type: OfficialPage}
+  - {id: pag-eu-registration-page, type: OfficialPage}
+  - {id: police-immigration-fees-page, type: OfficialPage}
+  - {id: book-eu-registration-appointment, type: Step}
+  - {id: pay-eu-registration-fee, type: Step}
+  - {id: request-eu-registration, type: Step}
+  - {id: prove-employment, type: Step}
+  - {id: prove-self-employment, type: Step}
+  - {id: prove-own-means, type: Step}
+  - {id: prove-studies, type: Step}
+  - {id: modelo-790-012, type: FormOrFee}
+  - {id: online, type: Channel}
+  - {id: in-person, type: Channel}
+  - {id: ex18, type: FormOrFee}
+  - {id: passport-or-national-id, type: Document}
+  - {id: fee-receipt, type: Document}
+  - {id: employment-proof, type: Document}
+  - {id: is-employee, type: Requirement}
+  - {id: self-employment-proof, type: Document}
+  - {id: is-self-employed, type: Requirement}
+  - {id: health-insurance, type: Document}
+  - {id: sufficient-resources-proof, type: Document}
+  - {id: not-working-in-spain, type: Requirement}
+  - {id: enrolment-proof, type: Document}
+  - {id: is-student, type: Requirement}
+  - {id: municipal-register-registration, type: Procedure}
+edges:
+  - {from: moving-to-spain, relation: involves, to: eu-citizen-registration-certificate}
+  - {from: eu-citizen-registration-certificate, relation: competence_of, to: dgp}
+  - {from: eu-citizen-registration-certificate, relation: regulated_by, to: rd-240-2007-art-7}
+  - {from: rd-240-2007-art-7, relation: part_of, to: rd-240-2007}
+  - {from: eu-citizen-registration-certificate, relation: has_step, to: book-eu-registration-appointment}
+  - {from: book-eu-registration-appointment, relation: done_at, to: pag-eu-registration-page}
+  - {from: eu-citizen-registration-certificate, relation: has_step, to: pay-eu-registration-fee}
+  - {from: pay-eu-registration-fee, relation: requires, to: modelo-790-012}
+  - {from: pay-eu-registration-fee, relation: via, to: online}
+  - {from: pay-eu-registration-fee, relation: via, to: in-person}
+  - {from: pay-eu-registration-fee, relation: done_at, to: police-eu-registration-page}
+  - {from: pay-eu-registration-fee, relation: done_at, to: police-immigration-fees-page}
+  - {from: eu-citizen-registration-certificate, relation: has_step, to: request-eu-registration}
+  - {from: request-eu-registration, relation: requires, to: ex18}
+  - {from: request-eu-registration, relation: requires, to: passport-or-national-id}
+  - {from: request-eu-registration, relation: requires, to: fee-receipt}
+  - {from: request-eu-registration, relation: via, to: in-person}
+  - {from: request-eu-registration, relation: done_at, to: police-eu-registration-page}
+  - {from: request-eu-registration, relation: done_at, to: pag-eu-registration-page}
+  - {from: eu-citizen-registration-certificate, relation: has_step, to: prove-employment}
+  - {from: prove-employment, relation: requires, to: employment-proof}
+  - {from: prove-employment, relation: applies_if, to: is-employee}
+  - {from: prove-employment, relation: via, to: in-person}
+  - {from: prove-employment, relation: done_at, to: pag-eu-registration-page}
+  - {from: eu-citizen-registration-certificate, relation: has_step, to: prove-self-employment}
+  - {from: prove-self-employment, relation: requires, to: self-employment-proof}
+  - {from: prove-self-employment, relation: applies_if, to: is-self-employed}
+  - {from: prove-self-employment, relation: via, to: in-person}
+  - {from: prove-self-employment, relation: done_at, to: pag-eu-registration-page}
+  - {from: eu-citizen-registration-certificate, relation: has_step, to: prove-own-means}
+  - {from: prove-own-means, relation: requires, to: health-insurance}
+  - {from: prove-own-means, relation: requires, to: sufficient-resources-proof}
+  - {from: prove-own-means, relation: applies_if, to: not-working-in-spain}
+  - {from: prove-own-means, relation: via, to: in-person}
+  - {from: prove-own-means, relation: done_at, to: pag-eu-registration-page}
+  - {from: eu-citizen-registration-certificate, relation: has_step, to: prove-studies}
+  - {from: prove-studies, relation: requires, to: enrolment-proof}
+  - {from: prove-studies, relation: requires, to: health-insurance}
+  - {from: prove-studies, relation: requires, to: sufficient-resources-proof}
+  - {from: prove-studies, relation: applies_if, to: is-student}
+  - {from: prove-studies, relation: via, to: in-person}
+  - {from: prove-studies, relation: done_at, to: pag-eu-registration-page}
+  - {from: book-eu-registration-appointment, relation: precedes, to: request-eu-registration}
+  - {from: pay-eu-registration-fee, relation: precedes, to: request-eu-registration}
+  - {from: eu-citizen-registration-certificate, relation: requires, to: municipal-register-registration}
+```
+
+### Residence card for a family member of an EU citizen (*Tarjeta de residencia de familiar de ciudadano de la Unión*)
+
+A relative who is not an EU, EEA or Swiss national and who accompanies or joins such a citizen in Spain for more than three months applies in person within three months of entry. A receipt proves lawful stay until the card is issued, within three months. The card is valid for up to five years.
+
+- **Competent agency:** Government Delegate or Subdelegate in the province (decides); filed at the immigration office or a police station
+- **Regulating norm:** [Real Decreto 240/2007, de 16 de febrero (entrada, libre circulación y residencia en España de ciudadanos de la Unión Europea y del Espacio Económico Europeo), art. 2](https://www.boe.es/buscar/act.php?id=BOE-A-2007-4184)
+- **Regulating norm:** [Real Decreto 240/2007, de 16 de febrero (entrada, libre circulación y residencia en España de ciudadanos de la Unión Europea y del Espacio Económico Europeo), art. 8](https://www.boe.es/buscar/act.php?id=BOE-A-2007-4184)
+- **Official page:** [Tarjeta de residencia de familiar de ciudadano de la Unión Europea](https://sede.policia.gob.es/portalCiudadano/_es/tramites_extranjeria_tramite_tarjetaresidencia_defamiliardeciudadano.php)
+- **Official page:** [Inscribir a familiares no ciudadanos de la UE](https://administracion.gob.es/tu-espacio-europeo/derechos-obligaciones/ciudadanos/residencia/obtencion-residencia/inscribir-familiares-no-ue)
+- **Official page:** [Tasas de extranjería](https://sede.policia.gob.es/portalCiudadano/_es/tramites_extranjeria_tasas.php)
+
+| Node | Type | What it is |
+|---|---|---|
+| `eu-family-member-residence-card` | `Procedure` | Residence card for a family member of an EU citizen |
+| `moving-to-spain` | `LifeEvent` | Coming to live in Spain |
+| `government-delegation` | `Agency` | Delegación or Subdelegación del Gobierno |
+| `rd-240-2007-art-2` | `Article` | Which family members are covered |
+| `rd-240-2007` | `Norm` | [Real Decreto 240/2007, de 16 de febrero (entrada, libre circulación y residencia en España de ciudadanos de la Unión Europea y del Espacio Económico Europeo)](https://www.boe.es/buscar/act.php?id=BOE-A-2007-4184) |
+| `rd-240-2007-art-8` | `Article` | Residence card of a family member: deadline, documents and validity |
+| `police-family-card-page` | `OfficialPage` | [Tarjeta de residencia de familiar de ciudadano de la Unión Europea](https://sede.policia.gob.es/portalCiudadano/_es/tramites_extranjeria_tramite_tarjetaresidencia_defamiliardeciudadano.php) |
+| `pag-family-card-page` | `OfficialPage` | [Inscribir a familiares no ciudadanos de la UE](https://administracion.gob.es/tu-espacio-europeo/derechos-obligaciones/ciudadanos/residencia/obtencion-residencia/inscribir-familiares-no-ue) |
+| `police-immigration-fees-page` | `OfficialPage` | [Tasas de extranjería](https://sede.policia.gob.es/portalCiudadano/_es/tramites_extranjeria_tasas.php) |
+| `pay-family-card-fee` | `Step` | Complete form 790 code 012 and pay the fee |
+| `apply-for-family-card` | `Step` | Apply for the card in person |
+| `prove-dependency` | `Step` | Show that the relative is dependent |
+| `prove-stable-partnership` | `Step` | Show a lasting unregistered partnership |
+| `modelo-790-012` | `FormOrFee` | Modelo 790 code 012, police fee payment (12 euros for this card) |
+| `online` | `Channel` | Online |
+| `in-person` | `Channel` | In person |
+| `ex19` | `FormOrFee` | Form EX19, application for the family member's card |
+| `passport` | `Document` | Full, valid passport |
+| `family-tie-proof` | `Document` | Proof of the family tie, translated and apostilled or legalised |
+| `sponsor-identification` | `Document` | The EU citizen's registration certificate (the official pages also list a Spanish DNI) |
+| `three-photos` | `Document` | Three recent colour photographs |
+| `fee-receipt` | `Document` | Proof of payment of the fee |
+| `dependency-proof` | `Document` | Proof that the applicant is dependent on the citizen |
+| `dependency-required` | `Requirement` | The relationship requires dependency, such as a parent or a child over 21 |
+| `stable-partnership-proof` | `Document` | Proof of a lasting relationship and time living together, or a birth certificate of a common child |
+| `unregistered-partner` | `Requirement` | The applicant is the citizen's unregistered partner |
+| `eu-citizen-registration-certificate` | `Procedure` | EU citizen registration certificate |
+| `municipal-register-registration` | `Procedure` | Registration in the register of the municipality of residence; the entry analysed covers the city of Madrid only |
+
+Edges:
+
+- `moving-to-spain` `involves` → `eu-family-member-residence-card`
+- `eu-family-member-residence-card` `competence_of` → `government-delegation`
+- `eu-family-member-residence-card` `regulated_by` → `rd-240-2007-art-2`, `rd-240-2007-art-8`
+- `rd-240-2007-art-2` `part_of` → `rd-240-2007`
+- `rd-240-2007-art-8` `part_of` → `rd-240-2007`
+- `eu-family-member-residence-card` `has_step` → `pay-family-card-fee`, `apply-for-family-card`, `prove-dependency`, `prove-stable-partnership`
+- `pay-family-card-fee` `requires` → `modelo-790-012`
+- `pay-family-card-fee` `via` → `online`, `in-person`
+- `pay-family-card-fee` `done_at` → `police-family-card-page`, `police-immigration-fees-page`
+- `apply-for-family-card` `requires` → `ex19`, `passport`, `family-tie-proof`, `sponsor-identification`, `three-photos`, `fee-receipt`
+- `apply-for-family-card` `via` → `in-person`
+- `apply-for-family-card` `done_at` → `police-family-card-page`, `pag-family-card-page`
+- `prove-dependency` `requires` → `dependency-proof`
+- `prove-dependency` `applies_if` → `dependency-required`
+- `prove-dependency` `via` → `in-person`
+- `prove-dependency` `done_at` → `pag-family-card-page`, `police-family-card-page`
+- `prove-stable-partnership` `requires` → `stable-partnership-proof`
+- `prove-stable-partnership` `applies_if` → `unregistered-partner`
+- `prove-stable-partnership` `via` → `in-person`
+- `prove-stable-partnership` `done_at` → `pag-family-card-page`
+- `pay-family-card-fee` `precedes` → `apply-for-family-card`
+- `eu-family-member-residence-card` `requires` → `eu-citizen-registration-certificate`, `municipal-register-registration`
+
+| Covered by vocabulary 1.0 | What is missing |
+|---|---|
+| partial | Only relatives who are not EU, EEA or Swiss nationals apply: a condition on the whole procedure, and Procedure to Requirement is not an allowed pair.<br>The registration certificate is obtained by the EU citizen, not by the applicant: who completes a prerequisite procedure cannot be expressed.<br>The three-month deadline to apply from entry cannot be expressed.<br>The three-month limit to issue the card, and refusal by silence, cannot be expressed.<br>The receipt handed over at filing proves lawful stay: the result of a step and its effects cannot be expressed.<br>The five-year validity, or shorter if the citizen stays less, cannot be expressed.<br>The identification of the citizen is one of two documents, and an expired passport is replaced by a copy and the renewal request: alternative documents cannot be expressed.<br>Keeping the right after the citizen's death, departure or a divorce depends on further conditions: events that change an existing right cannot be expressed.<br>A permanent card, valid ten years, can follow five years of residence: an optional later procedure that depends on elapsed time cannot be expressed.<br>The 12 euro amount cannot be expressed as data. |
+
+```yaml
+procedure: eu-family-member-residence-card
+domain: immigration
+coverage: "partial"
+missing:
+  - "Only relatives who are not EU, EEA or Swiss nationals apply: a condition on the whole procedure, and Procedure to Requirement is not an allowed pair."
+  - "The registration certificate is obtained by the EU citizen, not by the applicant: who completes a prerequisite procedure cannot be expressed."
+  - "The three-month deadline to apply from entry cannot be expressed."
+  - "The three-month limit to issue the card, and refusal by silence, cannot be expressed."
+  - "The receipt handed over at filing proves lawful stay: the result of a step and its effects cannot be expressed."
+  - "The five-year validity, or shorter if the citizen stays less, cannot be expressed."
+  - "The identification of the citizen is one of two documents, and an expired passport is replaced by a copy and the renewal request: alternative documents cannot be expressed."
+  - "Keeping the right after the citizen's death, departure or a divorce depends on further conditions: events that change an existing right cannot be expressed."
+  - "A permanent card, valid ten years, can follow five years of residence: an optional later procedure that depends on elapsed time cannot be expressed."
+  - "The 12 euro amount cannot be expressed as data."
+nodes:
+  - {id: eu-family-member-residence-card, type: Procedure}
+  - {id: moving-to-spain, type: LifeEvent}
+  - {id: government-delegation, type: Agency}
+  - {id: rd-240-2007-art-2, type: Article}
+  - {id: rd-240-2007, type: Norm}
+  - {id: rd-240-2007-art-8, type: Article}
+  - {id: police-family-card-page, type: OfficialPage}
+  - {id: pag-family-card-page, type: OfficialPage}
+  - {id: police-immigration-fees-page, type: OfficialPage}
+  - {id: pay-family-card-fee, type: Step}
+  - {id: apply-for-family-card, type: Step}
+  - {id: prove-dependency, type: Step}
+  - {id: prove-stable-partnership, type: Step}
+  - {id: modelo-790-012, type: FormOrFee}
+  - {id: online, type: Channel}
+  - {id: in-person, type: Channel}
+  - {id: ex19, type: FormOrFee}
+  - {id: passport, type: Document}
+  - {id: family-tie-proof, type: Document}
+  - {id: sponsor-identification, type: Document}
+  - {id: three-photos, type: Document}
+  - {id: fee-receipt, type: Document}
+  - {id: dependency-proof, type: Document}
+  - {id: dependency-required, type: Requirement}
+  - {id: stable-partnership-proof, type: Document}
+  - {id: unregistered-partner, type: Requirement}
+  - {id: eu-citizen-registration-certificate, type: Procedure}
+  - {id: municipal-register-registration, type: Procedure}
+edges:
+  - {from: moving-to-spain, relation: involves, to: eu-family-member-residence-card}
+  - {from: eu-family-member-residence-card, relation: competence_of, to: government-delegation}
+  - {from: eu-family-member-residence-card, relation: regulated_by, to: rd-240-2007-art-2}
+  - {from: rd-240-2007-art-2, relation: part_of, to: rd-240-2007}
+  - {from: eu-family-member-residence-card, relation: regulated_by, to: rd-240-2007-art-8}
+  - {from: rd-240-2007-art-8, relation: part_of, to: rd-240-2007}
+  - {from: eu-family-member-residence-card, relation: has_step, to: pay-family-card-fee}
+  - {from: pay-family-card-fee, relation: requires, to: modelo-790-012}
+  - {from: pay-family-card-fee, relation: via, to: online}
+  - {from: pay-family-card-fee, relation: via, to: in-person}
+  - {from: pay-family-card-fee, relation: done_at, to: police-family-card-page}
+  - {from: pay-family-card-fee, relation: done_at, to: police-immigration-fees-page}
+  - {from: eu-family-member-residence-card, relation: has_step, to: apply-for-family-card}
+  - {from: apply-for-family-card, relation: requires, to: ex19}
+  - {from: apply-for-family-card, relation: requires, to: passport}
+  - {from: apply-for-family-card, relation: requires, to: family-tie-proof}
+  - {from: apply-for-family-card, relation: requires, to: sponsor-identification}
+  - {from: apply-for-family-card, relation: requires, to: three-photos}
+  - {from: apply-for-family-card, relation: requires, to: fee-receipt}
+  - {from: apply-for-family-card, relation: via, to: in-person}
+  - {from: apply-for-family-card, relation: done_at, to: police-family-card-page}
+  - {from: apply-for-family-card, relation: done_at, to: pag-family-card-page}
+  - {from: eu-family-member-residence-card, relation: has_step, to: prove-dependency}
+  - {from: prove-dependency, relation: requires, to: dependency-proof}
+  - {from: prove-dependency, relation: applies_if, to: dependency-required}
+  - {from: prove-dependency, relation: via, to: in-person}
+  - {from: prove-dependency, relation: done_at, to: pag-family-card-page}
+  - {from: prove-dependency, relation: done_at, to: police-family-card-page}
+  - {from: eu-family-member-residence-card, relation: has_step, to: prove-stable-partnership}
+  - {from: prove-stable-partnership, relation: requires, to: stable-partnership-proof}
+  - {from: prove-stable-partnership, relation: applies_if, to: unregistered-partner}
+  - {from: prove-stable-partnership, relation: via, to: in-person}
+  - {from: prove-stable-partnership, relation: done_at, to: pag-family-card-page}
+  - {from: pay-family-card-fee, relation: precedes, to: apply-for-family-card}
+  - {from: eu-family-member-residence-card, relation: requires, to: eu-citizen-registration-certificate}
+  - {from: eu-family-member-residence-card, relation: requires, to: municipal-register-registration}
+```
+
+### Spanish nationality by residence (*Nacionalidad española por residencia*)
+
+A foreigner with legal, continuous residence immediately before applying (ten years in general, less in listed cases) who shows good civic conduct and integration applies to the Ministry of Justice, online or on paper, after paying the fee. The ministry has one year to decide and silence means refusal. After a grant, the person has 180 days to take the oath before the Civil Registry and ask for registration.
+
+- **Competent agency:** Ministerio de Justicia
+- **Regulating norm:** [Código Civil (Real Decreto de 24 de julio de 1889), art. 21](https://www.boe.es/buscar/act.php?id=BOE-A-1889-4763)
+- **Regulating norm:** [Código Civil (Real Decreto de 24 de julio de 1889), art. 22](https://www.boe.es/buscar/act.php?id=BOE-A-1889-4763)
+- **Regulating norm:** [Código Civil (Real Decreto de 24 de julio de 1889), art. 23](https://www.boe.es/buscar/act.php?id=BOE-A-1889-4763)
+- **Regulating norm:** [Real Decreto 1004/2015, de 6 de noviembre (procedimiento para la adquisición de la nacionalidad española por residencia), art. 4](https://www.boe.es/buscar/act.php?id=BOE-A-2015-12047)
+- **Regulating norm:** [Real Decreto 1004/2015, de 6 de noviembre (procedimiento para la adquisición de la nacionalidad española por residencia), art. 5](https://www.boe.es/buscar/act.php?id=BOE-A-2015-12047)
+- **Regulating norm:** [Real Decreto 1004/2015, de 6 de noviembre (procedimiento para la adquisición de la nacionalidad española por residencia), art. 6](https://www.boe.es/buscar/act.php?id=BOE-A-2015-12047)
+- **Regulating norm:** [Real Decreto 1004/2015, de 6 de noviembre (procedimiento para la adquisición de la nacionalidad española por residencia), art. 11](https://www.boe.es/buscar/act.php?id=BOE-A-2015-12047)
+- **Regulating norm:** [Real Decreto 1004/2015, de 6 de noviembre (procedimiento para la adquisición de la nacionalidad española por residencia), art. 12](https://www.boe.es/buscar/act.php?id=BOE-A-2015-12047)
+- **Official page:** [Solicitud de nacionalidad española por residencia](https://www.mjusticia.gob.es/es/ciudadania/tramites/solicitud-nacionalidad-espanola-residencia)
+- **Official page:** [Solicitud de nacionalidad española por residencia presencial](https://www.mjusticia.gob.es/es/ciudadania/tramites/solicitud-nacionalidad-residencia-presencial)
+- **Official page:** [Descarga del formulario 790 026](https://www.mjusticia.gob.es/es/ciudadania/tramites/descarga-formulario-790-nacionalidad-espanola-residencia)
+- **Official page:** [Nacionalidad española por residencia (sede electrónica)](https://sede.mjusticia.gob.es/es/tramites/nacionalidad-espanola)
+- **Official page:** [Obtención de la nacionalidad](https://administracion.gob.es/tu-espacio-europeo/derechos-obligaciones/ciudadanos/residencia/obtencion-nacionalidad)
+
+| Node | Type | What it is |
+|---|---|---|
+| `nationality-by-residence` | `Procedure` | Spanish nationality by residence |
+| `ministry-of-justice` | `Agency` | Ministerio de Justicia |
+| `codigo-civil-art-21` | `Article` | Grant of nationality by residence and who may apply |
+| `codigo-civil` | `Norm` | [Código Civil (Real Decreto de 24 de julio de 1889)](https://www.boe.es/buscar/act.php?id=BOE-A-1889-4763) |
+| `codigo-civil-art-22` | `Article` | Required periods of residence, conduct and integration |
+| `codigo-civil-art-23` | `Article` | Oath, renunciation and registration |
+| `rd-1004-2015-art-4` | `Article` | How the procedure starts |
+| `rd-1004-2015` | `Norm` | [Real Decreto 1004/2015, de 6 de noviembre (procedimiento para la adquisición de la nacionalidad española por residencia)](https://www.boe.es/buscar/act.php?id=BOE-A-2015-12047) |
+| `rd-1004-2015-art-5` | `Article` | Requirements and documents |
+| `rd-1004-2015-art-6` | `Article` | Integration tests |
+| `rd-1004-2015-art-11` | `Article` | Proposal, decision and time limit |
+| `rd-1004-2015-art-12` | `Article` | Conditions for the grant to take effect |
+| `mjusticia-nationality-online-page` | `OfficialPage` | [Solicitud de nacionalidad española por residencia](https://www.mjusticia.gob.es/es/ciudadania/tramites/solicitud-nacionalidad-espanola-residencia) |
+| `mjusticia-nationality-paper-page` | `OfficialPage` | [Solicitud de nacionalidad española por residencia presencial](https://www.mjusticia.gob.es/es/ciudadania/tramites/solicitud-nacionalidad-residencia-presencial) |
+| `mjusticia-nationality-fee-page` | `OfficialPage` | [Descarga del formulario 790 026](https://www.mjusticia.gob.es/es/ciudadania/tramites/descarga-formulario-790-nacionalidad-espanola-residencia) |
+| `sede-nationality-page` | `OfficialPage` | [Nacionalidad española por residencia (sede electrónica)](https://sede.mjusticia.gob.es/es/tramites/nacionalidad-espanola) |
+| `pag-nationality-page` | `OfficialPage` | [Obtención de la nacionalidad](https://administracion.gob.es/tu-espacio-europeo/derechos-obligaciones/ciudadanos/residencia/obtencion-nacionalidad) |
+| `pay-nationality-fee` | `Step` | Download form 790 code 026 and pay the fee at a collaborating bank |
+| `pass-ccse-test` | `Step` | Pass the constitutional and sociocultural knowledge test (CCSE) of the Instituto Cervantes |
+| `pass-dele-test` | `Step` | Pass the Spanish language diploma (DELE A2 or higher) |
+| `request-test-waiver` | `Step` | Ask to be excused from the Instituto Cervantes tests |
+| `obtain-minor-authorisation` | `Step` | Obtain the Civil Registry authorisation for the legal representative |
+| `submit-nationality-application` | `Step` | Submit the application with its documents |
+| `provide-minor-documents` | `Step` | Add the documents required for a minor |
+| `add-nationality-documents` | `Step` | Add further documents to an open file |
+| `collect-official-reports` | `Step` | The administration gathers the official reports, including the Interior Ministry's |
+| `check-nationality-file` | `Step` | Check the stage of the file |
+| `take-oath` | `Step` | Swear or promise loyalty to the King and obedience to the Constitution and laws before the Civil Registry |
+| `renounce-former-nationality` | `Step` | Declare renunciation of the former nationality |
+| `register-nationality` | `Step` | Register the acquisition in the Civil Registry |
+| `modelo-790-026` | `FormOrFee` | Modelo 790 code 026, nationality application fee (104.05 euros) |
+| `online` | `Channel` | Online |
+| `in-person` | `Channel` | In person |
+| `dele-not-exempt` | `Requirement` | The applicant is not exempt from the language test, for example as a national of a listed Spanish-speaking country |
+| `test-waiver-form` | `FormOrFee` | Application to be excused from the Instituto Cervantes tests |
+| `literacy-or-learning-difficulty` | `Requirement` | The applicant cannot read or write or has learning difficulties |
+| `representative-authorisation` | `Document` | Civil Registry authorisation for a legal representative |
+| `applicant-under-14` | `Requirement` | The applicant is under 14 |
+| `nationality-application-form` | `FormOrFee` | Standard application form for nationality by residence |
+| `residence-document` | `Document` | Foreigner identity card, EU family member's card or EU registration certificate |
+| `passport` | `Document` | Full, valid passport of the country of origin |
+| `birth-certificate` | `Document` | Birth certificate, legalised and translated |
+| `criminal-record-certificate` | `Document` | Criminal record certificate from the country of origin, legalised and translated |
+| `test-certificates` | `Document` | Instituto Cervantes CCSE and DELE diplomas |
+| `fee-receipt` | `Document` | Proof of payment of the fee, validated by the bank |
+| `by-post` | `Channel` | By post |
+| `integration-centre-certificate` | `Document` | Certificate from a school, residence or care centre showing integration |
+| `representative-identification` | `Document` | Identity document of the legal representative |
+| `applicant-is-minor` | `Requirement` | The applicant is under 18 and not emancipated |
+| `further-documents-to-add` | `Requirement` | There are further documents to add |
+| `applicant-over-14` | `Requirement` | The applicant is over 14 and able to make the declaration |
+| `renunciation-required` | `Requirement` | The applicant is not a national of an Ibero-American country, Andorra, the Philippines, Equatorial Guinea or Portugal, nor a Sephardi |
+
+Edges:
+
+- `nationality-by-residence` `competence_of` → `ministry-of-justice`
+- `nationality-by-residence` `regulated_by` → `codigo-civil-art-21`, `codigo-civil-art-22`, `codigo-civil-art-23`, `rd-1004-2015-art-4`, `rd-1004-2015-art-5`, `rd-1004-2015-art-6`, `rd-1004-2015-art-11`, `rd-1004-2015-art-12`
+- `codigo-civil-art-21` `part_of` → `codigo-civil`
+- `codigo-civil-art-22` `part_of` → `codigo-civil`
+- `codigo-civil-art-23` `part_of` → `codigo-civil`
+- `rd-1004-2015-art-4` `part_of` → `rd-1004-2015`
+- `rd-1004-2015-art-5` `part_of` → `rd-1004-2015`
+- `rd-1004-2015-art-6` `part_of` → `rd-1004-2015`
+- `rd-1004-2015-art-11` `part_of` → `rd-1004-2015`
+- `rd-1004-2015-art-12` `part_of` → `rd-1004-2015`
+- `nationality-by-residence` `has_step` → `pay-nationality-fee`, `pass-ccse-test`, `pass-dele-test`, `request-test-waiver`, `obtain-minor-authorisation`, `submit-nationality-application`, `provide-minor-documents`, `add-nationality-documents`, `collect-official-reports`, `check-nationality-file`, `take-oath`, `renounce-former-nationality`, `register-nationality`
+- `pay-nationality-fee` `requires` → `modelo-790-026`
+- `pay-nationality-fee` `via` → `online`, `in-person`
+- `pay-nationality-fee` `done_at` → `mjusticia-nationality-fee-page`, `sede-nationality-page`
+- `pass-ccse-test` `done_at` → `mjusticia-nationality-online-page`, `pag-nationality-page`
+- `pass-dele-test` `applies_if` → `dele-not-exempt`
+- `pass-dele-test` `done_at` → `mjusticia-nationality-online-page`, `pag-nationality-page`
+- `request-test-waiver` `requires` → `test-waiver-form`
+- `request-test-waiver` `applies_if` → `literacy-or-learning-difficulty`
+- `request-test-waiver` `via` → `online`
+- `request-test-waiver` `done_at` → `sede-nationality-page`
+- `obtain-minor-authorisation` `requires` → `representative-authorisation`
+- `obtain-minor-authorisation` `applies_if` → `applicant-under-14`
+- `obtain-minor-authorisation` `done_at` → `mjusticia-nationality-online-page`
+- `submit-nationality-application` `requires` → `nationality-application-form`, `residence-document`, `passport`, `birth-certificate`, `criminal-record-certificate`, `test-certificates`, `fee-receipt`
+- `submit-nationality-application` `via` → `online`, `in-person`, `by-post`
+- `submit-nationality-application` `done_at` → `mjusticia-nationality-online-page`, `mjusticia-nationality-paper-page`, `sede-nationality-page`
+- `provide-minor-documents` `requires` → `integration-centre-certificate`, `representative-identification`
+- `provide-minor-documents` `applies_if` → `applicant-is-minor`
+- `provide-minor-documents` `done_at` → `mjusticia-nationality-online-page`
+- `add-nationality-documents` `applies_if` → `further-documents-to-add`
+- `add-nationality-documents` `via` → `online`
+- `add-nationality-documents` `done_at` → `sede-nationality-page`
+- `collect-official-reports` `done_at` → `pag-nationality-page`
+- `check-nationality-file` `via` → `online`
+- `check-nationality-file` `done_at` → `sede-nationality-page`
+- `take-oath` `applies_if` → `applicant-over-14`
+- `take-oath` `via` → `in-person`
+- `take-oath` `done_at` → `pag-nationality-page`
+- `renounce-former-nationality` `applies_if` → `renunciation-required`
+- `renounce-former-nationality` `via` → `in-person`
+- `renounce-former-nationality` `done_at` → `pag-nationality-page`
+- `register-nationality` `done_at` → `pag-nationality-page`
+- `pay-nationality-fee` `precedes` → `submit-nationality-application`
+- `pass-ccse-test` `precedes` → `submit-nationality-application`
+- `pass-dele-test` `precedes` → `submit-nationality-application`
+- `obtain-minor-authorisation` `precedes` → `submit-nationality-application`
+- `submit-nationality-application` `precedes` → `add-nationality-documents`, `collect-official-reports`
+- `collect-official-reports` `precedes` → `take-oath`
+- `take-oath` `precedes` → `register-nationality`
+- `renounce-former-nationality` `precedes` → `register-nationality`
+
+| Covered by vocabulary 1.0 | What is missing |
+|---|---|
+| partial | The required residence (ten, five, two or one years, legal, continuous and immediately before applying) is a condition on the whole procedure: Procedure to Requirement is not an allowed pair.<br>Good civic conduct and integration are conditions on the whole procedure: Procedure to Requirement is not an allowed pair.<br>The one-year time limit to decide, and refusal by silence, cannot be expressed.<br>The 180-day deadline after notification of the grant, and the lapse of the grant, cannot be expressed.<br>An online application not signed within two months of creation is deleted: an expiry cannot be expressed.<br>The residence document, and the test certificates that can be replaced by consent to consult them, are alternatives: alternative documents cannot be expressed.<br>Refugees and stateless persons are excused from some documents, the criminal record certificate is asked of adults, and EU nationals can replace the foreign criminal record certificate: a Document cannot carry its own condition or alternatives.<br>A voluntary representative needs a power of attorney: a Document cannot carry its own condition.<br>The fee can only be paid in Spain by a person with a NIE or DNI: a restriction on a FormOrFee cannot be expressed.<br>The 104.05 euro amount cannot be expressed as data.<br>The administration gathers some reports and the applicant takes other steps: who carries out a step cannot be expressed.<br>The Instituto Cervantes runs the tests: a body responsible for one Step cannot be expressed. |
+
+```yaml
+procedure: nationality-by-residence
+domain: immigration
+coverage: "partial"
+missing:
+  - "The required residence (ten, five, two or one years, legal, continuous and immediately before applying) is a condition on the whole procedure: Procedure to Requirement is not an allowed pair."
+  - "Good civic conduct and integration are conditions on the whole procedure: Procedure to Requirement is not an allowed pair."
+  - "The one-year time limit to decide, and refusal by silence, cannot be expressed."
+  - "The 180-day deadline after notification of the grant, and the lapse of the grant, cannot be expressed."
+  - "An online application not signed within two months of creation is deleted: an expiry cannot be expressed."
+  - "The residence document, and the test certificates that can be replaced by consent to consult them, are alternatives: alternative documents cannot be expressed."
+  - "Refugees and stateless persons are excused from some documents, the criminal record certificate is asked of adults, and EU nationals can replace the foreign criminal record certificate: a Document cannot carry its own condition or alternatives."
+  - "A voluntary representative needs a power of attorney: a Document cannot carry its own condition."
+  - "The fee can only be paid in Spain by a person with a NIE or DNI: a restriction on a FormOrFee cannot be expressed."
+  - "The 104.05 euro amount cannot be expressed as data."
+  - "The administration gathers some reports and the applicant takes other steps: who carries out a step cannot be expressed."
+  - "The Instituto Cervantes runs the tests: a body responsible for one Step cannot be expressed."
+nodes:
+  - {id: nationality-by-residence, type: Procedure}
+  - {id: ministry-of-justice, type: Agency}
+  - {id: codigo-civil-art-21, type: Article}
+  - {id: codigo-civil, type: Norm}
+  - {id: codigo-civil-art-22, type: Article}
+  - {id: codigo-civil-art-23, type: Article}
+  - {id: rd-1004-2015-art-4, type: Article}
+  - {id: rd-1004-2015, type: Norm}
+  - {id: rd-1004-2015-art-5, type: Article}
+  - {id: rd-1004-2015-art-6, type: Article}
+  - {id: rd-1004-2015-art-11, type: Article}
+  - {id: rd-1004-2015-art-12, type: Article}
+  - {id: mjusticia-nationality-online-page, type: OfficialPage}
+  - {id: mjusticia-nationality-paper-page, type: OfficialPage}
+  - {id: mjusticia-nationality-fee-page, type: OfficialPage}
+  - {id: sede-nationality-page, type: OfficialPage}
+  - {id: pag-nationality-page, type: OfficialPage}
+  - {id: pay-nationality-fee, type: Step}
+  - {id: pass-ccse-test, type: Step}
+  - {id: pass-dele-test, type: Step}
+  - {id: request-test-waiver, type: Step}
+  - {id: obtain-minor-authorisation, type: Step}
+  - {id: submit-nationality-application, type: Step}
+  - {id: provide-minor-documents, type: Step}
+  - {id: add-nationality-documents, type: Step}
+  - {id: collect-official-reports, type: Step}
+  - {id: check-nationality-file, type: Step}
+  - {id: take-oath, type: Step}
+  - {id: renounce-former-nationality, type: Step}
+  - {id: register-nationality, type: Step}
+  - {id: modelo-790-026, type: FormOrFee}
+  - {id: online, type: Channel}
+  - {id: in-person, type: Channel}
+  - {id: dele-not-exempt, type: Requirement}
+  - {id: test-waiver-form, type: FormOrFee}
+  - {id: literacy-or-learning-difficulty, type: Requirement}
+  - {id: representative-authorisation, type: Document}
+  - {id: applicant-under-14, type: Requirement}
+  - {id: nationality-application-form, type: FormOrFee}
+  - {id: residence-document, type: Document}
+  - {id: passport, type: Document}
+  - {id: birth-certificate, type: Document}
+  - {id: criminal-record-certificate, type: Document}
+  - {id: test-certificates, type: Document}
+  - {id: fee-receipt, type: Document}
+  - {id: by-post, type: Channel}
+  - {id: integration-centre-certificate, type: Document}
+  - {id: representative-identification, type: Document}
+  - {id: applicant-is-minor, type: Requirement}
+  - {id: further-documents-to-add, type: Requirement}
+  - {id: applicant-over-14, type: Requirement}
+  - {id: renunciation-required, type: Requirement}
+edges:
+  - {from: nationality-by-residence, relation: competence_of, to: ministry-of-justice}
+  - {from: nationality-by-residence, relation: regulated_by, to: codigo-civil-art-21}
+  - {from: codigo-civil-art-21, relation: part_of, to: codigo-civil}
+  - {from: nationality-by-residence, relation: regulated_by, to: codigo-civil-art-22}
+  - {from: codigo-civil-art-22, relation: part_of, to: codigo-civil}
+  - {from: nationality-by-residence, relation: regulated_by, to: codigo-civil-art-23}
+  - {from: codigo-civil-art-23, relation: part_of, to: codigo-civil}
+  - {from: nationality-by-residence, relation: regulated_by, to: rd-1004-2015-art-4}
+  - {from: rd-1004-2015-art-4, relation: part_of, to: rd-1004-2015}
+  - {from: nationality-by-residence, relation: regulated_by, to: rd-1004-2015-art-5}
+  - {from: rd-1004-2015-art-5, relation: part_of, to: rd-1004-2015}
+  - {from: nationality-by-residence, relation: regulated_by, to: rd-1004-2015-art-6}
+  - {from: rd-1004-2015-art-6, relation: part_of, to: rd-1004-2015}
+  - {from: nationality-by-residence, relation: regulated_by, to: rd-1004-2015-art-11}
+  - {from: rd-1004-2015-art-11, relation: part_of, to: rd-1004-2015}
+  - {from: nationality-by-residence, relation: regulated_by, to: rd-1004-2015-art-12}
+  - {from: rd-1004-2015-art-12, relation: part_of, to: rd-1004-2015}
+  - {from: nationality-by-residence, relation: has_step, to: pay-nationality-fee}
+  - {from: pay-nationality-fee, relation: requires, to: modelo-790-026}
+  - {from: pay-nationality-fee, relation: via, to: online}
+  - {from: pay-nationality-fee, relation: via, to: in-person}
+  - {from: pay-nationality-fee, relation: done_at, to: mjusticia-nationality-fee-page}
+  - {from: pay-nationality-fee, relation: done_at, to: sede-nationality-page}
+  - {from: nationality-by-residence, relation: has_step, to: pass-ccse-test}
+  - {from: pass-ccse-test, relation: done_at, to: mjusticia-nationality-online-page}
+  - {from: pass-ccse-test, relation: done_at, to: pag-nationality-page}
+  - {from: nationality-by-residence, relation: has_step, to: pass-dele-test}
+  - {from: pass-dele-test, relation: applies_if, to: dele-not-exempt}
+  - {from: pass-dele-test, relation: done_at, to: mjusticia-nationality-online-page}
+  - {from: pass-dele-test, relation: done_at, to: pag-nationality-page}
+  - {from: nationality-by-residence, relation: has_step, to: request-test-waiver}
+  - {from: request-test-waiver, relation: requires, to: test-waiver-form}
+  - {from: request-test-waiver, relation: applies_if, to: literacy-or-learning-difficulty}
+  - {from: request-test-waiver, relation: via, to: online}
+  - {from: request-test-waiver, relation: done_at, to: sede-nationality-page}
+  - {from: nationality-by-residence, relation: has_step, to: obtain-minor-authorisation}
+  - {from: obtain-minor-authorisation, relation: requires, to: representative-authorisation}
+  - {from: obtain-minor-authorisation, relation: applies_if, to: applicant-under-14}
+  - {from: obtain-minor-authorisation, relation: done_at, to: mjusticia-nationality-online-page}
+  - {from: nationality-by-residence, relation: has_step, to: submit-nationality-application}
+  - {from: submit-nationality-application, relation: requires, to: nationality-application-form}
+  - {from: submit-nationality-application, relation: requires, to: residence-document}
+  - {from: submit-nationality-application, relation: requires, to: passport}
+  - {from: submit-nationality-application, relation: requires, to: birth-certificate}
+  - {from: submit-nationality-application, relation: requires, to: criminal-record-certificate}
+  - {from: submit-nationality-application, relation: requires, to: test-certificates}
+  - {from: submit-nationality-application, relation: requires, to: fee-receipt}
+  - {from: submit-nationality-application, relation: via, to: online}
+  - {from: submit-nationality-application, relation: via, to: in-person}
+  - {from: submit-nationality-application, relation: via, to: by-post}
+  - {from: submit-nationality-application, relation: done_at, to: mjusticia-nationality-online-page}
+  - {from: submit-nationality-application, relation: done_at, to: mjusticia-nationality-paper-page}
+  - {from: submit-nationality-application, relation: done_at, to: sede-nationality-page}
+  - {from: nationality-by-residence, relation: has_step, to: provide-minor-documents}
+  - {from: provide-minor-documents, relation: requires, to: integration-centre-certificate}
+  - {from: provide-minor-documents, relation: requires, to: representative-identification}
+  - {from: provide-minor-documents, relation: applies_if, to: applicant-is-minor}
+  - {from: provide-minor-documents, relation: done_at, to: mjusticia-nationality-online-page}
+  - {from: nationality-by-residence, relation: has_step, to: add-nationality-documents}
+  - {from: add-nationality-documents, relation: applies_if, to: further-documents-to-add}
+  - {from: add-nationality-documents, relation: via, to: online}
+  - {from: add-nationality-documents, relation: done_at, to: sede-nationality-page}
+  - {from: nationality-by-residence, relation: has_step, to: collect-official-reports}
+  - {from: collect-official-reports, relation: done_at, to: pag-nationality-page}
+  - {from: nationality-by-residence, relation: has_step, to: check-nationality-file}
+  - {from: check-nationality-file, relation: via, to: online}
+  - {from: check-nationality-file, relation: done_at, to: sede-nationality-page}
+  - {from: nationality-by-residence, relation: has_step, to: take-oath}
+  - {from: take-oath, relation: applies_if, to: applicant-over-14}
+  - {from: take-oath, relation: via, to: in-person}
+  - {from: take-oath, relation: done_at, to: pag-nationality-page}
+  - {from: nationality-by-residence, relation: has_step, to: renounce-former-nationality}
+  - {from: renounce-former-nationality, relation: applies_if, to: renunciation-required}
+  - {from: renounce-former-nationality, relation: via, to: in-person}
+  - {from: renounce-former-nationality, relation: done_at, to: pag-nationality-page}
+  - {from: nationality-by-residence, relation: has_step, to: register-nationality}
+  - {from: register-nationality, relation: done_at, to: pag-nationality-page}
+  - {from: pay-nationality-fee, relation: precedes, to: submit-nationality-application}
+  - {from: pass-ccse-test, relation: precedes, to: submit-nationality-application}
+  - {from: pass-dele-test, relation: precedes, to: submit-nationality-application}
+  - {from: obtain-minor-authorisation, relation: precedes, to: submit-nationality-application}
+  - {from: submit-nationality-application, relation: precedes, to: add-nationality-documents}
+  - {from: submit-nationality-application, relation: precedes, to: collect-official-reports}
+  - {from: collect-official-reports, relation: precedes, to: take-oath}
+  - {from: take-oath, relation: precedes, to: register-nationality}
+  - {from: renounce-former-nationality, relation: precedes, to: register-nationality}
+```
+
+## Summary
+
+One row per `yaml` block. The gap names are those of the Gaps table.
+
+| Procedure | Domain | Coverage | Gap |
+|---|---|---|---|
+| `self-employed-registration` | self-employment | partial | Deadlines and waiting periods; Conditions on a whole procedure; Conditions on a document, form or channel; Conditions on a relation between nodes; Data a form asks for; Amounts, rates and calculated durations; Effects, sanctions and decisions |
+| `self-employed-deregistration` | self-employment | partial | Deadlines and waiting periods; Conditions on a whole procedure; Data a form asks for; Effects, sanctions and decisions |
+| `vat-quarterly-return` | self-employment | partial | Deadlines and waiting periods; Validity periods and recurrence; Alternatives; Conditions on a whole procedure; Amounts, rates and calculated durations |
+| `income-tax-instalment` | self-employment | partial | Deadlines and waiting periods; Validity periods and recurrence; Conditions on a whole procedure; Rule changes and conflicting sources; Amounts, rates and calculated durations |
+| `self-employed-cessation-benefit` | self-employment | partial | Deadlines and waiting periods; Alternatives; Conditions on a whole procedure; Conditions on a relation between nodes; Body or variant depending on case or territory; Who acts; Amounts, rates and calculated durations |
+| `used-car-transfer` | vehicles | partial | Deadlines and waiting periods; Alternatives; Conditions on a whole procedure; Conditions on a document, form or channel; Body or variant depending on case or territory; Body responsible for a single step; What a step or procedure produces; Amounts, rates and calculated durations |
+| `new-vehicle-registration` | vehicles | partial | Alternatives; Conditions on a whole procedure; Conditions on a document, form or channel; Compound and negated conditions; Body responsible for a single step; What a step or procedure produces; Who acts; Amounts, rates and calculated durations |
+| `vehicle-deregistration` | vehicles | partial | Validity periods and recurrence; Alternatives; Conditions on a whole procedure; What a step or procedure produces; Who acts; Amounts, rates and calculated durations |
+| `driving-licence-renewal` | vehicles | partial | Deadlines and waiting periods; Validity periods and recurrence; Conditions on a whole procedure; Body or variant depending on case or territory; What a step or procedure produces; Amounts, rates and calculated durations |
+| `driving-licence-duplicate` | vehicles | partial | Alternatives; Conditions on a whole procedure; Conditions on a document, form or channel; Body or variant depending on case or territory; What a step or procedure produces; Amounts, rates and calculated durations |
+| `income-tax-return` | personal-taxation | partial | Deadlines and waiting periods; Alternatives; Conditions on a whole procedure; Step that leads into another procedure; What a step or procedure produces; Amounts, rates and calculated durations |
+| `income-tax-return-correction` | personal-taxation | partial | Deadlines and waiting periods; Alternatives; Effects, sanctions and decisions |
+| `tax-debt-deferral` | personal-taxation | partial | Deadlines and waiting periods; Alternatives; Conditions on a whole procedure; Amounts, rates and calculated durations; Effects, sanctions and decisions |
+| `tax-address-change` | personal-taxation | partial | Deadlines and waiting periods; Alternatives; Step that leads into another procedure; Who acts; Effects, sanctions and decisions |
+| `jobseeker-registration` | employment | partial | Validity periods and recurrence; Alternatives; Conditions on a document, form or channel; Body or variant depending on case or territory; Who acts; Effects, sanctions and decisions |
+| `unemployment-contributory-benefit` | employment | partial | Deadlines and waiting periods; Alternatives; Conditions on a whole procedure; Conditions on a document, form or channel; Body or variant depending on case or territory; What a step or procedure produces; Amounts, rates and calculated durations |
+| `unemployment-assistance-benefit` | employment | partial | Deadlines and waiting periods; Validity periods and recurrence; Alternatives; Conditions on a whole procedure; Conditions on a relation between nodes; Amounts, rates and calculated durations |
+| `birth-and-childcare-benefit` | employment | partial | Alternatives; Conditions on a whole procedure; Conditions on a document, form or channel; Body or variant depending on case or territory; Who acts; Amounts, rates and calculated durations |
+| `tenancy-deposit-lodging` | housing | partial | Deadlines and waiting periods; Alternatives; Conditions on a whole procedure; Conditions on a document, form or channel; What a step or procedure produces; Who acts; Amounts, rates and calculated durations; Effects, sanctions and decisions; Provisions that are not articles |
+| `resale-home-transfer-tax` | housing | partial | Deadlines and waiting periods; Body or variant depending on case or territory; Who acts; Amounts, rates and calculated durations |
+| `cadastral-ownership-change` | housing | partial | Deadlines and waiting periods; Conditions on a document, form or channel; Compound and negated conditions; Who acts |
+| `municipal-register-registration` | housing | partial | Deadlines and waiting periods; Validity periods and recurrence; Alternatives; Conditions on a whole procedure; Conditions on a document, form or channel; Who acts; Amounts, rates and calculated durations; Effects, sanctions and decisions |
+| `birth-registration` | family | partial | Deadlines and waiting periods; Conditions on a document, form or channel; Conditions on a relation between nodes; Compound and negated conditions; Body or variant depending on case or territory; Who acts; Rule changes and conflicting sources; Data a form asks for; Amounts, rates and calculated durations |
+| `marriage-file` | family | partial | Validity periods and recurrence; Alternatives; Conditions on a whole procedure; Body or variant depending on case or territory; Who acts; Data a form asks for; Effects, sanctions and decisions |
+| `death-registration` | family | partial | Deadlines and waiting periods; Alternatives; Body or variant depending on case or territory; Who acts; Rule changes and conflicting sources; Effects, sanctions and decisions |
+| `last-wills-certificate` | family | partial | Deadlines and waiting periods; Validity periods and recurrence; Alternatives; Conditions on a whole procedure; Conditions on a document, form or channel; Body or variant depending on case or territory; Amounts, rates and calculated durations; Effects, sanctions and decisions |
+| `nie-assignment` | immigration | partial | Deadlines and waiting periods; Conditions on a whole procedure; Conditions on a document, form or channel; Body or variant depending on case or territory; What a step or procedure produces; Who acts; Data a form asks for; Amounts, rates and calculated durations; Effects, sanctions and decisions |
+| `eu-citizen-registration-certificate` | immigration | partial | Deadlines and waiting periods; Alternatives; Conditions on a whole procedure; Conditions on a document, form or channel; Conditions on a relation between nodes; Compound and negated conditions; What a step or procedure produces; Amounts, rates and calculated durations |
+| `eu-family-member-residence-card` | immigration | partial | Deadlines and waiting periods; Validity periods and recurrence; Alternatives; Conditions on a whole procedure; Conditions on a relation between nodes; Compound and negated conditions; What a step or procedure produces; Who acts; Amounts, rates and calculated durations; Effects, sanctions and decisions |
+| `nationality-by-residence` | immigration | partial | Deadlines and waiting periods; Validity periods and recurrence; Alternatives; Conditions on a whole procedure; Conditions on a document, form or channel; Body responsible for a single step; Who acts; Amounts, rates and calculated durations; Effects, sanctions and decisions |
+
+| Total | Count |
+|---|---|
+| procedures | 30 |
+| self-employment | 5 |
+| vehicles | 5 |
+| personal-taxation | 4 |
+| employment | 4 |
+| housing | 4 |
+| family | 4 |
+| immigration | 4 |
+| partial | 30 |
+
+## Gaps
+
+Every item of every `missing` list falls under at least one concept below; an item with two facts falls under two. Concepts classed `expressible` were drawn in the entries that listed them, and those items left `missing`. The only gap that needs a new node or relation type is "What a step or procedure produces".
+
+| Concept | Class | Needs | Procedures | Answer |
+|---|---|---|---|---|
+| Filing at a public registry office | expressible | nothing | `unemployment-contributory-benefit` | Drawn: a second `Channel` node, `public-registry-office`, reached by `via`. |
+| Notification of the decision | expressible | nothing | `birth-and-childcare-benefit` | Drawn: a `receive-decision-notification` step, after the claim by `precedes`, with its own `Channel` by `via`. |
+| Actions needed only in some cases | expressible | nothing | `self-employed-deregistration`, `tax-debt-deferral`, `municipal-register-registration`, `death-registration`, `last-wills-certificate` | Drawn: where the case calls for a separate action, a `Step` of its own with `applies_if` to a `Requirement`. |
+| Deadlines and waiting periods | general extension | field | `self-employed-registration`, `self-employed-deregistration`, `vat-quarterly-return`, `income-tax-instalment`, `self-employed-cessation-benefit`, `used-car-transfer`, `driving-licence-renewal`, `income-tax-return`, `income-tax-return-correction`, `tax-debt-deferral`, `tax-address-change`, `unemployment-contributory-benefit`, `unemployment-assistance-benefit`, `tenancy-deposit-lodging`, `resale-home-transfer-tax`, `cadastral-ownership-change`, `municipal-register-registration`, `birth-registration`, `death-registration`, `last-wills-certificate`, `nie-assignment`, `eu-citizen-registration-certificate`, `eu-family-member-residence-card`, `nationality-by-residence` | A field on `Procedure` or `Step`: reference event, before or after, length and unit. See Deadlines below. |
+| Validity periods and recurrence | general extension | field | `vat-quarterly-return`, `income-tax-instalment`, `vehicle-deregistration`, `driving-licence-renewal`, `jobseeker-registration`, `unemployment-assistance-benefit`, `municipal-register-registration`, `marriage-file`, `last-wills-certificate`, `eu-family-member-residence-card`, `nationality-by-residence` | A field for how long a result or request lasts and how often a step or procedure repeats. |
+| Alternatives | general extension | field | `vat-quarterly-return`, `self-employed-cessation-benefit`, `used-car-transfer`, `new-vehicle-registration`, `vehicle-deregistration`, `driving-licence-duplicate`, `income-tax-return`, `income-tax-return-correction`, `tax-debt-deferral`, `tax-address-change`, `jobseeker-registration`, `unemployment-contributory-benefit`, `unemployment-assistance-benefit`, `birth-and-childcare-benefit`, `tenancy-deposit-lodging`, `municipal-register-registration`, `marriage-file`, `death-registration`, `last-wills-certificate`, `eu-citizen-registration-certificate`, `eu-family-member-residence-card`, `nationality-by-residence` | A field on edges that groups the targets of which one suffices, or the routes of which one is taken. See Alternative prerequisites below. |
+| Conditions on a whole procedure | general extension | pair | `self-employed-registration`, `self-employed-deregistration`, `vat-quarterly-return`, `income-tax-instalment`, `self-employed-cessation-benefit`, `used-car-transfer`, `new-vehicle-registration`, `vehicle-deregistration`, `driving-licence-renewal`, `driving-licence-duplicate`, `income-tax-return`, `tax-debt-deferral`, `unemployment-contributory-benefit`, `unemployment-assistance-benefit`, `birth-and-childcare-benefit`, `tenancy-deposit-lodging`, `municipal-register-registration`, `marriage-file`, `last-wills-certificate`, `nie-assignment`, `eu-citizen-registration-certificate`, `eu-family-member-residence-card`, `nationality-by-residence` | A new pair, `applies_if` from `Procedure` to `Requirement`. See Conditions on a procedure below. |
+| Conditions on a document, form or channel | general extension | pair | `self-employed-registration`, `used-car-transfer`, `new-vehicle-registration`, `driving-licence-duplicate`, `jobseeker-registration`, `unemployment-contributory-benefit`, `birth-and-childcare-benefit`, `tenancy-deposit-lodging`, `cadastral-ownership-change`, `municipal-register-registration`, `birth-registration`, `last-wills-certificate`, `nie-assignment`, `eu-citizen-registration-certificate`, `nationality-by-residence` | New pairs, `applies_if` from `Document`, `FormOrFee` or `Channel` to `Requirement`. An invented step could carry the condition, but the sources describe one submission, not a further action. A node shared by several steps would carry the condition to all of them, so #18 has to settle whether such nodes are split. |
+| Conditions on a relation between nodes | general extension | field | `self-employed-registration`, `self-employed-cessation-benefit`, `unemployment-assistance-benefit`, `birth-registration`, `eu-citizen-registration-certificate`, `eu-family-member-residence-card` | A field on an edge naming the `Requirement` under which `requires`, `triggers_obligation` or another relation holds. |
+| Compound and negated conditions | general extension | field | `new-vehicle-registration`, `cadastral-ownership-change`, `birth-registration`, `eu-citizen-registration-certificate`, `eu-family-member-residence-card` | A field on `Requirement` for and, or, not and exceptions over simpler conditions. |
+| Body or variant depending on case or territory | general extension | field | `self-employed-cessation-benefit`, `used-car-transfer`, `driving-licence-renewal`, `driving-licence-duplicate`, `jobseeker-registration`, `unemployment-contributory-benefit`, `birth-and-childcare-benefit`, `resale-home-transfer-tax`, `birth-registration`, `marriage-file`, `death-registration`, `last-wills-certificate`, `nie-assignment` | A field on `competence_of` and on variant nodes naming the territory or case in which each applies. |
+| Body responsible for a single step | general extension | pair | `used-car-transfer`, `new-vehicle-registration`, `nationality-by-residence` | A new pair, `competence_of` from `Step` to `Agency`. |
+| Step that leads into another procedure | general extension | pair | `income-tax-return`, `tax-address-change` | A new pair from `Step` to `Procedure`, for example on `involves`; no existing relation allows it. |
+| What a step or procedure produces | general extension | type | `used-car-transfer`, `new-vehicle-registration`, `vehicle-deregistration`, `driving-licence-renewal`, `driving-licence-duplicate`, `income-tax-return`, `unemployment-contributory-benefit`, `tenancy-deposit-lodging`, `nie-assignment`, `eu-citizen-registration-certificate`, `eu-family-member-residence-card` | Only a new relation type can say this, for example `produces` from `Step` to `Document`: `requires` means the document is needed, not issued. Open decision for the maintainer; not added here. |
+| Who acts | general extension | field | `self-employed-cessation-benefit`, `new-vehicle-registration`, `vehicle-deregistration`, `tax-address-change`, `jobseeker-registration`, `birth-and-childcare-benefit`, `tenancy-deposit-lodging`, `resale-home-transfer-tax`, `cadastral-ownership-change`, `municipal-register-registration`, `birth-registration`, `marriage-file`, `death-registration`, `nie-assignment`, `eu-family-member-residence-card`, `nationality-by-residence` | A field on `Step` or `Procedure` for the performer (applicant, employer, dealer, notary, the agency on its own initiative), and on `Agency` to mark a private body that handles a claim or a file. No new node type is proposed. |
+| Rule changes and conflicting sources | general extension | field | `income-tax-instalment`, `birth-registration`, `death-registration` | A field for the date from which a fact holds and for a note that sources disagree. |
+| Data a form asks for | procedure-specific | field | `self-employed-registration`, `self-employed-deregistration`, `birth-registration`, `marriage-file`, `nie-assignment` | Not to be modelled: the list of data stays on the official page. |
+| Amounts, rates and calculated durations | procedure-specific | field | `self-employed-registration`, `vat-quarterly-return`, `income-tax-instalment`, `self-employed-cessation-benefit`, `used-car-transfer`, `new-vehicle-registration`, `vehicle-deregistration`, `driving-licence-renewal`, `driving-licence-duplicate`, `income-tax-return`, `tax-debt-deferral`, `unemployment-contributory-benefit`, `unemployment-assistance-benefit`, `birth-and-childcare-benefit`, `tenancy-deposit-lodging`, `resale-home-transfer-tax`, `municipal-register-registration`, `birth-registration`, `last-wills-certificate`, `nie-assignment`, `eu-citizen-registration-certificate`, `eu-family-member-residence-card`, `nationality-by-residence` | Not to be modelled: amounts, rates, counts and calculated durations stay on the official page. |
+| Effects, sanctions and decisions | procedure-specific | field | `self-employed-registration`, `self-employed-deregistration`, `income-tax-return-correction`, `tax-debt-deferral`, `tax-address-change`, `jobseeker-registration`, `tenancy-deposit-lodging`, `municipal-register-registration`, `marriage-file`, `death-registration`, `last-wills-certificate`, `nie-assignment`, `eu-family-member-residence-card`, `nationality-by-residence` | Not to be modelled: consequences, refusal by silence, appeals and later uses stay on the official page. |
+| Provisions that are not articles | procedure-specific | field | `tenancy-deposit-lodging` | Not to be modelled: the one case, an additional provision, stays on the official page. |
+
+### Alternative prerequisites
+
+The initial types cannot say that one of several things suffices. In `vat-quarterly-return` an electronic certificate, Cl@ve or an EU eID identifies the filer; in `income-tax-return` Cl@ve, an electronic certificate or a reference number does. One `requires` edge per means would read as all of them being needed. A single node for "identification" hides which means exist and cannot point to the procedure for obtaining each. A marker shared by the edges of one group is enough.
+
+Needs: a field.
+
+### Conditions on a procedure
+
+`applies_if` starts only at a `Step`, so a condition on the whole `Procedure` has nowhere to go. In `nationality-by-residence` the required period of residence, and in `unemployment-contributory-benefit` the 360 days contributed, decide whether the person may claim at all. In `driving-licence-renewal` a licence without points cannot be renewed. Hanging the condition on the first step would say that only that step is skipped.
+
+Needs: a pair (`Procedure` to `Requirement` on `applies_if`).
+
+### Ordering between procedures
+
+`death-registration` comes before `last-wills-certificate`, whose request needs the death to be registered.
+
+- `requires` (`Procedure` to `Procedure`) says that the first procedure is a prerequisite of the second, not which step needs which. The last-wills entry draws this.
+- `precedes` (`Step` to `Step`) is not limited to steps of one procedure, so `register-death` can precede `attach-death-certificate`. The `yaml` block would have to list the other procedure's step as a node, and only that procedure's block says where it belongs.
+- `triggers_obligation` says that a duty arises, as `self-employed-registration` does for `vat-quarterly-return`. Asking for the certificate is not a duty, so it does not fit this case.
+- None of the three says that the certificate issued by one procedure is the one the other asks for; that is the gap "What a step or procedure produces". The wait of 15 days falls under deadlines.
+
+Needs: nothing for the ordering itself.
+
+### Deadlines
+
+No type or field holds a time limit. The cases differ in kind:
+
+- Before an event: `driving-licence-renewal` can be done only within a window before expiry, and `self-employed-registration` must be done before the activity starts, no more than 60 days ahead.
+- After an event: `tenancy-deposit-lodging` counts from the signing of the contract, `nationality-by-residence` from the notification of the grant, and `cadastral-ownership-change` from the acquisition.
+- Waiting period: `last-wills-certificate` cannot be requested until days have passed since the death.
+
+A `Requirement` states when a step applies, not by when it must be done. A field needs the reference event, the direction, the length and the unit.
+
+Needs: a field.
+
+## Second official source
+
+A second page is another official URL, not an e-office home page, that covers the same node: for a `Procedure` or an `OfficialPage`, the same procedure, though not necessarily every fact of the first page. `yes` would mean that every case studied has one; `some cases` that only part do.
+
+No second page is recorded for `new-vehicle-registration`, `driving-licence-renewal`, `driving-licence-duplicate`, `unemployment-contributory-benefit` and `resale-home-transfer-tax`. Their only `OfficialPage` nodes have no fallback either, so requiring `fallback_url` would reject these procedures and pages until one is found. A search for a second page was made only for the transfer tax, and it was not exhaustive.
+
+| Node type | Second page exists | Evidence | fallback_url |
+|---|---|---|---|
+| `LifeEvent` | no | Looked at the life-event index of administracion.gob.es and the pages cited: one page per event at most. | optional |
+| `Procedure` | some cases | EU registration certificate: [police e-office](https://sede.policia.gob.es/portalCiudadano/_es/tramites_extranjeria_tramite_certificadoregistro_ciudadanoue.php) and [administracion.gob.es](https://administracion.gob.es/tu-espacio-europeo/derechos-obligaciones/ciudadanos/residencia/obtencion-residencia/inscribirte-residente). Five procedures have none, named above. | required |
+| `Step` | some cases | Booking the Madrid register appointment: [procedure sheet](https://sede.madrid.es/portal/site/tramites/menuitem.62876cb64654a55e2dbd7003a8a409a0/?vgnextoid=3e3debb41f6e2410VgnVCM2000000c205a0aRCRD&vgnextchannel=d6e537c190180210VgnVCM100000c90da8c0RCRD&vgnextfmt=default) and [appointment page](https://www.madrid.es/portales/munimadrid/es/Inicio/Sistema-municipal-de-cita-previa/Proteccion-de-datos-y-regulacion/Tramites-de-Padron-y-censo-electoral-con-cita-previa/?vgnextfmt=default&vgnextoid=3da7968042610810VgnVCM1000001d4a900aRCRD&vgnextchannel=ccb1bd2618d30810VgnVCM1000001d4a900aRCRD). | optional |
+| `Document` | some cases | Proof of the right to use the home: [procedure sheet](https://sede.madrid.es/portal/site/tramites/menuitem.62876cb64654a55e2dbd7003a8a409a0/?vgnextoid=3e3debb41f6e2410VgnVCM2000000c205a0aRCRD&vgnextchannel=d6e537c190180210VgnVCM100000c90da8c0RCRD&vgnextfmt=default) and [register form](https://sede.madrid.es/UnidadesDescentralizadas/UDCEstadistica/TramitesMunicipales/Ficheros/Hoja_padronal.pdf). No page about one document was found in the other cases checked. | optional |
+| `FormOrFee` | some cases | Cadastre form 900D: [the form](https://www.catastro.hacienda.gob.es/documentos/900D.pdf) and [Cadastre procedures page](https://www.catastro.hacienda.gob.es/es-ES/procedimientos_tramites.html). | optional |
+| `Requirement` | some cases | Stay of more than three months: [police e-office](https://sede.policia.gob.es/portalCiudadano/_es/tramites_extranjeria_tramite_certificadoregistro_ciudadanoue.php) and [administracion.gob.es](https://administracion.gob.es/tu-espacio-europeo/derechos-obligaciones/ciudadanos/residencia/obtencion-residencia/inscribirte-residente). No page is devoted to a condition. | optional |
+| `Agency` | no | Looked for a page about an agency itself among the pages cited: they name it in passing, and home pages do not count. | optional |
+| `Channel` | some cases | Appointment by phone or online in Madrid: [register form](https://sede.madrid.es/UnidadesDescentralizadas/UDCEstadistica/TramitesMunicipales/Ficheros/Hoja_padronal.pdf) and [appointment page](https://www.madrid.es/portales/munimadrid/es/Inicio/Sistema-municipal-de-cita-previa/Proteccion-de-datos-y-regulacion/Tramites-de-Padron-y-censo-electoral-con-cita-previa/?vgnextfmt=default&vgnextoid=3da7968042610810VgnVCM1000001d4a900aRCRD&vgnextchannel=ccb1bd2618d30810VgnVCM1000001d4a900aRCRD). | optional |
+| `Norm` | some cases | Real Decreto 1004/2015: [consolidated text](https://www.boe.es/buscar/act.php?id=BOE-A-2015-12047) and [text as published](https://www.boe.es/diario_boe/txt.php?id=BOE-A-2015-12047). The second lacks later amendments and was checked for this norm only. | optional |
+| `Article` | some cases | Art. 12 of the same decree: [consolidated text](https://www.boe.es/buscar/act.php?id=BOE-A-2015-12047) and [text as published](https://www.boe.es/diario_boe/txt.php?id=BOE-A-2015-12047). Checked for this decree only. | optional |
+| `OfficialPage` | some cases | Tenancy deposit: [e-office page](https://sede.comunidad.madrid/impuestos-tasas-precios-publicos/deposito-fianzas-regimen-general) and [information page](https://www.comunidad.madrid/vivienda/fianzas-arrendamiento). Pages of the five procedures above have none. | required |
+
+`fallback_url` is proposed as required for `Procedure` and `OfficialPage` only. For the other types a second source shows up in single examples, not across the cases.
+
+## Proposed life events
+
+Epics #8 and #9 plan ten events, all listed. Epic #9 leaves room for up to two more from this analysis: the death of a relative and moving to Spain are proposed. Buying a home and stopping self-employed activity are also listed although neither epic plans them. Not analysed means the procedure has no entry here.
+
+| Life event | Procedures | Reason |
+|---|---|---|
+| Getting a digital identity | Obtaining Cl@ve and a digital certificate (not analysed) | Planned in #8; other procedures here accept these as identification. |
+| Becoming self-employed | `self-employed-registration`, `vat-quarterly-return`, `income-tax-instalment` | Planned in #8; registration triggers both returns. |
+| Buying or selling a used car | `used-car-transfer` | Planned in #8; one transfer involves both parties and a regional tax. |
+| Renewing the driving licence | `driving-licence-renewal`, `driving-licence-duplicate` | Planned in #8; both are done at the traffic agency. |
+| Losing a job | `jobseeker-registration`, `unemployment-contributory-benefit`, `unemployment-assistance-benefit` | Claiming unemployment benefit is planned in #8; registration is its prerequisite. |
+| Filing the income tax return | `income-tax-return`, `income-tax-return-correction`, `tax-debt-deferral` | Planned in #9; correction and deferral start from the return. |
+| Having a child | `birth-registration`, `birth-and-childcare-benefit`, `municipal-register-registration` | Planned in #9; registration and leave benefit follow the birth. |
+| Getting married | `marriage-file` | Planned in #9; the file comes before the ceremony. |
+| Changing address | `municipal-register-registration`, `tax-address-change` | Planned in #9; the register and the tax address are changed separately. |
+| Retiring | Retirement pension (not analysed) | Planned in #9. |
+| Death of a relative | `death-registration`, `last-wills-certificate` | Proposed for #9; a chain between two procedures with a waiting period. |
+| Moving to Spain | `nie-assignment`, `eu-citizen-registration-certificate`, `eu-family-member-residence-card`, `municipal-register-registration` | Proposed for #9; covers the immigration domain and conditions on a whole procedure. |
+| Buying a home | `resale-home-transfer-tax`, `cadastral-ownership-change` | Joins a regional tax and a state declaration after one purchase. |
+| Stopping self-employed activity | `self-employed-deregistration`, `self-employed-cessation-benefit` | Closes the path opened by becoming self-employed. |
