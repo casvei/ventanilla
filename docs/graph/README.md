@@ -78,4 +78,4 @@ To add a type:
 4. Add the version to [`CHANGELOG.md`](CHANGELOG.md), as the first entry.
 5. Update the version and type lists pinned in [`vocabulary.test.ts`](../../packages/graph-schema/test/vocabulary.test.ts).
 
-[`docs.test.ts`](../../packages/graph-schema/test/docs.test.ts) fails when these pages and the vocabulary differ.
+[`docs.test.ts`](../../packages/graph-schema/test/docs.test.ts) checks pages, examples, type tables, relation fields and version against the vocabulary. It does not check the common fields, the statuses, the links or the prose.
