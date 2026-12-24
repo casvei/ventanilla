@@ -1,0 +1,204 @@
+# Vocabulary of the procedure graph. Single data source: the parser in
+# packages/graph-schema reads this file. Code lists no types.
+#
+# Value types: text, condition, enum (enum needs a values list).
+# Propagation: none, source_to_target, target_to_source.
+#   target_to_source: the target's status affects the source.
+#   source_to_target: the source's status affects the target.
+# Cardinality: many_to_many, or many_to_one (each source has at most one target).
+# cycles_allowed: false forbids cycles over that relation.
+
+graph_version: 1.0.0
+
+statuses: &statuses
+  - ok
+  - needs_review
+  - link_degraded
+  - unverifiable
+  - withdrawn
+
+common_fields:
+  - name: id
+    type: text
+    required: true
+  - name: title
+    type: text
+    required: true
+  - name: description
+    type: text
+    required: true
+  - name: url
+    type: text
+    required: true
+  - name: fallback_url
+    type: text
+  - name: locator
+    type: text
+    required: true
+  - name: scope
+    type: text
+    required: true
+  - name: status
+    type: enum
+    required: true
+    values: *statuses
+  - name: last_verified
+    type: text
+    required: false
+  - name: reviewer
+    type: text
+    required: false
+
+# one_of: relation field, text, optional, declared once for all relation types.
+# Edges with the same source node, relation type and one_of value form a group;
+# one of their targets is enough. Edges without one_of: every target counts.
+# The name is local to the source node and relation type. An applies_if edge on a
+# Document, FormOrFee or Channel holds wherever that node is used, so a condition
+# belonging to one use only needs its own node.
+relation_fields:
+  - name: one_of
+    type: text
+    required: false
+
+node_types:
+  - name: LifeEvent
+    fallback_url_required: false
+    fields: []
+  - name: Procedure
+    fallback_url_required: true
+    fields: []
+  - name: Step
+    fallback_url_required: false
+    fields:
+      - name: deadline_text
+        type: text
+        required: false
+  - name: Document
+    fallback_url_required: false
+    fields: []
+  - name: FormOrFee
+    fallback_url_required: false
+    fields:
+      - name: code
+        type: text
+        required: false
+  - name: Requirement
+    fallback_url_required: false
+    fields:
+      - name: condition
+        type: condition
+        required: true
+  - name: Agency
+    fallback_url_required: false
+    fields: []
+  - name: Channel
+    fallback_url_required: false
+    fields:
+      - name: kind
+        type: enum
+        required: true
+        values: [clave, certificate, appointment, in_person, online, phone, post]
+  - name: Norm
+    fallback_url_required: false
+    fields:
+      - name: boe_id
+        type: text
+        required: false
+  - name: Article
+    fallback_url_required: false
+    fields: []
+  - name: OfficialPage
+    fallback_url_required: true
+    fields: []
+
+relation_types:
+  - name: involves
+    endpoints:
+      - from: LifeEvent
+        to: Procedure
+    cardinality: many_to_many
+    cycles_allowed: true
+    propagation: none
+  - name: has_step
+    endpoints:
+      - from: Procedure
+        to: Step
+    cardinality: many_to_many
+    cycles_allowed: true
+    propagation: target_to_source
+  - name: precedes
+    endpoints:
+      - from: Step
+        to: Step
+    cardinality: many_to_many
+    cycles_allowed: false
+    propagation: none
+  - name: requires
+    endpoints:
+      - from: Step
+        to: Document
+      - from: Step
+        to: FormOrFee
+      - from: Procedure
+        to: Procedure
+    cardinality: many_to_many
+    cycles_allowed: false
+    propagation: target_to_source
+  - name: applies_if
+    endpoints:
+      - from: Step
+        to: Requirement
+      - from: Procedure
+        to: Requirement
+      - from: Document
+        to: Requirement
+      - from: FormOrFee
+        to: Requirement
+      - from: Channel
+        to: Requirement
+    cardinality: many_to_many
+    cycles_allowed: true
+    propagation: target_to_source
+  - name: triggers_obligation
+    endpoints:
+      - from: Procedure
+        to: Procedure
+    cardinality: many_to_many
+    cycles_allowed: true
+    propagation: none
+  - name: via
+    endpoints:
+      - from: Step
+        to: Channel
+    cardinality: many_to_many
+    cycles_allowed: true
+    propagation: none
+  - name: done_at
+    endpoints:
+      - from: Step
+        to: OfficialPage
+    cardinality: many_to_many
+    cycles_allowed: true
+    propagation: target_to_source
+  - name: competence_of
+    endpoints:
+      - from: Procedure
+        to: Agency
+    cardinality: many_to_many
+    cycles_allowed: true
+    propagation: none
+  - name: regulated_by
+    endpoints:
+      - from: Procedure
+        to: Article
+    cardinality: many_to_many
+    cycles_allowed: true
+    propagation: target_to_source
+  # many_to_one: at most one Norm per Article.
+  - name: part_of
+    endpoints:
+      - from: Article
+        to: Norm
+    cardinality: many_to_one
+    cycles_allowed: true
+    propagation: target_to_source
