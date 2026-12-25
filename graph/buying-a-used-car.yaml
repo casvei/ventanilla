@@ -57,8 +57,9 @@ nodes:
     url: https://www.dgt.es/nuestros-servicios/tu-vehiculo/vas-a-comprar-o-vender-un-vehiculo-de-segunda-mano/comprar-un-vehiculo-de-segunda-mano/
     locator: "css:#collapse_2ea01b59-afb4-11ea-8dc1-005056a48f82-00090____2"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
     relations:
       precedes:
         - {to: sign-sale-contract}
@@ -95,8 +96,9 @@ nodes:
     url: https://www.dgt.es/nuestros-servicios/tu-vehiculo/vas-a-comprar-o-vender-un-vehiculo-de-segunda-mano/vender-un-vehiculo-de-segunda-mano/
     locator: "css:#collapse_2ea01b59-afb4-11ea-8dc1-005056a48f82-00092____1"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
     relations:
       applies_if:
         - {to: vehicle-temporarily-deregistered}
@@ -258,8 +260,9 @@ nodes:
     url: https://www.dgt.es/nuestros-servicios/tu-vehiculo/vas-a-comprar-o-vender-un-vehiculo-de-segunda-mano/comprar-un-vehiculo-de-segunda-mano/
     locator: "css:#collapse_2ea01b59-afb4-11ea-8dc1-005056a48f82-00090____4"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
   - id: title-change-application
     type: FormOrFee
     title: "Solicitud de cambio de titular"
@@ -276,8 +279,9 @@ nodes:
     url: https://www.dgt.es/nuestros-servicios/tu-vehiculo/vas-a-comprar-o-vender-un-vehiculo-de-segunda-mano/vender-un-vehiculo-de-segunda-mano/
     locator: "css:#collapse_2ea01b59-afb4-11ea-8dc1-005056a48f82-00092____3"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
     code: "4.1"
   - id: dgt-fee-1-5
     type: FormOrFee
@@ -286,8 +290,9 @@ nodes:
     url: https://www.dgt.es/nuestros-servicios/tu-vehiculo/vas-a-comprar-o-vender-un-vehiculo-de-segunda-mano/comprar-un-vehiculo-de-segunda-mano/
     locator: "css:#collapse_2ea01b59-afb4-11ea-8dc1-005056a48f82-00090____5"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
     code: "1.5"
   - id: retention-of-title-registered
     type: Requirement
@@ -296,8 +301,9 @@ nodes:
     url: https://www.dgt.es/nuestros-servicios/tu-vehiculo/vas-a-comprar-o-vender-un-vehiculo-de-segunda-mano/comprar-un-vehiculo-de-segunda-mano/
     locator: "heading:Posibles cargas de un vehículo:"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
     condition: {var: has-retention-of-title, equals: true}
   - id: vehicle-temporarily-deregistered
     type: Requirement
@@ -306,8 +312,9 @@ nodes:
     url: https://www.dgt.es/nuestros-servicios/tu-vehiculo/vas-a-comprar-o-vender-un-vehiculo-de-segunda-mano/vender-un-vehiculo-de-segunda-mano/
     locator: "css:#collapse_2ea01b59-afb4-11ea-8dc1-005056a48f82-00092____1"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
     condition: {var: is-temporarily-deregistered, equals: true}
   - id: online-vehicle-report
     type: Channel
@@ -316,8 +323,9 @@ nodes:
     url: https://www.dgt.es/nuestros-servicios/tu-vehiculo/tus-vehiculos/informe-de-un-vehiculo/
     locator: "heading:Informe de un vehículo"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
     kind: online
   - id: vehicle-report-app
     type: Channel
@@ -326,8 +334,9 @@ nodes:
     url: https://www.dgt.es/nuestros-servicios/tu-vehiculo/tus-vehiculos/informe-de-un-vehiculo/
     locator: "heading:Informe de un vehículo"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
     kind: online
   - id: vehicle-report-by-phone
     type: Channel
@@ -336,8 +345,9 @@ nodes:
     url: https://www.dgt.es/nuestros-servicios/tu-vehiculo/tus-vehiculos/informe-de-un-vehiculo/
     locator: "heading:Informe de un vehículo"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
     kind: phone
   - id: in-person-vehicle-report
     type: Channel
@@ -346,8 +356,9 @@ nodes:
     url: https://www.dgt.es/nuestros-servicios/tu-vehiculo/tus-vehiculos/informe-de-un-vehiculo/
     locator: "heading:Informe de un vehículo"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
     kind: in_person
   - id: online-transfer-tax
     type: Channel
@@ -356,8 +367,9 @@ nodes:
     url: https://www.dgt.es/nuestros-servicios/tu-vehiculo/vas-a-comprar-o-vender-un-vehiculo-de-segunda-mano/comprar-un-vehiculo-de-segunda-mano/
     locator: "css:#collapse_2ea01b59-afb4-11ea-8dc1-005056a48f82-00090____4"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
     kind: online
   - id: online-sale-notice
     type: Channel
@@ -366,8 +378,9 @@ nodes:
     url: https://www.dgt.es/nuestros-servicios/tu-vehiculo/vas-a-comprar-o-vender-un-vehiculo-de-segunda-mano/vender-un-vehiculo-de-segunda-mano/
     locator: "css:#collapse_2ea01b59-afb4-11ea-8dc1-005056a48f82-00092____3"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
     kind: online
   - id: in-person-sale-notice
     type: Channel
@@ -376,8 +389,9 @@ nodes:
     url: https://www.dgt.es/nuestros-servicios/tu-vehiculo/vas-a-comprar-o-vender-un-vehiculo-de-segunda-mano/vender-un-vehiculo-de-segunda-mano/
     locator: "css:#collapse_2ea01b59-afb4-11ea-8dc1-005056a48f82-00092____3"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
     kind: in_person
   - id: online-title-change
     type: Channel
@@ -386,8 +400,9 @@ nodes:
     url: https://www.dgt.es/nuestros-servicios/tu-vehiculo/vas-a-comprar-o-vender-un-vehiculo-de-segunda-mano/comprar-un-vehiculo-de-segunda-mano/
     locator: "css:#collapse_2ea01b59-afb4-11ea-8dc1-005056a48f82-00090____5"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
     kind: online
   - id: in-person-title-change
     type: Channel
@@ -396,8 +411,9 @@ nodes:
     url: https://www.dgt.es/nuestros-servicios/tu-vehiculo/vas-a-comprar-o-vender-un-vehiculo-de-segunda-mano/comprar-un-vehiculo-de-segunda-mano/
     locator: "css:#collapse_2ea01b59-afb4-11ea-8dc1-005056a48f82-00090____5"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
     kind: in_person
   - id: dgt-buy-used-car-page
     type: OfficialPage
@@ -407,8 +423,9 @@ nodes:
     fallback_url: https://www.dgt.es/nuestros-servicios/tu-vehiculo/vas-a-comprar-o-vender-un-vehiculo-de-segunda-mano/vender-un-vehiculo-de-segunda-mano/
     locator: "heading:Comprar un vehículo de segunda mano"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
   - id: dgt-sell-used-car-page
     type: OfficialPage
     title: "Tráfico: vender un vehículo de segunda mano"
@@ -417,8 +434,9 @@ nodes:
     fallback_url: https://www.dgt.es/nuestros-servicios/tu-vehiculo/vas-a-comprar-o-vender-un-vehiculo-de-segunda-mano/comprar-un-vehiculo-de-segunda-mano/
     locator: "heading:Vender un vehículo de segunda mano"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
   - id: dgt-vehicle-report-page
     type: OfficialPage
     title: "Tráfico: informe de un vehículo"
@@ -427,8 +445,9 @@ nodes:
     fallback_url: https://www.dgt.es/nuestros-servicios/tu-vehiculo/vas-a-comprar-o-vender-un-vehiculo-de-segunda-mano/comprar-un-vehiculo-de-segunda-mano/
     locator: "heading:Informe de un vehículo"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
   - id: vehicle-sale-taxes-page
     type: OfficialPage
     title: "Punto de Acceso General: impuestos de la compraventa de vehículos"
@@ -437,8 +456,9 @@ nodes:
     fallback_url: https://www.dgt.es/nuestros-servicios/tu-vehiculo/vas-a-comprar-o-vender-un-vehiculo-de-segunda-mano/comprar-un-vehiculo-de-segunda-mano/
     locator: "heading:Impuestos que gravan la compraventa de vehículos en España"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
   - id: dgt
     type: Agency
     title: "Dirección General de Tráfico"
@@ -446,8 +466,9 @@ nodes:
     url: https://www.dgt.es/nuestros-servicios/tu-vehiculo/vas-a-comprar-o-vender-un-vehiculo-de-segunda-mano/comprar-un-vehiculo-de-segunda-mano/
     locator: "heading:Comprar un vehículo de segunda mano"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
   - id: compulsory-motor-insurance
     type: Procedure
     title: "Seguro obligatorio del coche"
@@ -456,8 +477,9 @@ nodes:
     fallback_url: https://www.consorseguros.es/ambitos-de-actividad/seguros-de-automoviles/fiva
     locator: "heading:Obligación de aseguramiento en los vehículos a motor"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
     relations:
       has_step:
         - {to: take-out-motor-insurance}
@@ -483,5 +505,6 @@ nodes:
     fallback_url: https://www.consorseguros.es/ambitos-de-actividad/seguros-de-automoviles/fiva
     locator: "heading:Obligación de aseguramiento en los vehículos a motor"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
