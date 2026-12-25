@@ -31,9 +31,8 @@ nodes:
     fallback_url: https://www.sede.fnmt.gob.es/certificados/persona-fisica/obtener-certificado-software
     locator: "heading:Certificado Electrónico de Ciudadano"
     scope: state
-    status: ok
-    reviewer: casvei
-    last_verified: "2026-12-25"
+    status: needs_review
+    last_verified: "2026-12-24"
     relations:
       has_step:
         - {to: obtain-digital-certificate}
