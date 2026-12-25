@@ -26,13 +26,14 @@ nodes:
   - id: digital-certificate
     type: Procedure
     title: "Certificado electrónico de persona física"
-    description: "Obtención del certificado FNMT de ciudadano, para personas mayores de edad o menores emancipadas con DNI o NIE. Se puede acreditar la identidad por vídeo, en una oficina, con DNI electrónico o desde el móvil."
+    description: "Obtención del certificado FNMT de ciudadano, para personas mayores de edad o menores emancipadas con DNI o NIE. Hay cuatro formas de obtenerlo: con identificación por vídeo, en persona en una oficina, con DNI electrónico o con un dispositivo móvil."
     url: https://www.sede.fnmt.gob.es/certificados/persona-fisica
     fallback_url: https://www.sede.fnmt.gob.es/certificados/persona-fisica/obtener-certificado-software
     locator: "heading:Certificado Electrónico de Ciudadano"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
     relations:
       has_step:
         - {to: obtain-digital-certificate}

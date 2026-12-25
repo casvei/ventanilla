@@ -49,12 +49,13 @@ nodes:
   - id: file-census-registration
     type: Step
     title: "Presentar la declaración censal de alta"
-    description: "Comunica a la Agencia Tributaria el inicio de la actividad con el modelo 036. Se puede presentar por internet con certificado electrónico o, siendo persona física, con Cl@ve; o en papel, entregándolo en la oficina de la Agencia Tributaria de tu domicilio fiscal o enviándolo allí por correo certificado, sin necesidad de Cl@ve ni certificado. Según la Seguridad Social, algunos colectivos (por ejemplo, socios de cooperativas, socios administradores o familiares colaboradores) no tienen que darse de alta en Hacienda."
+    description: "Comunica a la Agencia Tributaria el inicio de la actividad con el modelo 036. Por internet se presenta con certificado electrónico o, si eres persona física y te has registrado antes, con Cl@ve, salvo que el certificado sea obligatorio. En papel se entrega en la oficina de la Agencia Tributaria de tu domicilio fiscal o se envía allí por correo certificado; si no resides en España o no estás establecido en el territorio del IVA, corresponde la oficina del domicilio fiscal de tu representante o, si no tienes, la del lugar donde operes. El papel no sirve cuando la presentación electrónica es obligatoria, por ejemplo para pedir el alta en el registro de devolución mensual del IVA. Según la Seguridad Social, algunos colectivos (por ejemplo, socios de cooperativas, socios administradores o familiares colaboradores) no tienen que darse de alta en Hacienda."
     url: https://sede.agenciatributaria.gob.es/Sede/censos-nif-domicilio-fiscal/tramites-censales-relacionados-empresarios-profesionales-retenedores/presentar-declaracion-censal.html
     locator: "heading:Presentación vía telemática"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
     deadline_text: "Antes de iniciar la actividad."
     relations:
       requires:
@@ -138,12 +139,13 @@ nodes:
   - id: bank-account
     type: Document
     title: "Cuenta bancaria"
-    description: "IBAN de la cuenta donde se domicilia la cuota. Si la titularidad es de otra persona, hacen falta su documento de identificación y su autorización."
+    description: "IBAN de la cuenta donde se domicilia la cuota. Solo si la cuenta es de otra persona, hacen falta el número de su documento de identificación y su autorización."
     url: https://portal.seg-social.gob.es/wps/portal/importass/importass/Categorias/Altas%2C+bajas+y+modificaciones/Altas+y+afiliacion+de+trabajadores/Alta_trabajo_autonomo
     locator: "heading:Qué necesitas"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
   - id: no-social-security-number
     type: Requirement
     title: "No tener número de la Seguridad Social"
@@ -158,42 +160,46 @@ nodes:
   - id: online-tax-agency
     type: Channel
     title: "Sede electrónica de la Agencia Tributaria"
-    description: "Presentación por internet con certificado electrónico o, para personas físicas, con Cl@ve."
+    description: "Presentación por internet con certificado electrónico o, si eres persona física y te has registrado antes, con Cl@ve, salvo que el certificado sea obligatorio."
     url: https://sede.agenciatributaria.gob.es/Sede/censos-nif-domicilio-fiscal/tramites-censales-relacionados-empresarios-profesionales-retenedores/presentar-declaracion-censal.html
     locator: "heading:Presentación vía telemática"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
     kind: online
   - id: in-person-tax-office
     type: Channel
     title: "Entrega en papel en la oficina tributaria"
-    description: "Entrega del impreso en papel en la oficina de la Agencia Tributaria del domicilio fiscal."
+    description: "Entrega del impreso en papel en la oficina de la Agencia Tributaria del domicilio fiscal. Quien no reside en España o no está establecido en el territorio del IVA lo entrega en la del domicilio fiscal de su representante o, si no lo ha nombrado, en la del lugar donde opere. No sirve cuando la presentación electrónica es obligatoria."
     url: https://sede.agenciatributaria.gob.es/Sede/censos-nif-domicilio-fiscal/tramites-censales-relacionados-empresarios-profesionales-retenedores/presentar-declaracion-censal/presentacion-impreso.html
     locator: "heading:Presentación en impreso"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
     kind: in_person
   - id: post-to-tax-office
     type: Channel
     title: "Envío en papel por correo certificado"
-    description: "Envío del impreso en papel por correo certificado a la oficina tributaria del domicilio fiscal."
+    description: "Envío del impreso en papel por correo certificado a la oficina de la Agencia Tributaria del domicilio fiscal. Quien no reside en España o no está establecido en el territorio del IVA lo envía a la del domicilio fiscal de su representante o, si no lo ha nombrado, a la del lugar donde opere. No sirve cuando la presentación electrónica es obligatoria."
     url: https://sede.agenciatributaria.gob.es/Sede/censos-nif-domicilio-fiscal/tramites-censales-relacionados-empresarios-profesionales-retenedores/presentar-declaracion-censal/presentacion-impreso.html
     locator: "heading:Presentación en impreso"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
     kind: post
   - id: online-social-security-number
     type: Channel
     title: "Solicitud por internet del número"
-    description: "Solicitud en el portal Importass, con identificación electrónica o con fotografía del documento de identidad y un selfie."
+    description: "Solicitud en el portal Importass, con identificación electrónica o, si no la tienes y eres mayor de edad o menor emancipado, con fotografía del documento de identidad y un selfie. Para los demás menores, la presenta su madre, su padre o su tutor legal."
     url: https://portal.seg-social.gob.es/wps/portal/importass/importass/Categorias/altas%2C+bajas+y+modificaciones/altas+y+afiliacion+de+trabajadores/solicitar+el+numero+de+la+seguridad+social
     locator: "heading:Si no dispones de identificación electrónica"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
     kind: online
   - id: online-social-security-portal
     type: Channel
@@ -242,12 +248,13 @@ nodes:
   - id: aeat
     type: Agency
     title: "Agencia Estatal de Administración Tributaria"
-    description: "Organismo competente para el censo tributario, el IVA y el IRPF."
+    description: "Organismo ante el que se presentan la declaración censal, la autoliquidación del IVA y los pagos fraccionados del IRPF."
     url: https://sede.agenciatributaria.gob.es/Sede/censos-nif-domicilio-fiscal/tramites-censales-relacionados-empresarios-profesionales-retenedores/presentar-declaracion-censal.html
     locator: "heading:Cómo y dónde presentar la declaración censal"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
   - id: tgss
     type: Agency
     title: "Tesorería General de la Seguridad Social"
