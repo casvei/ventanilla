@@ -7,8 +7,9 @@ nodes:
     fallback_url: https://sede.agenciatributaria.gob.es/Sede/todas-gestiones/impuestos-tasas/iva/modelo-303-iva-autoliquidacion_/instrucciones-2026.html
     locator: "heading:Modelo 303. IVA. Autoliquidación."
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
     relations:
       competence_of:
         - {to: aeat}
