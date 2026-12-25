@@ -1,4 +1,5 @@
 {
+  "openItems": ["self-employed-registration"],
   "evidenceFile": "docs/evidence/becoming-self-employed.md",
   "lifeEvent": "becoming-self-employed",
   "registration": "self-employed-registration",

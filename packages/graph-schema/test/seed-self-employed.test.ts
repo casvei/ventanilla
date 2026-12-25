@@ -5,8 +5,10 @@ import { expect, test } from 'vitest';
 import { loadGraph } from '../src/index';
 import type { GraphModel, ModelNode } from '../src/validate';
 import { readFixture, readRepoFile, repoUrl } from './helpers';
+import { bullets, openSection, REVIEWER } from './review-checks';
 
 interface Seed {
+  openItems: string[];
   evidenceFile: string;
   lifeEvent: string;
   registration: string;
@@ -155,8 +157,13 @@ function brokenRules(node: ModelNode): string[] {
   const fallback = text(node, 'fallback_url');
   const needsFallback = node.type === 'Procedure' || node.type === 'OfficialPage';
   const rules: [string, boolean][] = [
-    ['status', node.status === 'needs_review'],
-    ['reviewer', text(node, 'reviewer').trim() === ''],
+    ['status', node.status === 'ok' || node.status === 'needs_review'],
+    [
+      'reviewer',
+      node.status === 'ok'
+        ? REVIEWER.test(text(node, 'reviewer'))
+        : text(node, 'reviewer').trim() === '',
+    ],
     ['last_verified', /^\d{4}-\d{2}-\d{2}$/.test(text(node, 'last_verified'))],
     ['scope', node.scope === 'state'],
     ['url host', url !== '' && isOfficial(url)],
@@ -241,4 +248,19 @@ test('T23 AC-7: the evidence and the descriptions state the identification accep
   const graph = await model();
   const descriptions = reachable(graph, seed.registration).map((node) => text(node, 'description'));
   expect(descriptions.join('\n').toLowerCase()).toContain(seed.otherWayWord);
+});
+
+test('T23 AC-6: the fixed open items stay needs_review and are open items', async () => {
+  const graph = await model();
+  const file = `docs/review/${seed.lifeEvent}.md`;
+  expect(seed.openItems.length).toBeGreaterThan(0);
+  for (const id of seed.openItems) {
+    const node = graph.nodes.find((candidate) => candidate.id === id);
+    expect(node?.status, id).toBe('needs_review');
+    expect(node?.reviewer ?? '', id).toBe('');
+  }
+
+  expect(existsSync(repoUrl(file)), `${file} exists`).toBe(true);
+  const listed = bullets(openSection(readRepoFile(file)) ?? '').map((bullet) => bullet.id);
+  expect(listed).toEqual(expect.arrayContaining(seed.openItems));
 });
