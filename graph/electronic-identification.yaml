@@ -7,8 +7,9 @@ nodes:
     fallback_url: https://sede.agenciatributaria.gob.es/Sede/procedimientoini/GC27.shtml
     locator: "heading:¿Cómo puedo registrarme?"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
     relations:
       has_step:
         - {to: register-in-clave}
@@ -19,8 +20,9 @@ nodes:
     url: https://clave.gob.es/registro/como-puedo-registrarme
     locator: "heading:¿Cómo puedo registrarme?"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
   - id: digital-certificate
     type: Procedure
     title: "Certificado electrónico de persona física"
@@ -29,8 +31,9 @@ nodes:
     fallback_url: https://www.sede.fnmt.gob.es/certificados/persona-fisica/obtener-certificado-software
     locator: "heading:Certificado Electrónico de Ciudadano"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
     relations:
       has_step:
         - {to: obtain-digital-certificate}
@@ -41,5 +44,6 @@ nodes:
     url: https://www.sede.fnmt.gob.es/certificados/persona-fisica/obtener-certificado-software
     locator: "heading:Obtener Certificado con acreditación presencial"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
