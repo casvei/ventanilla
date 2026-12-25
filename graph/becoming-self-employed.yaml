@@ -140,9 +140,8 @@ nodes:
     url: https://portal.seg-social.gob.es/wps/portal/importass/importass/Categorias/Altas%2C+bajas+y+modificaciones/Altas+y+afiliacion+de+trabajadores/Alta_trabajo_autonomo
     locator: "heading:Qué necesitas"
     scope: state
-    status: ok
-    reviewer: casvei
-    last_verified: "2026-12-25"
+    status: needs_review
+    last_verified: "2026-12-24"
   - id: no-social-security-number
     type: Requirement
     title: "No tener número de la Seguridad Social"
@@ -161,9 +160,8 @@ nodes:
     url: https://sede.agenciatributaria.gob.es/Sede/censos-nif-domicilio-fiscal/tramites-censales-relacionados-empresarios-profesionales-retenedores/presentar-declaracion-censal.html
     locator: "heading:Presentación vía telemática"
     scope: state
-    status: ok
-    reviewer: casvei
-    last_verified: "2026-12-25"
+    status: needs_review
+    last_verified: "2026-12-24"
     kind: online
   - id: in-person-tax-office
     type: Channel
@@ -172,9 +170,8 @@ nodes:
     url: https://sede.agenciatributaria.gob.es/Sede/censos-nif-domicilio-fiscal/tramites-censales-relacionados-empresarios-profesionales-retenedores/presentar-declaracion-censal/presentacion-impreso.html
     locator: "heading:Presentación en impreso"
     scope: state
-    status: ok
-    reviewer: casvei
-    last_verified: "2026-12-25"
+    status: needs_review
+    last_verified: "2026-12-24"
     kind: in_person
   - id: post-to-tax-office
     type: Channel
@@ -183,9 +180,8 @@ nodes:
     url: https://sede.agenciatributaria.gob.es/Sede/censos-nif-domicilio-fiscal/tramites-censales-relacionados-empresarios-profesionales-retenedores/presentar-declaracion-censal/presentacion-impreso.html
     locator: "heading:Presentación en impreso"
     scope: state
-    status: ok
-    reviewer: casvei
-    last_verified: "2026-12-25"
+    status: needs_review
+    last_verified: "2026-12-24"
     kind: post
   - id: online-social-security-number
     type: Channel
@@ -194,9 +190,8 @@ nodes:
     url: https://portal.seg-social.gob.es/wps/portal/importass/importass/Categorias/altas%2C+bajas+y+modificaciones/altas+y+afiliacion+de+trabajadores/solicitar+el+numero+de+la+seguridad+social
     locator: "heading:Si no dispones de identificación electrónica"
     scope: state
-    status: ok
-    reviewer: casvei
-    last_verified: "2026-12-25"
+    status: needs_review
+    last_verified: "2026-12-24"
     kind: online
   - id: online-social-security-portal
     type: Channel
