@@ -8,8 +8,8 @@ Read the checklist of the life event: one row per node, what each node states, t
 
 ## Status
 
-- `ok`: every claim in the node's title, description, `deadline_text`, `code` and `condition` was found in an official page (its `url`, its `fallback_url` or a page of its edges) read in full. The node has `reviewer` and `last_verified`.
-- `needs_review`: some claim is not confirmed, is wrong, or its page was not read in full. No `reviewer`. The date stays at the last check.
+- `ok`: every claim in the node's title, description, `deadline_text`, `code` and `condition` was found in an official page that the graph cites, not only one of the node or of its edges. A page that is not the node's `url` is named in the row with its URL. For a law, read the whole cited article or annex; for a `Norm` node its official title is enough. The node has `reviewer` and `last_verified`.
+- `needs_review`: some claim is not confirmed, is wrong, or its page could not be read. No `reviewer`. The date stays at the last check.
 - On `main`, an `ok` node is a proposal until the delivery merge into `production`.
 
 ## Wrong claim or open item
@@ -22,6 +22,6 @@ Read the checklist of the life event: one row per node, what each node states, t
 
 1. Create `docs/review/<life-event-id>.md` with one table and the header `| Node | Type | Status | What it states | Official page | Checked on |`, one row per reachable node.
 2. Add an `## Open items` section: one bullet per `needs_review` node, or `None.` when there is none.
-3. Download each distinct official page once, read it in full, and check every claim of each node against it.
+3. Download each distinct official page once, read it (for a law, the cited article or annex), and check every claim of each node against it.
 4. Set `status`, `reviewer` and `last_verified` only in the node's yaml lines. Do not change node text or the vocabulary.
 5. Run `make test`, `make harness` and `pnpm graph validate graph/`.
