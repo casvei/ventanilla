@@ -130,12 +130,13 @@ nodes:
   - id: pay-transfer-tax
     type: Step
     title: "Pagar el impuesto de transmisiones patrimoniales"
-    description: "En una compra a un particular, el comprador liquida este impuesto o justifica que está exento o no sujeto. El impreso, el tipo y el lugar de presentación dependen de la comunidad autónoma; solo si la comunidad no ha aprobado un tipo se aplica el 4 %. Si el vendedor es una empresa o un profesional, la compra puede estar sujeta a IVA en su lugar."
+    description: "En una compra a un particular, el comprador liquida este impuesto o justifica que está exento o no sujeto, con el modelo 620 o 621 según corresponda, en la comunidad autónoma de su domicilio fiscal. El tipo es el que haya aprobado la comunidad; solo si no ha aprobado ninguno se aplica el 4 %. Si el vendedor es una empresa o un profesional, la compra puede estar sujeta a IVA en su lugar."
     url: https://www.dgt.es/nuestros-servicios/tu-vehiculo/vas-a-comprar-o-vender-un-vehiculo-de-segunda-mano/comprar-un-vehiculo-de-segunda-mano/
     locator: "css:#collapse_2ea01b59-afb4-11ea-8dc1-005056a48f82-00090____4"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
     deadline_text: "Treinta días hábiles desde la compraventa."
     relations:
       requires:
@@ -268,12 +269,13 @@ nodes:
   - id: transfer-tax-form
     type: FormOrFee
     title: "Impreso del impuesto de transmisiones (620 o 621)"
-    description: "Autoliquidación del impuesto: modelo 620 o 621 según el caso y la comunidad autónoma del comprador."
+    description: "Autoliquidación del impuesto: modelo 620 o 621, según corresponda. El pago, la exención o la no sujeción se justifica en la comunidad autónoma del domicilio fiscal del comprador."
     url: https://www.dgt.es/nuestros-servicios/tu-vehiculo/vas-a-comprar-o-vender-un-vehiculo-de-segunda-mano/comprar-un-vehiculo-de-segunda-mano/
     locator: "css:#collapse_2ea01b59-afb4-11ea-8dc1-005056a48f82-00090____4"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
   - id: title-change-application
     type: FormOrFee
     title: "Solicitud de cambio de titular"
@@ -484,13 +486,14 @@ nodes:
   - id: compulsory-motor-insurance
     type: Procedure
     title: "Seguro obligatorio del coche"
-    description: "Todo propietario de un vehículo con estacionamiento habitual en España debe tener en vigor un seguro de responsabilidad civil."
+    description: "Todo propietario de un vehículo a motor con estacionamiento habitual en España debe tener en vigor un seguro de responsabilidad civil."
     url: https://administracion.gob.es/tu-espacio-europeo/derechos-obligaciones/ciudadanos/vehiculos/seguro-obligatorio/validez
     fallback_url: https://www.consorseguros.es/ambitos-de-actividad/seguros-de-automoviles/fiva
     locator: "heading:Obligación de aseguramiento en los vehículos a motor"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
     relations:
       has_step:
         - {to: take-out-motor-insurance}
