@@ -55,7 +55,7 @@ Every node has these fields.
 
 ## Statuses
 
-- `ok`: reviewed by a person; needs `reviewer` and `last_verified`.
+- `ok`: reviewed by a person; needs `reviewer` and `last_verified`. How a person reviews a life event: [review procedure](../review/README.md).
 - `needs_review`: waiting for a person to review it, because it is new or because something it depends on changed.
 - `link_degraded`: its official link is broken or has moved; the fallback link is used, with a notice.
 - `unverifiable`: the official site blocks automatic checks; it is checked by hand.
