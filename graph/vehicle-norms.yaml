@@ -6,8 +6,9 @@ nodes:
     url: https://www.boe.es/buscar/act.php?id=BOE-A-1999-1826
     locator: "boe:a32"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
     relations:
       part_of:
         - {to: rd-2822-1998}
@@ -18,8 +19,9 @@ nodes:
     url: https://www.boe.es/buscar/act.php?id=BOE-A-1993-25359
     locator: "boe:a7"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
     relations:
       part_of:
         - {to: rdleg-1-1993}
@@ -30,8 +32,9 @@ nodes:
     url: https://www.boe.es/buscar/act.php?id=BOE-A-1993-25359
     locator: "boe:a8"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
     relations:
       part_of:
         - {to: rdleg-1-1993}
@@ -42,8 +45,9 @@ nodes:
     url: https://www.boe.es/buscar/act.php?id=BOE-A-1993-25359
     locator: "boe:a11"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
     relations:
       part_of:
         - {to: rdleg-1-1993}
@@ -54,8 +58,9 @@ nodes:
     url: https://www.boe.es/buscar/act.php?id=BOE-A-1995-15071
     locator: "boe:a102"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
     relations:
       part_of:
         - {to: rd-828-1995}
@@ -66,8 +71,9 @@ nodes:
     url: https://www.boe.es/buscar/act.php?id=BOE-A-2004-4214
     locator: "boe:a99"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
     relations:
       part_of:
         - {to: rdleg-2-2004}
@@ -78,8 +84,9 @@ nodes:
     url: https://www.boe.es/buscar/act.php?id=BOE-A-2004-18911
     locator: "boe:a2"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
     relations:
       part_of:
         - {to: rdleg-8-2004}
@@ -90,8 +97,9 @@ nodes:
     url: https://www.boe.es/buscar/act.php?id=BOE-A-1999-1826
     locator: "css:h3.documento-tit"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
     boe_id: BOE-A-1999-1826
   - id: rdleg-1-1993
     type: Norm
@@ -100,8 +108,9 @@ nodes:
     url: https://www.boe.es/buscar/act.php?id=BOE-A-1993-25359
     locator: "css:h3.documento-tit"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
     boe_id: BOE-A-1993-25359
   - id: rd-828-1995
     type: Norm
@@ -110,8 +119,9 @@ nodes:
     url: https://www.boe.es/buscar/act.php?id=BOE-A-1995-15071
     locator: "css:h3.documento-tit"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
     boe_id: BOE-A-1995-15071
   - id: rdleg-2-2004
     type: Norm
@@ -120,8 +130,9 @@ nodes:
     url: https://www.boe.es/buscar/act.php?id=BOE-A-2004-4214
     locator: "css:h3.documento-tit"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
     boe_id: BOE-A-2004-4214
   - id: rdleg-8-2004
     type: Norm
@@ -130,6 +141,7 @@ nodes:
     url: https://www.boe.es/buscar/act.php?id=BOE-A-2004-18911
     locator: "css:h3.documento-tit"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
     boe_id: BOE-A-2004-18911
