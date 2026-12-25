@@ -71,8 +71,9 @@ nodes:
     url: https://portal.seg-social.gob.es/wps/portal/importass/importass/Categorias/altas%2C+bajas+y+modificaciones/altas+y+afiliacion+de+trabajadores/solicitar+el+numero+de+la+seguridad+social
     locator: "heading:Si no dispones de identificación electrónica"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
     relations:
       applies_if:
         - {to: no-social-security-number}
@@ -108,8 +109,9 @@ nodes:
     url: https://sede.agenciatributaria.gob.es/Sede/procedimientoini/G322.shtml
     locator: "heading:Modelo 036. Censo de empresarios, profesionales y retenedores - Declaración censal de alta, modificación y baja."
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
     code: "036"
   - id: identity-document
     type: Document
@@ -118,8 +120,9 @@ nodes:
     url: https://portal.seg-social.gob.es/wps/portal/importass/importass/Colectivos/Trabajo+Autonomo/guia
     locator: "heading:1. Darte de alta en el Régimen Especial de Trabajo Autónomo"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
   - id: social-security-number
     type: Document
     title: "Número de la Seguridad Social"
@@ -127,8 +130,9 @@ nodes:
     url: https://portal.seg-social.gob.es/wps/portal/importass/importass/Colectivos/Trabajo+Autonomo/guia
     locator: "heading:1. Darte de alta en el Régimen Especial de Trabajo Autónomo"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
   - id: bank-account
     type: Document
     title: "Cuenta bancaria"
@@ -136,8 +140,9 @@ nodes:
     url: https://portal.seg-social.gob.es/wps/portal/importass/importass/Categorias/Altas%2C+bajas+y+modificaciones/Altas+y+afiliacion+de+trabajadores/Alta_trabajo_autonomo
     locator: "heading:Qué necesitas"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
   - id: no-social-security-number
     type: Requirement
     title: "No tener número de la Seguridad Social"
@@ -145,8 +150,9 @@ nodes:
     url: https://portal.seg-social.gob.es/wps/portal/importass/importass/Categorias/altas%2C+bajas+y+modificaciones/altas+y+afiliacion+de+trabajadores/solicitar+el+numero+de+la+seguridad+social
     locator: "heading:A quién va dirigido"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
     condition: {var: has-social-security-number, equals: false}
   - id: online-tax-agency
     type: Channel
@@ -155,8 +161,9 @@ nodes:
     url: https://sede.agenciatributaria.gob.es/Sede/censos-nif-domicilio-fiscal/tramites-censales-relacionados-empresarios-profesionales-retenedores/presentar-declaracion-censal.html
     locator: "heading:Presentación vía telemática"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
     kind: online
   - id: in-person-tax-office
     type: Channel
@@ -165,8 +172,9 @@ nodes:
     url: https://sede.agenciatributaria.gob.es/Sede/censos-nif-domicilio-fiscal/tramites-censales-relacionados-empresarios-profesionales-retenedores/presentar-declaracion-censal/presentacion-impreso.html
     locator: "heading:Presentación en impreso"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
     kind: in_person
   - id: post-to-tax-office
     type: Channel
@@ -175,8 +183,9 @@ nodes:
     url: https://sede.agenciatributaria.gob.es/Sede/censos-nif-domicilio-fiscal/tramites-censales-relacionados-empresarios-profesionales-retenedores/presentar-declaracion-censal/presentacion-impreso.html
     locator: "heading:Presentación en impreso"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
     kind: post
   - id: online-social-security-number
     type: Channel
@@ -185,8 +194,9 @@ nodes:
     url: https://portal.seg-social.gob.es/wps/portal/importass/importass/Categorias/altas%2C+bajas+y+modificaciones/altas+y+afiliacion+de+trabajadores/solicitar+el+numero+de+la+seguridad+social
     locator: "heading:Si no dispones de identificación electrónica"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
     kind: online
   - id: online-social-security-portal
     type: Channel
@@ -195,8 +205,9 @@ nodes:
     url: https://portal.seg-social.gob.es/wps/portal/importass/importass/ayuda
     locator: "heading:Cómo tramitar online"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
     kind: online
   - id: aeat-census-filing-page
     type: OfficialPage
@@ -206,8 +217,9 @@ nodes:
     fallback_url: https://sede.agenciatributaria.gob.es/Sede/censos-nif-domicilio-fiscal/tramites-censales-relacionados-empresarios-profesionales-retenedores/presentar-declaracion-censal/presentacion-impreso.html
     locator: "heading:Cómo y dónde presentar la declaración censal"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
   - id: importass-social-security-number-page
     type: OfficialPage
     title: "Seguridad Social: solicitud del número"
@@ -216,8 +228,9 @@ nodes:
     fallback_url: https://www.seg-social.es/wps/portal/wss/internet/Trabajadores/Afiliacion/10817/31190/572
     locator: "heading:Solicitar el Número de la Seguridad Social"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
   - id: importass-self-employed-registration-page
     type: OfficialPage
     title: "Seguridad Social: alta en trabajo autónomo"
@@ -226,8 +239,9 @@ nodes:
     fallback_url: https://portal.seg-social.gob.es/wps/portal/importass/importass/Colectivos/Trabajo+Autonomo/guia
     locator: "heading:Alta en trabajo autónomo"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
   - id: aeat
     type: Agency
     title: "Agencia Estatal de Administración Tributaria"
