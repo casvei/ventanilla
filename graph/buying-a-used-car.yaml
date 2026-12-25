@@ -13,8 +13,9 @@ nodes:
     url: https://www.dgt.es/nuestros-servicios/tu-vehiculo/vas-a-comprar-o-vender-un-vehiculo-de-segunda-mano/comprar-un-vehiculo-de-segunda-mano/
     locator: "heading:Comprar un vehículo de segunda mano"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
     relations:
       involves:
         - {to: used-car-transfer}
@@ -78,8 +79,9 @@ nodes:
     url: https://www.dgt.es/nuestros-servicios/tu-vehiculo/vas-a-comprar-o-vender-un-vehiculo-de-segunda-mano/comprar-un-vehiculo-de-segunda-mano/
     locator: "heading:Posibles cargas de un vehículo:"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
     relations:
       requires:
         - {to: title-cancellation-proof}
@@ -153,8 +155,9 @@ nodes:
     url: https://www.dgt.es/nuestros-servicios/tu-vehiculo/vas-a-comprar-o-vender-un-vehiculo-de-segunda-mano/vender-un-vehiculo-de-segunda-mano/
     locator: "css:#collapse_2ea01b59-afb4-11ea-8dc1-005056a48f82-00092____3"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
     deadline_text: "Diez días desde la venta."
     relations:
       requires:
@@ -175,8 +178,9 @@ nodes:
     url: https://www.dgt.es/nuestros-servicios/tu-vehiculo/vas-a-comprar-o-vender-un-vehiculo-de-segunda-mano/comprar-un-vehiculo-de-segunda-mano/
     locator: "css:#collapse_2ea01b59-afb4-11ea-8dc1-005056a48f82-00090____5"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
     deadline_text: "Treinta días desde la firma del contrato de compraventa."
     relations:
       requires:
@@ -198,8 +202,9 @@ nodes:
     url: https://www.boe.es/buscar/act.php?id=BOE-A-1999-1826
     locator: "boe:anxiv"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
   - id: car-sale-identity-document
     type: Document
     title: "Documento de identidad de comprador y vendedor"
@@ -207,8 +212,9 @@ nodes:
     url: https://www.boe.es/buscar/act.php?id=BOE-A-1999-1826
     locator: "boe:anxiv"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
   - id: sale-contract
     type: Document
     title: "Contrato de compraventa"
@@ -216,8 +222,9 @@ nodes:
     url: https://www.dgt.es/nuestros-servicios/tu-vehiculo/vas-a-comprar-o-vender-un-vehiculo-de-segunda-mano/comprar-un-vehiculo-de-segunda-mano/
     locator: "css:#collapse_2ea01b59-afb4-11ea-8dc1-005056a48f82-00090____3"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
   - id: vehicle-registration-certificate
     type: Document
     title: "Permiso de circulación"
@@ -225,8 +232,9 @@ nodes:
     url: https://www.boe.es/buscar/act.php?id=BOE-A-1999-1826
     locator: "boe:anxiv"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
   - id: municipal-tax-proof
     type: Document
     title: "Justificante del impuesto municipal de circulación"
@@ -234,8 +242,9 @@ nodes:
     url: https://www.boe.es/buscar/act.php?id=BOE-A-1999-1826
     locator: "boe:anxiv"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
   - id: itv-card
     type: Document
     title: "Tarjeta de inspección técnica"
@@ -243,8 +252,9 @@ nodes:
     url: https://www.boe.es/buscar/act.php?id=BOE-A-1999-1826
     locator: "boe:anxiv"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
   - id: transfer-tax-proof
     type: Document
     title: "Justificante del impuesto de transmisiones"
@@ -252,8 +262,9 @@ nodes:
     url: https://www.boe.es/buscar/act.php?id=BOE-A-1999-1826
     locator: "boe:anxiv"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
   - id: transfer-tax-form
     type: FormOrFee
     title: "Impreso del impuesto de transmisiones (620 o 621)"
@@ -270,8 +281,9 @@ nodes:
     url: https://www.boe.es/buscar/act.php?id=BOE-A-1999-1826
     locator: "boe:anxiv"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
   - id: dgt-fee-4-1
     type: FormOrFee
     title: "Tasa de Tráfico 4.1"
@@ -491,8 +503,9 @@ nodes:
     url: https://administracion.gob.es/tu-espacio-europeo/derechos-obligaciones/ciudadanos/vehiculos/seguro-obligatorio/validez
     locator: "heading:Obligación de aseguramiento en los vehículos a motor"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
     relations:
       done_at:
         - {to: motor-insurance-page}

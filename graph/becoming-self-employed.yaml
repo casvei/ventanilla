@@ -10,8 +10,9 @@ nodes:
     url: https://portal.seg-social.gob.es/wps/portal/importass/importass/Colectivos/Trabajo+Autonomo/guia
     locator: "heading:1. Darte de alta en el Régimen Especial de Trabajo Autónomo"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
     relations:
       involves:
         - {to: self-employed-registration}
@@ -90,8 +91,9 @@ nodes:
     url: https://portal.seg-social.gob.es/wps/portal/importass/importass/Categorias/Altas%2C+bajas+y+modificaciones/Altas+y+afiliacion+de+trabajadores/Alta_trabajo_autonomo
     locator: "heading:Alta en trabajo autónomo"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
     deadline_text: "Antes de empezar la actividad, y como mucho 60 días naturales antes de la fecha de inicio prevista."
     relations:
       requires:
@@ -253,5 +255,6 @@ nodes:
     url: https://portal.seg-social.gob.es/wps/portal/importass/importass/ayuda
     locator: "heading:Sobre el portal"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
