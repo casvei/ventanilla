@@ -1,4 +1,5 @@
 {
+  "openItems": ["used-car-transfer"],
   "evidenceFile": "docs/evidence/buying-a-used-car.md",
   "sharedEvidenceFile": "docs/evidence/becoming-self-employed.md",
   "evidenceSections": ["Traffic authority e-office", "Identification accepted"],
