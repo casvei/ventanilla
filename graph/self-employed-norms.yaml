@@ -6,8 +6,9 @@ nodes:
     url: https://www.boe.es/buscar/act.php?id=BOE-A-2007-15984
     locator: "boe:a9"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
     relations:
       part_of:
         - {to: rd-1065-2007}
@@ -18,8 +19,9 @@ nodes:
     url: https://www.boe.es/buscar/act.php?id=BOE-A-2015-11724
     locator: "boe:a305"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
     relations:
       part_of:
         - {to: rdl-8-2015}
@@ -30,8 +32,9 @@ nodes:
     url: https://www.boe.es/buscar/act.php?id=BOE-A-2015-11724
     locator: "boe:a307"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
     relations:
       part_of:
         - {to: rdl-8-2015}
@@ -42,8 +45,9 @@ nodes:
     url: https://www.boe.es/buscar/act.php?id=BOE-A-1996-4447
     locator: "boe:a32"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
     relations:
       part_of:
         - {to: rd-84-1996}
@@ -54,8 +58,9 @@ nodes:
     url: https://www.boe.es/buscar/act.php?id=BOE-A-1996-4447
     locator: "boe:a46"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
     relations:
       part_of:
         - {to: rd-84-1996}
@@ -66,8 +71,9 @@ nodes:
     url: https://www.boe.es/buscar/act.php?id=BOE-A-2007-15984
     locator: "css:h3.documento-tit"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
     boe_id: BOE-A-2007-15984
   - id: rdl-8-2015
     type: Norm
@@ -76,8 +82,9 @@ nodes:
     url: https://www.boe.es/buscar/act.php?id=BOE-A-2015-11724
     locator: "css:h3.documento-tit"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
     boe_id: BOE-A-2015-11724
   - id: rd-84-1996
     type: Norm
@@ -86,6 +93,7 @@ nodes:
     url: https://www.boe.es/buscar/act.php?id=BOE-A-1996-4447
     locator: "css:h3.documento-tit"
     scope: state
-    status: needs_review
-    last_verified: "2026-12-24"
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
     boe_id: BOE-A-1996-4447
