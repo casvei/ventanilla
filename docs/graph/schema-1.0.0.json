@@ -1,0 +1,1636 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "variables": {
+      "anyOf": [
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/variable"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "nodes": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "$ref": "#/$defs/LifeEvent"
+          },
+          {
+            "$ref": "#/$defs/Procedure"
+          },
+          {
+            "$ref": "#/$defs/Step"
+          },
+          {
+            "$ref": "#/$defs/Document"
+          },
+          {
+            "$ref": "#/$defs/FormOrFee"
+          },
+          {
+            "$ref": "#/$defs/Requirement"
+          },
+          {
+            "$ref": "#/$defs/Agency"
+          },
+          {
+            "$ref": "#/$defs/Channel"
+          },
+          {
+            "$ref": "#/$defs/Norm"
+          },
+          {
+            "$ref": "#/$defs/Article"
+          },
+          {
+            "$ref": "#/$defs/OfficialPage"
+          }
+        ]
+      }
+    }
+  },
+  "required": [
+    "nodes"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "variable": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+            },
+            "question": {
+              "type": "string"
+            },
+            "type": {
+              "const": "boolean"
+            }
+          },
+          "required": [
+            "id",
+            "question",
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+            },
+            "question": {
+              "type": "string"
+            },
+            "type": {
+              "const": "enum"
+            },
+            "values": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "minItems": 1
+            }
+          },
+          "required": [
+            "id",
+            "question",
+            "type",
+            "values"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "condition": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "var": {
+              "type": "string"
+            },
+            "equals": {
+              "type": [
+                "boolean",
+                "string"
+              ]
+            }
+          },
+          "required": [
+            "var",
+            "equals"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "var": {
+              "type": "string"
+            },
+            "in": {
+              "type": "array",
+              "items": {
+                "type": [
+                  "boolean",
+                  "string"
+                ]
+              },
+              "minItems": 1
+            }
+          },
+          "required": [
+            "var",
+            "in"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "and": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/condition"
+              },
+              "minItems": 1
+            }
+          },
+          "required": [
+            "and"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "or": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/condition"
+              },
+              "minItems": 1
+            }
+          },
+          "required": [
+            "or"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "not": {
+              "$ref": "#/$defs/condition"
+            }
+          },
+          "required": [
+            "not"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "LifeEvent": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "LifeEvent"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+        },
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^https://\\S+$"
+        },
+        "fallback_url": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^https://\\S+$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "locator": {
+          "type": "string",
+          "pattern": "^(boe:[A-Za-z0-9-]+|css:.+|heading:.+|page)$"
+        },
+        "scope": {
+          "type": "string",
+          "pattern": "^(state|community:(0[1-9]|1[0-9])|municipality:(0[1-9]|[1-4][0-9]|5[0-2])[0-9]{3})$"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "ok",
+            "needs_review",
+            "link_degraded",
+            "unverifiable",
+            "withdrawn"
+          ]
+        },
+        "last_verified": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reviewer": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "relations": {
+          "type": "object",
+          "properties": {
+            "involves": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "to": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+                  },
+                  "one_of": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "to"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "title",
+        "description",
+        "url",
+        "locator",
+        "scope",
+        "status"
+      ],
+      "additionalProperties": false
+    },
+    "Procedure": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "Procedure"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+        },
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^https://\\S+$"
+        },
+        "fallback_url": {
+          "type": "string",
+          "pattern": "^https://\\S+$"
+        },
+        "locator": {
+          "type": "string",
+          "pattern": "^(boe:[A-Za-z0-9-]+|css:.+|heading:.+|page)$"
+        },
+        "scope": {
+          "type": "string",
+          "pattern": "^(state|community:(0[1-9]|1[0-9])|municipality:(0[1-9]|[1-4][0-9]|5[0-2])[0-9]{3})$"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "ok",
+            "needs_review",
+            "link_degraded",
+            "unverifiable",
+            "withdrawn"
+          ]
+        },
+        "last_verified": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reviewer": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "relations": {
+          "type": "object",
+          "properties": {
+            "has_step": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "to": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+                  },
+                  "one_of": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "to"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "requires": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "to": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+                  },
+                  "one_of": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "to"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "applies_if": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "to": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+                  },
+                  "one_of": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "to"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "triggers_obligation": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "to": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+                  },
+                  "one_of": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "to"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "competence_of": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "to": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+                  },
+                  "one_of": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "to"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "regulated_by": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "to": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+                  },
+                  "one_of": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "to"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "title",
+        "description",
+        "url",
+        "fallback_url",
+        "locator",
+        "scope",
+        "status"
+      ],
+      "additionalProperties": false
+    },
+    "Step": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "Step"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+        },
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^https://\\S+$"
+        },
+        "fallback_url": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^https://\\S+$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "locator": {
+          "type": "string",
+          "pattern": "^(boe:[A-Za-z0-9-]+|css:.+|heading:.+|page)$"
+        },
+        "scope": {
+          "type": "string",
+          "pattern": "^(state|community:(0[1-9]|1[0-9])|municipality:(0[1-9]|[1-4][0-9]|5[0-2])[0-9]{3})$"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "ok",
+            "needs_review",
+            "link_degraded",
+            "unverifiable",
+            "withdrawn"
+          ]
+        },
+        "last_verified": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reviewer": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "deadline_text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "relations": {
+          "type": "object",
+          "properties": {
+            "precedes": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "to": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+                  },
+                  "one_of": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "to"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "requires": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "to": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+                  },
+                  "one_of": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "to"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "applies_if": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "to": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+                  },
+                  "one_of": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "to"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "via": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "to": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+                  },
+                  "one_of": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "to"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "done_at": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "to": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+                  },
+                  "one_of": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "to"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "title",
+        "description",
+        "url",
+        "locator",
+        "scope",
+        "status"
+      ],
+      "additionalProperties": false
+    },
+    "Document": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "Document"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+        },
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^https://\\S+$"
+        },
+        "fallback_url": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^https://\\S+$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "locator": {
+          "type": "string",
+          "pattern": "^(boe:[A-Za-z0-9-]+|css:.+|heading:.+|page)$"
+        },
+        "scope": {
+          "type": "string",
+          "pattern": "^(state|community:(0[1-9]|1[0-9])|municipality:(0[1-9]|[1-4][0-9]|5[0-2])[0-9]{3})$"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "ok",
+            "needs_review",
+            "link_degraded",
+            "unverifiable",
+            "withdrawn"
+          ]
+        },
+        "last_verified": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reviewer": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "relations": {
+          "type": "object",
+          "properties": {
+            "applies_if": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "to": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+                  },
+                  "one_of": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "to"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "title",
+        "description",
+        "url",
+        "locator",
+        "scope",
+        "status"
+      ],
+      "additionalProperties": false
+    },
+    "FormOrFee": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "FormOrFee"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+        },
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^https://\\S+$"
+        },
+        "fallback_url": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^https://\\S+$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "locator": {
+          "type": "string",
+          "pattern": "^(boe:[A-Za-z0-9-]+|css:.+|heading:.+|page)$"
+        },
+        "scope": {
+          "type": "string",
+          "pattern": "^(state|community:(0[1-9]|1[0-9])|municipality:(0[1-9]|[1-4][0-9]|5[0-2])[0-9]{3})$"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "ok",
+            "needs_review",
+            "link_degraded",
+            "unverifiable",
+            "withdrawn"
+          ]
+        },
+        "last_verified": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reviewer": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "code": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "relations": {
+          "type": "object",
+          "properties": {
+            "applies_if": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "to": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+                  },
+                  "one_of": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "to"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "title",
+        "description",
+        "url",
+        "locator",
+        "scope",
+        "status"
+      ],
+      "additionalProperties": false
+    },
+    "Requirement": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "Requirement"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+        },
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^https://\\S+$"
+        },
+        "fallback_url": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^https://\\S+$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "locator": {
+          "type": "string",
+          "pattern": "^(boe:[A-Za-z0-9-]+|css:.+|heading:.+|page)$"
+        },
+        "scope": {
+          "type": "string",
+          "pattern": "^(state|community:(0[1-9]|1[0-9])|municipality:(0[1-9]|[1-4][0-9]|5[0-2])[0-9]{3})$"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "ok",
+            "needs_review",
+            "link_degraded",
+            "unverifiable",
+            "withdrawn"
+          ]
+        },
+        "last_verified": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reviewer": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "condition": {
+          "$ref": "#/$defs/condition"
+        },
+        "relations": {
+          "type": "object",
+          "properties": {},
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "title",
+        "description",
+        "url",
+        "locator",
+        "scope",
+        "status",
+        "condition"
+      ],
+      "additionalProperties": false
+    },
+    "Agency": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "Agency"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+        },
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^https://\\S+$"
+        },
+        "fallback_url": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^https://\\S+$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "locator": {
+          "type": "string",
+          "pattern": "^(boe:[A-Za-z0-9-]+|css:.+|heading:.+|page)$"
+        },
+        "scope": {
+          "type": "string",
+          "pattern": "^(state|community:(0[1-9]|1[0-9])|municipality:(0[1-9]|[1-4][0-9]|5[0-2])[0-9]{3})$"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "ok",
+            "needs_review",
+            "link_degraded",
+            "unverifiable",
+            "withdrawn"
+          ]
+        },
+        "last_verified": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reviewer": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "relations": {
+          "type": "object",
+          "properties": {},
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "title",
+        "description",
+        "url",
+        "locator",
+        "scope",
+        "status"
+      ],
+      "additionalProperties": false
+    },
+    "Channel": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "Channel"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+        },
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^https://\\S+$"
+        },
+        "fallback_url": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^https://\\S+$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "locator": {
+          "type": "string",
+          "pattern": "^(boe:[A-Za-z0-9-]+|css:.+|heading:.+|page)$"
+        },
+        "scope": {
+          "type": "string",
+          "pattern": "^(state|community:(0[1-9]|1[0-9])|municipality:(0[1-9]|[1-4][0-9]|5[0-2])[0-9]{3})$"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "ok",
+            "needs_review",
+            "link_degraded",
+            "unverifiable",
+            "withdrawn"
+          ]
+        },
+        "last_verified": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reviewer": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "clave",
+            "certificate",
+            "appointment",
+            "in_person",
+            "online",
+            "phone",
+            "post"
+          ]
+        },
+        "relations": {
+          "type": "object",
+          "properties": {
+            "applies_if": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "to": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+                  },
+                  "one_of": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "to"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "title",
+        "description",
+        "url",
+        "locator",
+        "scope",
+        "status",
+        "kind"
+      ],
+      "additionalProperties": false
+    },
+    "Norm": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "Norm"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+        },
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^https://\\S+$"
+        },
+        "fallback_url": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^https://\\S+$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "locator": {
+          "type": "string",
+          "pattern": "^(boe:[A-Za-z0-9-]+|css:.+|heading:.+|page)$"
+        },
+        "scope": {
+          "type": "string",
+          "pattern": "^(state|community:(0[1-9]|1[0-9])|municipality:(0[1-9]|[1-4][0-9]|5[0-2])[0-9]{3})$"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "ok",
+            "needs_review",
+            "link_degraded",
+            "unverifiable",
+            "withdrawn"
+          ]
+        },
+        "last_verified": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reviewer": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "boe_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "relations": {
+          "type": "object",
+          "properties": {},
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "title",
+        "description",
+        "url",
+        "locator",
+        "scope",
+        "status"
+      ],
+      "additionalProperties": false
+    },
+    "Article": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "Article"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+        },
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^https://\\S+$"
+        },
+        "fallback_url": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^https://\\S+$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "locator": {
+          "type": "string",
+          "pattern": "^(boe:[A-Za-z0-9-]+|css:.+|heading:.+|page)$"
+        },
+        "scope": {
+          "type": "string",
+          "pattern": "^(state|community:(0[1-9]|1[0-9])|municipality:(0[1-9]|[1-4][0-9]|5[0-2])[0-9]{3})$"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "ok",
+            "needs_review",
+            "link_degraded",
+            "unverifiable",
+            "withdrawn"
+          ]
+        },
+        "last_verified": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reviewer": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "relations": {
+          "type": "object",
+          "properties": {
+            "part_of": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "to": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+                  },
+                  "one_of": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "to"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "title",
+        "description",
+        "url",
+        "locator",
+        "scope",
+        "status"
+      ],
+      "additionalProperties": false
+    },
+    "OfficialPage": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "OfficialPage"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+        },
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^https://\\S+$"
+        },
+        "fallback_url": {
+          "type": "string",
+          "pattern": "^https://\\S+$"
+        },
+        "locator": {
+          "type": "string",
+          "pattern": "^(boe:[A-Za-z0-9-]+|css:.+|heading:.+|page)$"
+        },
+        "scope": {
+          "type": "string",
+          "pattern": "^(state|community:(0[1-9]|1[0-9])|municipality:(0[1-9]|[1-4][0-9]|5[0-2])[0-9]{3})$"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "ok",
+            "needs_review",
+            "link_degraded",
+            "unverifiable",
+            "withdrawn"
+          ]
+        },
+        "last_verified": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reviewer": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "relations": {
+          "type": "object",
+          "properties": {},
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "title",
+        "description",
+        "url",
+        "fallback_url",
+        "locator",
+        "scope",
+        "status"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

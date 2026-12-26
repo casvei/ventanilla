@@ -1,0 +1,11 @@
+nodes:
+  - id: step-a
+    type: Step
+    title: A title
+    description: Does a thing.
+    url: https://example.org/step-a
+    locator: page
+    scope: state
+    status: ok
+    last_verified: 2026-01-15
+    reviewer: ''
