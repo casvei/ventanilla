@@ -1,0 +1,29 @@
+nodes:
+  - id: vat-quarterly-return
+    type: Procedure
+    title: "Autoliquidación trimestral del IVA"
+    description: "Obligación de declarar periódicamente el IVA, en general por trimestres con el modelo 303. Que exista, con qué periodicidad y con qué reglas depende de la actividad y del régimen de IVA. En el caso trimestral, los tres primeros trimestres se presentan del 1 al 20 de abril, julio y octubre, y el cuarto del 1 al 30 de enero. Esta ficha solo señala la obligación: no recoge los pasos para presentarla."
+    url: https://sede.agenciatributaria.gob.es/Sede/procedimientoini/G414.shtml
+    fallback_url: https://sede.agenciatributaria.gob.es/Sede/todas-gestiones/impuestos-tasas/iva/modelo-303-iva-autoliquidacion_/instrucciones-2026.html
+    locator: "heading:Modelo 303. IVA. Autoliquidación."
+    scope: state
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
+    relations:
+      competence_of:
+        - {to: aeat}
+  - id: income-tax-instalment
+    type: Procedure
+    title: "Pago fraccionado del IRPF"
+    description: "Obligación de ingresar pagos a cuenta del IRPF por la actividad económica, tanto en estimación directa como en objetiva: el método solo decide el modelo (130 en directa, 131 en objetiva). Hay excepciones. Por ejemplo, en actividades profesionales, si al menos el 70 % de los ingresos de la actividad en el año natural anterior tuvo retención o ingreso a cuenta. Otra, desde el 1 de enero de 2027: actividades en estimación directa que no sean agrícolas, ganaderas, forestales ni pesqueras, si la cifra neta de negocios de la última declaración del IRPF presentada es inferior a 85.000 euros anuales y se han devuelto todos los pagos fraccionados de ese periodo. Esta ficha solo señala la obligación: no recoge los pasos para presentarla."
+    url: https://sede.agenciatributaria.gob.es/Sede/irpf/retenciones-ingresos-cuenta-pagos-fraccionados/pagos-fraccionados.html
+    fallback_url: https://sede.agenciatributaria.gob.es/Sede/procedimientoini/G601.shtml
+    locator: "heading:Cuándo tienes que realizar pagos fraccionados"
+    scope: state
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
+    relations:
+      competence_of:
+        - {to: aeat}

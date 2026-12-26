@@ -1,0 +1,147 @@
+nodes:
+  - id: rd-2822-1998-art-32
+    type: Article
+    title: "Real Decreto 2822/1998, artículo 32"
+    description: "Notificación de la transmisión y solicitud del nuevo titular."
+    url: https://www.boe.es/buscar/act.php?id=BOE-A-1999-1826
+    locator: "boe:a32"
+    scope: state
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
+    relations:
+      part_of:
+        - {to: rd-2822-1998}
+  - id: rdleg-1-1993-art-7
+    type: Article
+    title: "Real Decreto Legislativo 1/1993, artículo 7"
+    description: "Transmisiones patrimoniales sujetas al impuesto."
+    url: https://www.boe.es/buscar/act.php?id=BOE-A-1993-25359
+    locator: "boe:a7"
+    scope: state
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
+    relations:
+      part_of:
+        - {to: rdleg-1-1993}
+  - id: rdleg-1-1993-art-8
+    type: Article
+    title: "Real Decreto Legislativo 1/1993, artículo 8"
+    description: "Quién está obligado a pagar el impuesto."
+    url: https://www.boe.es/buscar/act.php?id=BOE-A-1993-25359
+    locator: "boe:a8"
+    scope: state
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
+    relations:
+      part_of:
+        - {to: rdleg-1-1993}
+  - id: rdleg-1-1993-art-11
+    type: Article
+    title: "Real Decreto Legislativo 1/1993, artículo 11"
+    description: "Tipos de gravamen."
+    url: https://www.boe.es/buscar/act.php?id=BOE-A-1993-25359
+    locator: "boe:a11"
+    scope: state
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
+    relations:
+      part_of:
+        - {to: rdleg-1-1993}
+  - id: rd-828-1995-art-102
+    type: Article
+    title: "Real Decreto 828/1995, artículo 102"
+    description: "Plazo para presentar la autoliquidación."
+    url: https://www.boe.es/buscar/act.php?id=BOE-A-1995-15071
+    locator: "boe:a102"
+    scope: state
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
+    relations:
+      part_of:
+        - {to: rd-828-1995}
+  - id: rdleg-2-2004-art-99
+    type: Article
+    title: "Real Decreto Legislativo 2/2004, artículo 99"
+    description: "Acreditación del pago del impuesto de circulación ante Tráfico."
+    url: https://www.boe.es/buscar/act.php?id=BOE-A-2004-4214
+    locator: "boe:a99"
+    scope: state
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
+    relations:
+      part_of:
+        - {to: rdleg-2-2004}
+  - id: rdleg-8-2004-art-2
+    type: Article
+    title: "Real Decreto Legislativo 8/2004, artículo 2"
+    description: "Obligación de asegurar el vehículo."
+    url: https://www.boe.es/buscar/act.php?id=BOE-A-2004-18911
+    locator: "boe:a2"
+    scope: state
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
+    relations:
+      part_of:
+        - {to: rdleg-8-2004}
+  - id: rd-2822-1998
+    type: Norm
+    title: "Real Decreto 2822/1998"
+    description: "Reglamento General de Vehículos."
+    url: https://www.boe.es/buscar/act.php?id=BOE-A-1999-1826
+    locator: "css:h3.documento-tit"
+    scope: state
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
+    boe_id: BOE-A-1999-1826
+  - id: rdleg-1-1993
+    type: Norm
+    title: "Real Decreto Legislativo 1/1993"
+    description: "Texto refundido del impuesto sobre transmisiones patrimoniales y actos jurídicos documentados."
+    url: https://www.boe.es/buscar/act.php?id=BOE-A-1993-25359
+    locator: "css:h3.documento-tit"
+    scope: state
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
+    boe_id: BOE-A-1993-25359
+  - id: rd-828-1995
+    type: Norm
+    title: "Real Decreto 828/1995"
+    description: "Reglamento del impuesto sobre transmisiones patrimoniales y actos jurídicos documentados."
+    url: https://www.boe.es/buscar/act.php?id=BOE-A-1995-15071
+    locator: "css:h3.documento-tit"
+    scope: state
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
+    boe_id: BOE-A-1995-15071
+  - id: rdleg-2-2004
+    type: Norm
+    title: "Real Decreto Legislativo 2/2004"
+    description: "Texto refundido de la Ley Reguladora de las Haciendas Locales."
+    url: https://www.boe.es/buscar/act.php?id=BOE-A-2004-4214
+    locator: "css:h3.documento-tit"
+    scope: state
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
+    boe_id: BOE-A-2004-4214
+  - id: rdleg-8-2004
+    type: Norm
+    title: "Real Decreto Legislativo 8/2004"
+    description: "Texto refundido sobre responsabilidad civil y seguro en la circulación de vehículos a motor."
+    url: https://www.boe.es/buscar/act.php?id=BOE-A-2004-18911
+    locator: "css:h3.documento-tit"
+    scope: state
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
+    boe_id: BOE-A-2004-18911

@@ -1,0 +1,49 @@
+nodes:
+  - id: clave-registration
+    type: Procedure
+    title: "Registro en Cl@ve"
+    description: "Alta en el sistema de identificación electrónica Cl@ve, por internet o en una oficina. Hay un nivel básico y uno avanzado; el básico no vale para todos los trámites."
+    url: https://clave.gob.es/registro/como-puedo-registrarme
+    fallback_url: https://sede.agenciatributaria.gob.es/Sede/procedimientoini/GC27.shtml
+    locator: "heading:¿Cómo puedo registrarme?"
+    scope: state
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
+    relations:
+      has_step:
+        - {to: register-in-clave}
+  - id: register-in-clave
+    type: Step
+    title: "Registrarse en Cl@ve"
+    description: "Nivel básico: por internet con videoidentificación automática o con carta de invitación. Nivel avanzado: videoidentificación revisada por un empleado público, certificado o DNI electrónico (una vía más, no la única) o en persona en una oficina de registro."
+    url: https://clave.gob.es/registro/como-puedo-registrarme
+    locator: "heading:¿Cómo puedo registrarme?"
+    scope: state
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
+  - id: digital-certificate
+    type: Procedure
+    title: "Certificado electrónico de persona física"
+    description: "Obtención del certificado FNMT de ciudadano, para personas mayores de edad o menores emancipadas con DNI o NIE. Hay cuatro formas de obtenerlo: con identificación por vídeo, en persona en una oficina, con DNI electrónico o con un dispositivo móvil."
+    url: https://www.sede.fnmt.gob.es/certificados/persona-fisica
+    fallback_url: https://www.sede.fnmt.gob.es/certificados/persona-fisica/obtener-certificado-software
+    locator: "heading:Certificado Electrónico de Ciudadano"
+    scope: state
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
+    relations:
+      has_step:
+        - {to: obtain-digital-certificate}
+  - id: obtain-digital-certificate
+    type: Step
+    title: "Solicitar, acreditar la identidad y descargar el certificado"
+    description: "En la modalidad presencial: preparar el equipo, pedir el certificado por internet, acreditar la identidad en una oficina con el código de solicitud y descargarlo. El resultado es el certificado instalado."
+    url: https://www.sede.fnmt.gob.es/certificados/persona-fisica/obtener-certificado-software
+    locator: "heading:Obtener Certificado con acreditación presencial"
+    scope: state
+    status: ok
+    reviewer: casvei
+    last_verified: "2026-12-25"
