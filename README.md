@@ -5,7 +5,7 @@ Working name. Guidance on Spanish public-administration procedures: a versioned 
 ## Layout
 
 - `packages/graph-schema`: graph schema package (`@ventanilla/graph-schema`).
-- `packages/path`: path package, skeleton only (`@ventanilla/path`).
+- `packages/path`: deterministic path through the graph; error and graph types only so far (`@ventanilla/path`).
 - Root: pnpm workspace (`pnpm-workspace.yaml`), ESLint flat config (`eslint.config.mjs`), `Makefile`.
 - [`docs/field-analysis.md`](docs/field-analysis.md): field analysis of real procedures against the initial vocabulary.
 - [`docs/graph/`](docs/graph/): graph vocabulary, format, and schema.
