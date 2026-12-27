@@ -1,6 +1,6 @@
 import type { ModelEdge, ModelNode } from '@ventanilla/graph-schema';
 import { allOf, anyOf, type Applicability } from './conditions.ts';
-import { compare, isLive, item, type Choice, type Index } from './notebook.ts';
+import { compare, isLive, item, PREREQUISITE, type Choice, type Index } from './notebook.ts';
 import { orderSteps } from './order.ts';
 
 interface Option {
@@ -18,14 +18,14 @@ const precedes = (from: string, to: string): ModelEdge => ({ from, type: 'preced
 
 // The procedures reached from `start` through `requires` edges without a group,
 // each with the ones that ask for it.
-function chainOf(index: Index, start: string): Map<string, Set<string>> {
+export function chainOf(index: Index, start: string): Map<string, Set<string>> {
   const askers = new Map<string, Set<string>>([[start, new Set()]]);
   // A Map yields the keys added while it is being iterated, so this walks the whole chain.
   for (const from of askers.keys()) {
     const plain = index.edges(from, 'requires').filter((edge) => edge.one_of === undefined);
     for (const { to } of plain) {
       const node = index.nodes.get(to);
-      if (node?.type !== 'Procedure' || !isLive(node)) continue;
+      if (node?.type !== PREREQUISITE || !isLive(node)) continue;
       const known = askers.get(to);
       if (known) known.add(from);
       else askers.set(to, new Set([from]));
@@ -60,7 +60,7 @@ function groupsOf(index: Index, chain: Map<string, Applicability>): Map<string, 
     for (const edge of index.edges(holder, 'requires')) {
       const node = index.nodes.get(edge.to);
       const name = edge.one_of;
-      if (typeof name !== 'string' || node?.type !== 'Procedure' || !isLive(node)) continue;
+      if (typeof name !== 'string' || node?.type !== PREREQUISITE || !isLive(node)) continue;
       const result = allOf([index.applies(node.id), holderApplies]);
       if (result.applies === 'no') continue;
       const options = named.get(name) ?? new Map<string, Option>();
