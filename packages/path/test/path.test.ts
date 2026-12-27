@@ -147,6 +147,7 @@ describe('shape of the notebook', () => {
     expect(keys(notebook)).toEqual(
       sorted(
         'graph_version',
+        'fingerprint',
         'procedure',
         'applies',
         'pending',
@@ -180,6 +181,8 @@ describe('shape of the notebook', () => {
         'last_verified',
         'applies',
         'pending',
+        'content_hash',
+        'status_hash',
       ),
     );
     expect(keys(notebook.steps[0].official_pages[0])).toEqual(
