@@ -192,7 +192,7 @@ Hashes detect change. They are 64-bit, non-cryptographic, and protect nothing: t
 ### Other limits
 
 - Callers pass only the answers of the procedure's own variables. The path accepts any declared variable of the graph and does not check which procedure uses it.
-- Statuses are not propagated. A `needs_review` or `withdrawn` status on a prerequisite, step or page does not change any `applies` value; it shows only in `status` fields and in `status_hash`.
+- Statuses are not propagated. `needs_review`, `link_degraded` and `unverifiable` do not change any `applies` value. They show in the `status` field of each node the notebook lists and, for a step or anything the step shows, in the `status_hash` of the step. `withdrawn` is different: see [Withdrawn nodes](#withdrawn-nodes).
 - The path writes no texts of its own. Titles, descriptions, questions and addresses come from the graph. The messages of `PathError` are developer diagnostics, not wording for people.
 - A small wording fix counts as a change. Any change to a title, description, address or document of a step changes its `content_hash`, so a stored state reports the step as `modified`.
 - A new target type for `requires` needs a change in the path. The accepted targets are the `TARGETS` table in `src/notebook.ts`. A `requires` edge to any other type is ignored until that table changes.
