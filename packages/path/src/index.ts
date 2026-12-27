@@ -1,16 +1,7 @@
-// Skeleton: the error type and the graph type only. Path logic is not implemented yet.
+// Public surface: the notebook state codec, the error type and the graph type. Path logic is not implemented yet.
 import type { GraphModel } from '@ventanilla/graph-schema';
 
-type PathErrorCode = 'unknown_procedure' | 'cycle' | 'malformed_state' | 'unsupported_state_version';
-
-export class PathError extends Error {
-  readonly code: PathErrorCode;
-
-  constructor(code: PathErrorCode, message: string) {
-    super(message);
-    this.code = code;
-    this.name = 'PathError';
-  }
-}
+export { PathError, type PathErrorCode } from './errors.ts';
+export { decodeState, encodeState, type NotebookState } from './state.ts';
 
 export type PathGraph = GraphModel & { graph_version: string };
