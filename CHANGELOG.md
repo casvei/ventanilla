@@ -4,6 +4,21 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.2.0] - 2026-12-27
+
+### Added
+- feat(path): add the packages/path skeleton with its purity and browser guards
+- feat(path): add subgraphFor, fingerprints and diffNotebook
+- feat(path): pnpm path command line
+
+### Changed
+- Condition evaluation and step ordering
+- Notebook state codec for the URL fragment
+- `procedurePath` and the `Notebook`
+- test(path): epic acceptance, benchmark and contract docs
+
+### Contract changes
+- contract changes: unavailable (missing api section)
 ## [0.1.0] - 2026-12-25
 
 ### Changed
