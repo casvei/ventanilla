@@ -25,6 +25,13 @@ pnpm install
 - `make harness`: lint, typecheck, validate `graph/`, and test.
 - `pnpm graph validate [--json] <dir|file>...`: validate graphs and print one `OK` line per valid graph, or one line per error (`<file>:<line> <path>: <message>`). A directory is read as one graph, using its own `vocabulary.yaml` if it has one and `graph/vocabulary.yaml` otherwise; a file uses `graph/vocabulary.yaml`. `--json` prints all errors as one JSON array. Exits 1 on any error or missing path.
 
+- `pnpm path <procedure> [--answers <variable>=<value>]... [--graph <dir>] [--json]`: print the notebook of a procedure: its pending questions, prerequisites, steps and obligations. Text by default; `--json` prints the notebook. `--answers` is repeatable; a boolean takes `true` or `false`, an enum one of its values. `--graph` defaults to the repo's `graph/`.
+- `pnpm path diff <old-graph> <new-graph> <procedure> [--answers <variable>=<value>]... [--json]`: print the steps of a procedure that changed between two graph directories. `--json` prints the diff (`{"steps": []}` when there are none).
+- `pnpm path encode <procedure> [--answers <variable>=<value>]... [--graph <dir>] [--checked <step>]...`: print the state of a notebook as one line of text: the answers and the steps ticked with `--checked`, repeatable.
+- `pnpm path decode <state>`: print the state from `encode` as JSON. Takes no options.
+
+Any mistake prints one message on stderr and exits 1.
+
 `make` runs `pnpm install --frozen-lockfile` first when `pnpm-lock.yaml` is newer than the last install.
 
 ## Licences
