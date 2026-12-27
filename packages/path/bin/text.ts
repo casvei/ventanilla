@@ -83,10 +83,7 @@ export function renderNotebook(notebook: Notebook): string {
     return blocks([head]);
   }
 
-  // The procedure's own unknown variables are already named on its `Depends on` line.
-  const questions = notebook.pending_questions
-    .filter((variable) => !notebook.pending.includes(variable.id))
-    .map(question);
+  const questions = notebook.pending_questions.map(question);
   const prerequisites = notebook.prerequisites.flatMap((group) => choice(group, ''));
   const steps = notebook.steps.flatMap((current, index) => step(current, index + 1));
   const obligations = notebook.obligations.flatMap((element) => item(element, ''));

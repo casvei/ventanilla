@@ -222,7 +222,11 @@ describe('pnpm path <procedure>', () => {
 
   test('AC-2: unknown applicability of the procedure comes before the rest', SLOW, () => {
     const lines = linesOf(ok(cli(['sample-gated-procedure', '--graph', fixtureCopy()])));
-    expect(lines.slice(1).sort()).toEqual(['Depends on: has-permit', 'Status: needs_review']);
+    expect(lines.slice(1, 3).sort()).toEqual(['Depends on: has-permit', 'Status: needs_review']);
+    expect(lines.slice(3)).toEqual([
+      'Pending questions:',
+      '- Do you have a sample permit? (has-permit: true | false)',
+    ]);
   });
 
   test('AC-2: a withdrawn procedure', SLOW, () => {
