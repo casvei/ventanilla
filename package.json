@@ -11,7 +11,9 @@
     "lint": "eslint .",
     "typecheck": "pnpm -r run typecheck",
     "test": "vitest run",
-    "graph": "node packages/graph-schema/bin/graph.ts"
+    "graph": "node packages/graph-schema/bin/graph.ts",
+    "path": "node packages/path/bin/path.ts",
+    "path:bench": "node packages/path/bench/path.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

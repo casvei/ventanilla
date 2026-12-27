@@ -1,0 +1,200 @@
+# Fictitious graph for the command line tests: an enum value with accents, a space and a comma,
+# and every part of the text output. The test copies it next to graph/vocabulary.yaml.
+variables:
+  - id: has-permit
+    question: Do you have a sample permit?
+    type: boolean
+  - id: work-mode
+    question: How do you work?
+    type: enum
+    values: ["Técnico, por cuenta propia", "Empleado", "modo=mixto"]
+nodes:
+  - id: sample-procedure
+    type: Procedure
+    title: "Sample procedure"
+    description: "Fictitious node."
+    url: https://example.org/sample-procedure
+    fallback_url: https://example.org/sample-procedure/other
+    locator: page
+    scope: state
+    status: needs_review
+    relations:
+      requires:
+        - {to: sample-account}
+        - {to: sample-card, one_of: identity}
+        - {to: sample-certificate, one_of: identity}
+      has_step:
+        - {to: sample-step-one}
+        - {to: sample-step-two}
+      triggers_obligation:
+        - {to: sample-return}
+  - id: sample-account
+    type: Procedure
+    title: "Sample account"
+    description: "Fictitious node."
+    url: https://example.org/sample-account
+    fallback_url: https://example.org/sample-account/other
+    locator: page
+    scope: state
+    status: needs_review
+  - id: sample-card
+    type: Procedure
+    title: "Sample card"
+    description: "Fictitious node."
+    url: https://example.org/sample-card
+    fallback_url: https://example.org/sample-card/other
+    locator: page
+    scope: state
+    status: needs_review
+  - id: sample-certificate
+    type: Procedure
+    title: "Sample certificate"
+    description: "Fictitious node."
+    url: https://example.org/sample-certificate
+    fallback_url: https://example.org/sample-certificate/other
+    locator: page
+    scope: state
+    status: needs_review
+  - id: sample-return
+    type: Procedure
+    title: "Sample return"
+    description: "Fictitious node."
+    url: https://example.org/sample-return
+    fallback_url: https://example.org/sample-return/other
+    locator: page
+    scope: state
+    status: needs_review
+  - id: sample-step-one
+    type: Step
+    title: "Sample step one"
+    description: "First line.\nSecond line."
+    url: https://example.org/sample-step-one
+    locator: page
+    scope: state
+    status: needs_review
+    deadline_text: "Within ten days."
+    relations:
+      precedes:
+        - {to: sample-step-two}
+      requires:
+        - {to: sample-form}
+        - {to: sample-proof, one_of: proof}
+        - {to: sample-permit-copy, one_of: proof}
+      via:
+        - {to: sample-channel}
+      done_at:
+        - {to: sample-page-a}
+        - {to: sample-page-b}
+  - id: sample-step-two
+    type: Step
+    title: "Sample step two"
+    description: "Fictitious node."
+    url: https://example.org/sample-step-two
+    locator: page
+    scope: state
+    status: needs_review
+    relations:
+      applies_if:
+        - {to: sample-technician}
+  - id: sample-form
+    type: FormOrFee
+    title: "Sample form"
+    description: "Fictitious node."
+    url: https://example.org/sample-form
+    locator: page
+    scope: state
+    status: needs_review
+  - id: sample-proof
+    type: Document
+    title: "Sample proof"
+    description: "Fictitious node."
+    url: https://example.org/sample-proof
+    locator: page
+    scope: state
+    status: needs_review
+  - id: sample-permit-copy
+    type: Document
+    title: "Sample permit copy"
+    description: "Fictitious node."
+    url: https://example.org/sample-permit-copy
+    locator: page
+    scope: state
+    status: needs_review
+    relations:
+      applies_if:
+        - {to: sample-with-permit}
+  - id: sample-channel
+    type: Channel
+    title: "Sample channel"
+    description: "Fictitious node."
+    url: https://example.org/sample-channel
+    locator: page
+    scope: state
+    status: needs_review
+    kind: online
+  - id: sample-page-a
+    type: OfficialPage
+    title: "Sample page A"
+    description: "Fictitious node."
+    url: https://example.org/sample-page-a
+    fallback_url: https://example.org/sample-page-a/other
+    locator: page
+    scope: state
+    status: needs_review
+  - id: sample-page-b
+    type: OfficialPage
+    title: "Sample page B"
+    description: "Fictitious node."
+    url: https://example.org/sample-page-b
+    fallback_url: https://example.org/sample-page-b/other
+    locator: page
+    scope: state
+    status: link_degraded
+  - id: sample-technician
+    type: Requirement
+    title: "Sample technician"
+    description: "Fictitious node."
+    url: https://example.org/sample-technician
+    locator: page
+    scope: state
+    status: needs_review
+    condition: {var: work-mode, equals: "Técnico, por cuenta propia"}
+  - id: sample-with-permit
+    type: Requirement
+    title: "Sample with permit"
+    description: "Fictitious node."
+    url: https://example.org/sample-with-permit
+    locator: page
+    scope: state
+    status: needs_review
+    condition: {var: has-permit, equals: true}
+  - id: sample-gated-procedure
+    type: Procedure
+    title: "Sample gated procedure"
+    description: "Fictitious node."
+    url: https://example.org/sample-gated-procedure
+    fallback_url: https://example.org/sample-gated-procedure/other
+    locator: page
+    scope: state
+    status: needs_review
+    relations:
+      applies_if:
+        - {to: sample-with-permit}
+  - id: sample-withdrawn-procedure
+    type: Procedure
+    title: "Sample withdrawn procedure"
+    description: "Fictitious node."
+    url: https://example.org/sample-withdrawn-procedure
+    fallback_url: https://example.org/sample-withdrawn-procedure/other
+    locator: page
+    scope: state
+    status: withdrawn
+  - id: sample-plain-procedure
+    type: Procedure
+    title: "Sample plain procedure"
+    description: "Fictitious node."
+    url: https://example.org/sample-plain-procedure
+    fallback_url: https://example.org/sample-plain-procedure/other
+    locator: page
+    scope: state
+    status: needs_review
