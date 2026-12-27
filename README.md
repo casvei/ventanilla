@@ -9,6 +9,7 @@ Working name. Guidance on Spanish public-administration procedures: a versioned 
 - Root: pnpm workspace (`pnpm-workspace.yaml`), ESLint flat config (`eslint.config.mjs`), `Makefile`.
 - [`docs/field-analysis.md`](docs/field-analysis.md): field analysis of real procedures against the initial vocabulary.
 - [`docs/graph/`](docs/graph/): graph vocabulary, format, and schema.
+- [`docs/path/`](docs/path/README.md): the path contract: functions, notebook, rules, state format and limits.
 
 ## Setup
 
@@ -31,6 +32,8 @@ pnpm install
 - `pnpm path decode <state>`: print the state from `encode` as JSON. Takes no options.
 
 Any mistake prints one message on stderr and exits 1.
+
+- `pnpm path:bench`: time `procedurePath` on the seed graph and on the synthetic graph of `packages/path/test/synthetic.ts`. Prints one line per graph with its nodes, runs and median ms; exits 1 when a median is 300 ms or more. Not part of `make test` or `make harness`.
 
 `make` runs `pnpm install --frozen-lockfile` first when `pnpm-lock.yaml` is newer than the last install.
 
