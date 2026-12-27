@@ -147,6 +147,7 @@ describe('shape of the notebook', () => {
     expect(keys(notebook)).toEqual(
       sorted(
         'graph_version',
+        'fingerprint',
         'procedure',
         'applies',
         'pending',
@@ -180,6 +181,8 @@ describe('shape of the notebook', () => {
         'last_verified',
         'applies',
         'pending',
+        'content_hash',
+        'status_hash',
       ),
     );
     expect(keys(notebook.steps[0].official_pages[0])).toEqual(
@@ -567,7 +570,22 @@ describe('other statuses', () => {
         ].find((item) => item.id === id);
         expect(own?.id).toBe(id);
         Object.assign(own ?? {}, { status });
-        expect(run(patch(full(), id, { status })), id).toEqual(expected);
+        const actual = run(patch(full(), id, { status }));
+        // By design a status changes the fingerprint, and the status hash of the steps that show it.
+        expect(actual.fingerprint, id).not.toBe(expected.fingerprint);
+        expected.fingerprint = actual.fingerprint;
+        expected.steps.forEach((step, i) => {
+          const shown = [
+            step,
+            ...step.requirements.flatMap((choice) => choice.options),
+            ...step.channels,
+            ...step.official_pages,
+          ].some((element) => element.id === id);
+          if (!shown) return;
+          expect(actual.steps[i].status_hash, id).not.toBe(step.status_hash);
+          step.status_hash = actual.steps[i].status_hash;
+        });
+        expect(actual, id).toEqual(expected);
       }
     },
   );

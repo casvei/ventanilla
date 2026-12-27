@@ -47,10 +47,13 @@ export interface NotebookStep {
   last_verified: string | null;
   applies: Applicability['applies'];
   pending: string[];
+  content_hash: string;
+  status_hash: string;
 }
 
 export interface Notebook {
   graph_version: string;
+  fingerprint: string;
   procedure: ProcedureInfo;
   applies: Applicability['applies'];
   pending: string[];
@@ -62,6 +65,18 @@ export interface Notebook {
   withdrawn_steps: string[];
   pending_questions: Variable[];
 }
+
+// The node type of a prerequisite, and the node types read for each relation.
+export const PREREQUISITE = 'Procedure';
+export const TARGETS = {
+  has_step: ['Step'],
+  step_requires: ['Document', 'FormOrFee'],
+  prerequisite: [PREREQUISITE],
+  via: ['Channel'],
+  done_at: ['OfficialPage'],
+  triggers_obligation: ['Procedure'],
+  applies_if: ['Requirement'],
+};
 
 // Default sort order: UTF-16 code unit.
 export const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);

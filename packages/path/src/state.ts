@@ -1,4 +1,5 @@
 import { PathError } from './errors.ts';
+import type { Notebook } from './notebook.ts';
 
 export type NotebookState = {
   procedure: string;
@@ -15,6 +16,22 @@ const HASH = /^[0-9a-f]+$/;
 const BASE64URL = /^[A-Za-z0-9_-]+$/;
 const PREFIX = /^(\d+)\./;
 const VERSION = 1;
+
+// What a link stores of a notebook: ids, ticks and hashes. Ids in `checked` that are not steps
+// of the notebook are ignored.
+export function notebookState(notebook: Notebook, checked: string[]): NotebookState {
+  const ticked = new Set(checked);
+  return {
+    procedure: notebook.procedure.id,
+    answers: { ...notebook.answers },
+    steps: notebook.steps.map(({ id, content_hash, status_hash }) => ({
+      id,
+      checked: ticked.has(id),
+      content_hash,
+      status_hash,
+    })),
+  };
+}
 
 export function encodeState(state: NotebookState): string {
   const answers = Object.fromEntries(
