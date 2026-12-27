@@ -1,5 +1,5 @@
 import type { ModelEdge } from '@ventanilla/graph-schema';
-import { PathError } from './index.ts';
+import { PathError } from './errors.ts';
 
 function add(map: Map<string, string[]>, key: string, value: string): void {
   map.set(key, [...(map.get(key) ?? []), value]);
