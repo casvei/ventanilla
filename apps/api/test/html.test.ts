@@ -86,6 +86,11 @@ describe('AC-1: the three kinds of locator', () => {
     expect(errorOf(await read(page(body), 'heading:A')).code).toBe('zone_not_found');
   });
 
+  test('AC-1: css: does not read markup written in the selector', async () => {
+    const result = await read(page('<main><p>one</p></main>'), 'css:<p>made up</p>');
+    expect(errorOf(result).code).toBe('zone_not_found');
+  });
+
   test.for(['', 'Page', 'pages', 'xpath://p', 'main', 'CSS:p', 'text:A'])(
     'AC-1: the locator "%s" is zone_not_found and nothing is requested',
     async (locator) => {

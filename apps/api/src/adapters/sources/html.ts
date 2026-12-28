@@ -148,7 +148,8 @@ export function createHtmlReader(deps: {
         if (parsed.selector.trim() === '') return fail('zone_not_found', 'the selector is empty');
         let match;
         try {
-          match = $(parsed.selector).first();
+          // find, not $(): that one builds elements out of a selector that is markup.
+          match = $.root().find(parsed.selector).first();
         } catch {
           return fail('zone_not_found', 'the selector cannot be parsed');
         }
