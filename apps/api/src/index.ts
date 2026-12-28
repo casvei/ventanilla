@@ -1,3 +1,8 @@
+export { createMemoryGraph } from './adapters/memory/graph.ts';
+export type { Db } from './adapters/postgres/db.ts';
+export { pgDb, pgliteDb } from './adapters/postgres/db.ts';
+export { createPostgresGraph } from './adapters/postgres/graph.ts';
+export { migrate } from './adapters/postgres/migrate.ts';
 export type { Config } from './config.ts';
 export { loadConfig } from './config.ts';
 export type { ClockPort } from './ports/clock.ts';
