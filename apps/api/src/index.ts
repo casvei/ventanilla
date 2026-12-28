@@ -12,6 +12,7 @@ export { createFetcher, type Fetched, type Transport } from './adapters/sources/
 export { createHtmlReader } from './adapters/sources/html.ts';
 export { transport } from './adapters/sources/transport.ts';
 export { contentHash, toText } from './adapters/sources/text.ts';
+export { createReadSource } from './app/read-source.ts';
 export type { Config } from './config.ts';
 export { loadConfig } from './config.ts';
 export type { ClockPort } from './ports/clock.ts';
