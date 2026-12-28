@@ -28,12 +28,17 @@ function linesOf($: CheerioAPI, start: Node): Line[] {
     lines.push({ text: current, heading });
     current = '';
   };
+  // A heading is one line: what would break it inside is a space.
+  const breakLine = () => {
+    if (heading === undefined) flush();
+    else current += ' ';
+  };
   const visit = (node: Node): void => {
     const $node = $(node);
-    if ($node.is('br')) return flush();
+    if ($node.is('br')) return breakLine();
     const level = HEADINGS.find((n) => $node.is(`h${n}`));
     const block = level !== undefined || $node.is(BLOCK);
-    if (block) flush();
+    if (block) breakLine();
     const outer = heading;
     if (level !== undefined) heading = level;
     const children = $node.contents();
@@ -42,9 +47,9 @@ function linesOf($: CheerioAPI, start: Node): Line[] {
     } else {
       for (const child of children.toArray()) visit(child);
     }
-    if (level !== undefined) flush();
+    if (level !== undefined && outer === undefined) flush();
     heading = outer;
-    if (block) flush();
+    if (block) breakLine();
     if ($node.is('td, th')) current += ' ';
   };
   visit(start);

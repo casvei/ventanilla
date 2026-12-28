@@ -172,6 +172,13 @@ describe('AC-2: what is removed, the main content and the headings', () => {
     expect(await zone(body, 'heading:Two words here')).toBe('Two words here\none');
   });
 
+  test.for(['<h2>Two<br>words</h2>', '<h2><div>Two</div><div>words</div></h2>'])(
+    'AC-2: the heading %s is one line',
+    async (heading) => {
+      expect(await zone(`<main>${heading}<p>one</p></main>`, 'heading:Two words')).toBe('Two words\none');
+    },
+  );
+
   test('AC-2: a heading is compared whole', async () => {
     const body = '<main><h2>Two words</h2><p>one</p></main>';
     expect(errorOf(await read(page(body), 'heading:Two')).code).toBe('zone_not_found');
