@@ -1,6 +1,7 @@
 // Entry point of `pnpm ventanilla`: gives the command line the real environment, clock and database.
 import pg from 'pg';
 import { pgDb } from '../src/adapters/postgres/db.ts';
+import { transport } from '../src/adapters/sources/transport.ts';
 import { systemClock } from '../src/adapters/system-clock.ts';
 import { runCli, type Connection } from '../src/cli.ts';
 
@@ -23,6 +24,7 @@ const { exitCode, stdout, stderr } = await runCli(process.argv.slice(2), {
   env: process.env,
   clock: systemClock,
   connect,
+  transport,
 });
 process.stdout.write(stdout);
 process.stderr.write(stderr);

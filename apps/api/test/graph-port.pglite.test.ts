@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -24,8 +24,13 @@ import {
   type Db,
   type GraphPort,
   type HostAccess,
+  type SourceText,
+  type Transport,
 } from '../src/index.ts';
+import { createMemorySourceCache } from '../src/adapters/memory/source-cache.ts';
+import { createPostgresSourceCache, purgeExpired } from '../src/adapters/postgres/source-cache.ts';
 import { runCli } from '../src/cli.ts';
+import type { SourceCachePort } from '../src/ports/source-cache.ts';
 import { emptySchema, PGLITE_TIMEOUT_MS, startPglite } from './pglite.ts';
 
 const GRAPH = new URL('../../../graph/', import.meta.url);
@@ -404,6 +409,9 @@ function graphLoad(openEmpty: () => Promise<Db>): void {
 
     const run = (...args: string[]) =>
       runCli(['graph', 'load', ...args], {
+        transport: async () => {
+          throw new Error('no request expected');
+        },
         env: {},
         clock: { now: () => new Date(0), sleep: async () => {} },
         connect: async () => {
@@ -495,6 +503,13 @@ describe('AC-10: PostgreSQL adapter on PGlite', () => {
     await emptySchema(pglite);
     return pgliteDb(pglite);
   });
+  sourceCache(async () => {
+    const db = await open();
+    await createPostgresGraph(db).loadGraph(small());
+    return createPostgresSourceCache(db);
+  });
+  sourceRows(open);
+  readSourceCommand(open);
 });
 
 describe.skipIf(!SERVER)('AC-10: PostgreSQL adapter on a real server', () => {
@@ -523,6 +538,13 @@ describe.skipIf(!SERVER)('AC-10: PostgreSQL adapter on a real server', () => {
   };
   contract(async () => createPostgresGraph(await open()));
   postgres(open);
+  sourceCache(async () => {
+    const db = await open();
+    await createPostgresGraph(db).loadGraph(small());
+    return createPostgresSourceCache(db);
+  });
+  sourceRows(open);
+  readSourceCommand(open);
   graphLoad(async () => {
     await pool.query(`drop schema if exists ${schema} cascade`);
     await pool.query(`create schema ${schema}`);
@@ -711,3 +733,400 @@ describe('AC-5: a transaction on a pg pool', () => {
     expect(log).toEqual(['begin', 'select 1', 'rollback', 'release']);
   });
 });
+
+const NOW = new Date('2026-03-02T12:00:00.000Z');
+const later = (ms: number) => new Date(NOW.getTime() + ms);
+
+// The behaviour every SourceCachePort shares. `open` gives an empty cache that knows the node `a`.
+function sourceCache(open: () => Promise<SourceCachePort>): void {
+  const pointer = { url: 'https://example.org/law', locator: 'boe:a1' };
+  const source: SourceText = {
+    ok: true,
+    trust: 'untrusted',
+    text: INJECTION,
+    // Not always the url of the pointer: an article carries its anchor.
+    url: 'https://example.org/law#a1',
+    fetched_at: NOW.toISOString(),
+    from_cache: false,
+    content_hash: 'hash-1',
+  };
+  const kept = {
+    text: source.text,
+    url: source.url,
+    fetched_at: source.fetched_at,
+    content_hash: source.content_hash,
+  };
+
+  describe('source cache', () => {
+    let cache: SourceCachePort;
+    beforeEach(async () => {
+      cache = await open();
+    });
+
+    test('AC-2: what was put comes back, per url and locator', async () => {
+      expect(await cache.get(pointer, NOW)).toBeUndefined();
+      await cache.put(pointer, source, later(1000));
+      expect(await cache.get(pointer, NOW)).toMatchObject(kept);
+      expect(await cache.get({ ...pointer, locator: 'boe:a2' }, NOW)).toBeUndefined();
+      expect(await cache.get({ ...pointer, url: source.url }, NOW)).toBeUndefined();
+    });
+
+    test('AC-2: a second put replaces the entry', async () => {
+      await cache.put(pointer, source, later(1000));
+      await cache.put(pointer, { ...source, text: 'new', content_hash: 'hash-2' }, later(2000));
+      expect(await cache.get(pointer, later(1500))).toMatchObject({
+        text: 'new',
+        content_hash: 'hash-2',
+      });
+    });
+
+    test('AC-3: an entry that expires now or earlier is a miss, purged or not', async () => {
+      await cache.put(pointer, source, later(1000));
+      expect(await cache.get(pointer, later(999))).toMatchObject(kept);
+      expect(await cache.get(pointer, later(1000))).toBeUndefined();
+      expect(await cache.get(pointer, later(1001))).toBeUndefined();
+    });
+
+    test('AC-3: purge deletes the expired entries and counts them', async () => {
+      const other = { ...pointer, locator: 'boe:a2' };
+      await cache.put(pointer, source, later(1000));
+      await cache.put(other, source, later(1001));
+      expect(await cache.purge(later(999))).toBe(0);
+      expect(await cache.purge(later(1000))).toBe(1);
+      expect(await cache.get(other, later(1000))).toMatchObject(kept);
+      expect(await cache.purge(later(1001))).toBe(1);
+      expect(await cache.purge(later(1001))).toBe(0);
+    });
+
+    test('AC-1: a fingerprint can be recorded again', async () => {
+      await cache.recordFingerprint('a', pointer, 'hash-1', NOW);
+      await cache.recordFingerprint('a', pointer, 'hash-1', later(1000));
+      await cache.recordFingerprint('a', pointer, 'hash-2', later(2000));
+    });
+  });
+}
+
+describe('AC-2: in-memory source cache', () => {
+  sourceCache(async () => createMemorySourceCache());
+});
+
+// What only the tables show.
+function sourceRows(open: () => Promise<Db>): void {
+  const pointer = { url: 'https://example.org/a', locator: 'page' };
+
+  test('AC-1: a new hash is a new row, a known one moves its last time seen forwards only', async () => {
+    const db = await open();
+    await createPostgresGraph(db).loadGraph(small());
+    const cache = createPostgresSourceCache(db);
+    const seen = async () =>
+      (
+        await db.query<{ content_hash: string; first: Date; last: Date }>(
+          `select content_hash, first_seen_at as first, last_seen_at as last
+             from source_fingerprints where node = 'a' order by content_hash`,
+        )
+      ).rows;
+    await cache.recordFingerprint('a', pointer, 'h1', NOW);
+    await cache.recordFingerprint('a', pointer, 'h1', later(1000));
+    expect(await seen()).toEqual([{ content_hash: 'h1', first: NOW, last: later(1000) }]);
+    await cache.recordFingerprint('a', pointer, 'h1', later(500));
+    expect(await seen()).toEqual([{ content_hash: 'h1', first: NOW, last: later(1000) }]);
+    await cache.recordFingerprint('a', pointer, 'h2', later(2000));
+    expect(await seen()).toEqual([
+      { content_hash: 'h1', first: NOW, last: later(1000) },
+      { content_hash: 'h2', first: later(2000), last: later(2000) },
+    ]);
+  });
+
+  test('AC-3: purgeExpired deletes expired entries and hosts that nothing needs', async () => {
+    const db = await open();
+    const cache = createPostgresSourceCache(db);
+    const text: SourceText = {
+      ok: true,
+      trust: 'untrusted',
+      text: 't',
+      url: pointer.url,
+      fetched_at: NOW.toISOString(),
+      from_cache: false,
+      content_hash: 'h',
+    };
+    await cache.put({ ...pointer, locator: 'expired' }, text, NOW);
+    await cache.put({ ...pointer, locator: 'fresh' }, text, later(1));
+    for (const [host, slot, robots] of [
+      ['done.example', later(-1), NOW],
+      ['robots-fresh.example', later(-1), later(1)],
+      ['slot-ahead.example', later(1), later(-1)],
+    ] as const) {
+      await db.query(
+        `insert into host_access (host, next_slot_at, robots_body, robots_expires_at)
+         values ($1, $2, '', $3)`,
+        [host, slot.toISOString(), robots.toISOString()],
+      );
+    }
+    await purgeExpired(db, NOW);
+    expect((await db.query('select locator from source_cache')).rows).toEqual([
+      { locator: 'fresh' },
+    ]);
+    expect((await db.query('select host from host_access order by host')).rows).toEqual([
+      { host: 'robots-fresh.example' },
+      { host: 'slot-ahead.example' },
+    ]);
+  });
+}
+
+test('AC-2: migration 0002 empties source_cache and adds source_url', async () => {
+  await emptySchema(pglite);
+  const db = pgliteDb(pglite);
+  const first = readFileSync(new URL('../migrations/0001_initial.sql', import.meta.url));
+  await db.exec('create table schema_migrations (name text primary key, checksum text not null)');
+  await db.exec(first.toString('utf8'));
+  await db.query('insert into schema_migrations (name, checksum) values ($1, $2)', [
+    '0001_initial.sql',
+    createHash('sha256').update(first).digest('hex'),
+  ]);
+  await db.query(`insert into source_cache values ('u', 'l', 't', 'h', now(), now())`);
+  await migrate(db);
+  expect((await db.query('select count(*)::int as n from source_cache')).rows).toEqual([{ n: 0 }]);
+  const { rows } = await db.query(
+    `select data_type, is_nullable from information_schema.columns
+      where table_schema = current_schema() and table_name = 'source_cache'
+        and column_name = 'source_url'`,
+  );
+  expect(rows).toEqual([{ data_type: 'text', is_nullable: 'NO' }]);
+});
+
+const HTML = 'https://pages.example/guide';
+const LAW = 'https://www.boe.es/buscar/act.php?id=BOE-A-1996-4447';
+const BLOCK_API =
+  'https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-1996-4447/texto/bloque/a32';
+const fixtureFile = (path: string) =>
+  readFileSync(new URL(`./fixtures/${path}`, import.meta.url), 'utf8');
+const PAGE_HTML = fixtureFile('html/clave-registro.html');
+const ZONE = JSON.parse(fixtureFile('html/expected.json'))['clave-registro.html'] as {
+  locator: string;
+  inside: string;
+  outside: string;
+};
+
+// `read-source` through `runCli`, with a fake transport that serves the fixtures.
+function readSourceCommand(open: () => Promise<Db>): void {
+  describe('read-source', () => {
+    const DELAY = 250;
+    let db: Db;
+    let now: number;
+    let requests: string[];
+    let routes: Record<string, { status?: number; headers?: Record<string, string>; body?: string }>;
+
+    const pointed = (id: string, url: string, locator: string, extra = {}) =>
+      node(id, 'Invented', { url, locator, ...extra });
+
+    beforeEach(async () => {
+      db = await open();
+      now = NOW.getTime();
+      requests = [];
+      routes = {
+        [HTML]: { headers: { 'content-type': 'text/html' }, body: PAGE_HTML },
+        [BLOCK_API]: {
+          headers: { 'content-type': 'application/xml' },
+          body: fixtureFile('boe/BOE-A-1996-4447_a32.xml'),
+        },
+      };
+      await createPostgresGraph(db).loadGraph(
+        graphOf([
+          pointed('guide', HTML, ZONE.locator, { last_verified: '2026-02-01', status: 'ok' }),
+          pointed('twin', HTML, ZONE.locator),
+          pointed('article', LAW, 'boe:a32'),
+          pointed('moved', 'https://pages.example/moved', 'page'),
+          pointed('mirror', HTML, 'page', { fallback_url: 'https://mirror.example/a' }),
+        ]),
+      );
+    });
+
+    const transport: Transport = async (url) => {
+      requests.push(url);
+      const route = routes[url] ?? { status: 404 };
+      if (!url.endsWith('/robots.txt')) now += DELAY;
+      return {
+        status: route.status ?? 200,
+        headers: new Headers(route.headers),
+        body: (async function* () {
+          yield new TextEncoder().encode(route.body ?? '');
+        })(),
+      };
+    };
+
+    const run = (argv: string[], use: Transport = transport) =>
+      runCli(argv, {
+        env: {},
+        transport: use,
+        clock: {
+          now: () => new Date(now),
+          // The deadline of a request (10 s by default) never comes; a shorter wait passes at once.
+          sleep: (ms, signal) =>
+            new Promise<void>((resolve, reject) => {
+              if (ms >= 10_000) {
+                signal?.addEventListener('abort', () => reject(signal.reason), { once: true });
+                return;
+              }
+              now += ms;
+              resolve();
+            }),
+        },
+        connect: async () => {
+          // Time spent before `readSource` is not part of the reported time.
+          now += 5000;
+          return { db, close: async () => {} };
+        },
+      });
+
+    const output = (stdout: string) => {
+      const [title, url, verified, cache, empty, ...text] = stdout.split('\n');
+      return { title, url, verified, cache, empty, text: text.join('\n').trimEnd() };
+    };
+
+    const count = async (sql: string) =>
+      (await db.query<{ n: number }>(`select count(*)::int as n from ${sql}`)).rows[0].n;
+
+    test('AC-5: a miss, then a hit, with the header, the time and the text', async () => {
+      const first = await run(['read-source', 'guide']);
+      expect(first).toMatchObject({ exitCode: 0, stderr: '' });
+      const miss = output(first.stdout);
+      expect(miss).toMatchObject({
+        title: 'Title of guide',
+        url: HTML,
+        verified: 'last_verified: 2026-02-01 · status: ok',
+        cache: `cache: miss (${DELAY} ms)`,
+        empty: '',
+      });
+      expect(miss.text).toContain(ZONE.inside);
+      expect(miss.text).not.toContain(ZONE.outside);
+
+      const sent = requests.length;
+      const second = await run(['read-source', 'guide']);
+      expect(second).toMatchObject({ exitCode: 0, stderr: '' });
+      expect(output(second.stdout)).toEqual({ ...miss, cache: 'cache: hit (0 ms)' });
+      expect(requests.length).toBe(sent);
+    });
+
+    test('AC-5: a node with no date says never', async () => {
+      const result = await run(['read-source', 'twin']);
+      expect(output(result.stdout).verified).toBe('last_verified: never · status: ok');
+    });
+
+    test('AC-2: a boe: locator reads the article, and its anchor survives the cache', async () => {
+      const miss = await run(['read-source', 'article']);
+      expect(miss).toMatchObject({ exitCode: 0, stderr: '' });
+      expect(output(miss.stdout).url).toBe(`${LAW}#a32`);
+      expect(requests).toContain(BLOCK_API);
+      const hit = await run(['read-source', 'article']);
+      expect(output(hit.stdout)).toMatchObject({ url: `${LAW}#a32`, cache: 'cache: hit (0 ms)' });
+    });
+
+    test('AC-1: the text is stored for the TTL, with one fingerprint per node', async () => {
+      await run(['read-source', 'guide']);
+      await run(['read-source', 'twin']);
+      expect(requests.filter((url) => url === HTML)).toHaveLength(1);
+      const { rows } = await db.query<{ fetched_at: Date; expires_at: Date }>(
+        'select fetched_at, expires_at from source_cache',
+      );
+      expect(rows).toHaveLength(1);
+      expect(rows[0].expires_at.getTime() - rows[0].fetched_at.getTime()).toBe(21_600_000);
+      expect(
+        (await db.query('select node, url, locator from source_fingerprints order by node')).rows,
+      ).toEqual([
+        { node: 'guide', url: HTML, locator: ZONE.locator },
+        { node: 'twin', url: HTML, locator: ZONE.locator },
+      ]);
+    });
+
+    test.each([
+      ['read-source', ['read-source', 'nowhere']],
+      ['graph load', ['graph', 'load']],
+    ])('AC-3: %s deletes the expired rows before its own work', async (_, argv) => {
+      // The connection moves the clock 5 s, so this is the time of the command.
+      const at = later(5000);
+      for (const [locator, expires] of [
+        ['expired', at],
+        ['fresh', new Date(at.getTime() + 1)],
+      ] as const) {
+        await db.query(
+          `insert into source_cache (url, locator, text, content_hash, fetched_at, expires_at, source_url)
+           values ('u', $1, 't', 'h', $2, $3, 'u')`,
+          [locator, NOW.toISOString(), expires.toISOString()],
+        );
+      }
+      await db.query(
+        `insert into host_access (host, next_slot_at, robots_body, robots_expires_at)
+         values ('old.example', $1, '', $1)`,
+        [NOW.toISOString()],
+      );
+      await run(argv);
+      expect((await db.query('select locator from source_cache')).rows).toEqual([
+        { locator: 'fresh' },
+      ]);
+      expect(await count('host_access')).toBe(0);
+    });
+
+    test('AC-2: a fallback_url declares a host, any other host is refused', async () => {
+      routes['https://pages.example/moved'] = {
+        status: 302,
+        headers: { location: 'https://mirror.example/a' },
+      };
+      routes['https://mirror.example/a'] = {
+        headers: { 'content-type': 'text/html' },
+        body: '<main>mirrored</main>',
+      };
+      const followed = await run(['read-source', 'moved']);
+      expect(followed).toMatchObject({ exitCode: 0, stderr: '' });
+      expect(followed.stdout).toContain('mirrored');
+
+      await db.query('delete from source_cache');
+      routes['https://pages.example/moved']!.headers = { location: 'https://undeclared.example/a' };
+      const refused = await run(['read-source', 'moved']);
+      expect(refused).toMatchObject({ exitCode: 1, stdout: '' });
+      expect(refused.stderr).toContain('source_unavailable');
+      expect(requests).not.toContain('https://undeclared.example/a');
+    });
+
+    const failed = (stderr: string, code: string, url: string) => {
+      expect(stderr).toContain(`source_${code}`);
+      expect(stderr).toContain(url);
+      expect(stderr).not.toMatch(/\n\s+at /);
+    };
+
+    test('AC-6: a transport that always fails is source_unavailable, and nothing is cached', async () => {
+      let calls = 0;
+      const down: Transport = async () => {
+        calls += 1;
+        throw Object.assign(new Error('refused'), { code: 'ECONNREFUSED' });
+      };
+      const result = await run(['read-source', 'guide'], down);
+      expect(result).toMatchObject({ exitCode: 1, stdout: '' });
+      failed(result.stderr, 'unavailable', HTML);
+      expect(result.stderr).toContain('ECONNREFUSED');
+      const before = calls;
+      await run(['read-source', 'guide'], down);
+      expect(calls).toBeGreaterThan(before);
+      expect(await count('source_cache')).toBe(0);
+      expect(await count('source_fingerprints')).toBe(0);
+    });
+
+    test('AC-6: outside the hours of a host is source_blocked_by_robots', async () => {
+      routes['https://pages.example/robots.txt'] = {
+        body: 'User-agent: *\nVisit-time: 0100-0200\n',
+      };
+      const result = await run(['read-source', 'guide']);
+      expect(result).toMatchObject({ exitCode: 1, stdout: '' });
+      failed(result.stderr, 'blocked_by_robots', HTML);
+      expect(result.stderr).toContain('0100-0200');
+    });
+
+    test('AC-6: an unknown node names graph load', async () => {
+      const result = await run(['read-source', 'nowhere']);
+      expect(result).toMatchObject({ exitCode: 1, stdout: '' });
+      expect(result.stderr).toContain('Unknown node: nowhere');
+      expect(result.stderr).toContain('pnpm ventanilla graph load');
+      expect(result.stderr).not.toContain('source_');
+      expect(requests).toHaveLength(0);
+    });
+  });
+}

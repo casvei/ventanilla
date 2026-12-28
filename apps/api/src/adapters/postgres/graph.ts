@@ -102,6 +102,15 @@ async function loadGraph(db: Db, graph: PathGraph): Promise<void> {
   });
 }
 
+// The hosts a source may be read from: those of the URLs that the loaded nodes declare.
+export async function sourceHosts(db: Db): Promise<Set<string>> {
+  const { rows } = await db.query<{ url: string | null }>(
+    'select url from nodes union select fallback_url from nodes',
+  );
+  const hosts = rows.map(({ url }) => URL.parse(url ?? '')?.hostname);
+  return new Set(hosts.filter((host) => host !== undefined));
+}
+
 export function createPostgresGraph(db: Db): GraphPort {
   return {
     loadGraph: (graph) => loadGraph(db, graph),

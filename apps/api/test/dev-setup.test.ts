@@ -172,3 +172,44 @@ describe('AC-8: the type checker', () => {
     expect(include).toEqual(expect.arrayContaining(['src', 'test', 'bin', 'bench', 'smoke']));
   });
 });
+
+describe('AC-7: bench:cache', () => {
+  test('is a script of the api package that no make target runs', () => {
+    const { scripts } = JSON.parse(read('apps/api/package.json'));
+    expect(scripts['bench:cache']).toMatch(/bench\/cache\.ts/);
+    expect(read('Makefile')).not.toMatch(/bench:cache|bench\/cache/);
+  });
+});
+
+describe('AC-8: README.md documents read-source', () => {
+  test('the command, its output, its errors and the bench', () => {
+    const readme = read('README.md');
+    for (const part of [
+      'pnpm ventanilla read-source',
+      'last_verified',
+      'cache: hit',
+      'cache: miss',
+      'source_',
+      'unavailable',
+      'timeout',
+      'blocked_by_robots',
+      'zone_not_found',
+      'too_large',
+      'Unknown node',
+      'bench:cache',
+    ]) {
+      expect(readme.includes(part), part).toBe(true);
+    }
+  });
+
+  test('no text says that no command uses the SOURCE_* variables', () => {
+    for (const path of ['README.md', '.env.example']) {
+      expect(read(path).includes('no command uses them'), path).toBe(false);
+    }
+    const rows = read('README.md')
+      .split('\n')
+      .filter((line) => line.startsWith('| `SOURCE_'));
+    expect(rows).toHaveLength(4);
+    for (const row of rows) expect(row.split('|')[3]).toContain('read-source');
+  });
+});

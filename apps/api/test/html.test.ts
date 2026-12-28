@@ -403,7 +403,7 @@ describe('AC-9: errors', () => {
   );
 
   test('AC-9: a page nested too deeply to walk is unavailable', async () => {
-    const result = await read(page(`<main>${'<div>'.repeat(20_000)}a`), 'page');
+    const result = await read(page(`<main>${'<div>'.repeat(10_000)}a`), 'page');
     expect(errorOf(result).code).toBe('unavailable');
   });
 

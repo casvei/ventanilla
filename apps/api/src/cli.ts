@@ -7,9 +7,14 @@ import { parseArgs } from 'node:util';
 import { loadGraph, parseVocabulary } from '@ventanilla/graph-schema';
 import type { PathGraph } from '@ventanilla/path';
 import type { Db } from './adapters/postgres/db.ts';
-import { createPostgresGraph } from './adapters/postgres/graph.ts';
+import { createPostgresGraph, sourceHosts } from './adapters/postgres/graph.ts';
+import { createPostgresHostAccess } from './adapters/postgres/host-access.ts';
 import { migrate } from './adapters/postgres/migrate.ts';
+import { createPostgresSourceCache, purgeExpired } from './adapters/postgres/source-cache.ts';
 import { connectWhenReady } from './adapters/postgres/wait.ts';
+import { createFetcher, type Transport } from './adapters/sources/fetch-source.ts';
+import { createSourceReader } from './adapters/sources/reader.ts';
+import { createReadSource } from './app/read-source.ts';
 import { loadConfig } from './config.ts';
 import type { ClockPort } from './ports/clock.ts';
 
@@ -22,6 +27,7 @@ export interface CliDeps {
   env: Record<string, string | undefined>;
   clock: ClockPort;
   connect: (url: string) => Promise<Connection>;
+  transport: Transport;
 }
 
 export interface CliResult {
@@ -33,7 +39,8 @@ export interface CliResult {
 type Command = (args: string[], deps: CliDeps) => Promise<string>;
 
 const DEFAULT_GRAPH = fileURLToPath(new URL('../../../graph', import.meta.url));
-const USAGE = 'Usage: pnpm ventanilla graph load [--graph <dir>]';
+const USAGE =
+  'Usage: pnpm ventanilla graph load [--graph <dir>] | pnpm ventanilla read-source <node_id>';
 
 // The server a URL names, without the user and the password.
 function serverName(url: string): string {
@@ -49,6 +56,18 @@ async function openDatabase({ env, clock, connect }: CliDeps): Promise<Connectio
     // An error for several addresses has a code and an empty message.
     const { message, code } = error as { message?: string; code?: string };
     throw new Error(`cannot connect to PostgreSQL at ${serverName(url)}: ${message || code}`, { cause: error });
+  }
+}
+
+// Connects, migrates and deletes the expired rows, then runs `work`; always closes.
+async function withDatabase<T>(deps: CliDeps, work: (db: Db) => Promise<T>): Promise<T> {
+  const { db, close } = await openDatabase(deps);
+  try {
+    await migrate(db);
+    await purgeExpired(db, deps.clock.now());
+    return await work(db);
+  } finally {
+    await close();
   }
 }
 
@@ -80,24 +99,64 @@ function graphDirectory(args: string[]): string {
 
 const graphLoad: Command = async (args, deps) => {
   const graph = await readGraph(graphDirectory(args));
-  const { db, close } = await openDatabase(deps);
-  try {
-    await migrate(db);
-    await createPostgresGraph(db).loadGraph(graph);
-  } finally {
-    await close();
-  }
+  await withDatabase(deps, (db) => createPostgresGraph(db).loadGraph(graph));
   const { graph_version, nodes, edges, variables } = graph;
   return `Loaded graph ${graph_version}: ${nodes.length} nodes, ${edges.length} edges, ${variables.length} variables\n`;
 };
 
-const COMMANDS = new Map<string, Command>([['graph load', graphLoad]]);
+const readSourceCommand: Command = async (args, deps) => {
+  const [nodeId, ...rest] = args;
+  if (nodeId === undefined || rest.length > 0) throw new Error(USAGE);
+  const { env, clock, transport } = deps;
+  const config = loadConfig(env);
+  return withDatabase(deps, async (db) => {
+    const fetchSource = createFetcher({
+      transport,
+      clock,
+      hosts: createPostgresHostAccess(db),
+      allowedHosts: () => sourceHosts(db),
+      config,
+    });
+    const readSource = createReadSource({
+      graph: createPostgresGraph(db),
+      cache: createPostgresSourceCache(db),
+      openReader: createSourceReader({ fetchSource, clock }).openReader,
+      clock,
+      ttlSeconds: config.sourceCacheTtlSeconds,
+    });
+
+    const start = clock.now().getTime();
+    const result = await readSource(nodeId);
+    const elapsed = clock.now().getTime() - start;
+    if (!result) {
+      throw new Error(`Unknown node: ${nodeId}. Load the graph with pnpm ventanilla graph load`);
+    }
+    const { node, source } = result;
+    if (!source.ok) throw new Error(`source_${source.code}: ${node.url}: ${source.detail}`);
+    return [
+      node.title,
+      source.url,
+      `last_verified: ${node.last_verified ?? 'never'} · status: ${node.status}`,
+      `cache: ${source.from_cache ? 'hit' : 'miss'} (${elapsed} ms)`,
+      '',
+      source.text,
+      '',
+    ].join('\n');
+  });
+};
+
+// A name is one word or two.
+const COMMANDS = new Map<string, Command>([
+  ['graph load', graphLoad],
+  ['read-source', readSourceCommand],
+]);
 
 export async function runCli(argv: string[], deps: CliDeps): Promise<CliResult> {
   try {
-    const command = COMMANDS.get(argv.slice(0, 2).join(' '));
+    const words = [2, 1].find((count) => COMMANDS.has(argv.slice(0, count).join(' '))) ?? 0;
+    const command = COMMANDS.get(argv.slice(0, words).join(' '));
     if (!command) throw new Error(USAGE);
-    return { exitCode: 0, stdout: await command(argv.slice(2), deps), stderr: '' };
+    return { exitCode: 0, stdout: await command(argv.slice(words), deps), stderr: '' };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     return { exitCode: 1, stdout: '', stderr: `${message.replace(/\n/g, ' ')}\n` };

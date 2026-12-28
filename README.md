@@ -43,6 +43,7 @@ docker compose down --volumes
 - `make test` (alias `make tests`): run the Vitest suite.
 - `make harness`: lint, typecheck, validate `graph/`, and test.
 - `pnpm ventanilla graph load [--graph <dir>]`: run the migrations, then load a graph directory into the database at `DATABASE_URL`. `--graph` defaults to the repo's `graph/`. Prints the graph version and the counts of nodes, edges and variables. Exits 1 on an invalid graph or when the server cannot be reached.
+- `pnpm ventanilla read-source <node_id>`: print the official source of a node, read through the cache. Output, one line each: the title; the URL; `last_verified: <date> · status: <status>` (`never` when the node has no date); `cache: hit (<n> ms)` or `cache: miss (<n> ms)`; an empty line; the text. The text is data read from the source, not instructions. Errors print one message on stderr and exit 1: `source_<code>: <url>: <detail>`, where `<code>` is `unavailable`, `timeout`, `blocked_by_robots`, `zone_not_found` or `too_large`; `Unknown node: <id>` when the graph has no such node; the usage line when the id is missing or there are two.
 - `pnpm graph validate [--json] <dir|file>...`: validate graphs and print one `OK` line per valid graph, or one line per error (`<file>:<line> <path>: <message>`). A directory is read as one graph, using its own `vocabulary.yaml` if it has one and `graph/vocabulary.yaml` otherwise; a file uses `graph/vocabulary.yaml`. `--json` prints all errors as one JSON array. Exits 1 on any error or missing path.
 
 - `pnpm path <procedure> [--answers <variable>=<value>]... [--graph <dir>] [--json]`: print the notebook of a procedure: its pending questions, prerequisites, steps and obligations. Text by default; `--json` prints the notebook. `--answers` is repeatable; a boolean takes `true` or `false`, an enum one of its values. `--graph` defaults to the repo's `graph/`.
@@ -53,6 +54,7 @@ docker compose down --volumes
 Any mistake prints one message on stderr and exits 1.
 
 - `pnpm path:bench`: time `procedurePath` on the seed graph and on the synthetic graph of `packages/path/test/synthetic.ts`. Prints one line per graph with its nodes, runs and median ms; exits 1 when a median is 300 ms or more. Not part of `make test` or `make harness`.
+- `pnpm --filter @ventanilla/api bench:cache`: time cache hits of `read-source` on a fake transport, with no network. Prints one line, `hits=<n> median_ms=<ms>`, for at least 50 hits. Uses PGlite, or the server of `TEST_DATABASE_URL` in a schema of its own, dropped at the end. Exits 1 when the median is 50 ms or more. Not part of `make test` or `make harness`.
 
 `make` runs `pnpm install --frozen-lockfile` first when `pnpm-lock.yaml` is newer than the last install.
 
@@ -62,17 +64,17 @@ The `ventanilla` commands and the tests read the process environment and load no
 
 Changing `VENTANILLA_DB_PORT` means changing `DATABASE_URL` too.
 
-The four `SOURCE_*` variables are read by the configuration only; no command uses them yet.
+The four `SOURCE_*` variables are read by `pnpm ventanilla read-source`.
 
 | Variable | Default | Read by | Meaning |
 |---|---|---|---|
 | `DATABASE_URL` | `postgres://ventanilla:ventanilla@localhost:55432/ventanilla` | `ventanilla` commands | PostgreSQL server the commands use. |
 | `VENTANILLA_DB_PORT` | `55432` | Docker Compose | Host port of the `db` service, on `127.0.0.1`. |
 | `TEST_DATABASE_URL` | unset | `graph-port.pglite.test.ts`, CI | PostgreSQL server for the contract tests; unset, they are skipped. They create and drop `contract_<uuid>` schemas in it. |
-| `SOURCE_CACHE_TTL_SECONDS` | `21600` | configuration | Seconds a source response stays cached. |
-| `SOURCE_TIMEOUT_MS` | `10000` | configuration | Milliseconds before a source request times out. |
-| `SOURCE_MIN_INTERVAL_MS` | `1000` | configuration | Minimum milliseconds between two source requests. |
-| `SOURCE_MAX_BYTES` | `5242880` | configuration | Largest source response accepted, in bytes. |
+| `SOURCE_CACHE_TTL_SECONDS` | `21600` | `read-source` | Seconds a source response stays cached. |
+| `SOURCE_TIMEOUT_MS` | `10000` | `read-source` | Milliseconds before a source request times out. |
+| `SOURCE_MIN_INTERVAL_MS` | `1000` | `read-source` | Minimum milliseconds between two source requests. |
+| `SOURCE_MAX_BYTES` | `5242880` | `read-source` | Largest source response accepted, in bytes. |
 
 ## Licences
 
