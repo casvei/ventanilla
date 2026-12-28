@@ -1,7 +1,9 @@
 export { createMemoryGraph } from './adapters/memory/graph.ts';
+export { createMemoryHostAccess, type HostAccess } from './adapters/memory/host-access.ts';
 export type { Db } from './adapters/postgres/db.ts';
 export { pgDb, pgliteDb } from './adapters/postgres/db.ts';
 export { createPostgresGraph } from './adapters/postgres/graph.ts';
+export { createPostgresHostAccess } from './adapters/postgres/host-access.ts';
 export { migrate } from './adapters/postgres/migrate.ts';
 export type { Config } from './config.ts';
 export { loadConfig } from './config.ts';
