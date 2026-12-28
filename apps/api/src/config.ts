@@ -1,0 +1,31 @@
+export interface Config {
+  databaseUrl: string;
+  sourceCacheTtlSeconds: number;
+  sourceTimeoutMs: number;
+  sourceMinIntervalMs: number;
+  sourceMaxBytes: number;
+}
+
+const DEFAULT_DATABASE_URL = 'postgres://ventanilla:ventanilla@localhost:55432/ventanilla';
+
+// Reads a variable as a positive safe integer in decimal digits. The error names the variable only,
+// so a value that came from a secret-bearing environment is never echoed.
+function positiveInteger(env: Record<string, string | undefined>, name: string, fallback: number): number {
+  const raw = env[name];
+  if (raw === undefined || raw === '') return fallback;
+  const value = /^[0-9]+$/.test(raw) ? Number(raw) : NaN;
+  if (!Number.isSafeInteger(value) || value <= 0) {
+    throw new Error(`${name} must be a positive safe integer in decimal digits`);
+  }
+  return value;
+}
+
+export function loadConfig(env: Record<string, string | undefined>): Config {
+  return {
+    databaseUrl: env.DATABASE_URL || DEFAULT_DATABASE_URL,
+    sourceCacheTtlSeconds: positiveInteger(env, 'SOURCE_CACHE_TTL_SECONDS', 21600),
+    sourceTimeoutMs: positiveInteger(env, 'SOURCE_TIMEOUT_MS', 10000),
+    sourceMinIntervalMs: positiveInteger(env, 'SOURCE_MIN_INTERVAL_MS', 1000),
+    sourceMaxBytes: positiveInteger(env, 'SOURCE_MAX_BYTES', 5242880),
+  };
+}
