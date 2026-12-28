@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { describe, expect, test } from 'vitest';
@@ -23,23 +23,37 @@ const project = (name: string): Project | undefined =>
     (p) => p.test?.name === name,
   )?.test;
 
+// Whether a test file imports PGlite or the helper that starts it.
+// `preProcessFile` lists static imports, re-exports, dynamic `import()` and `require`.
+const usesPglite = (file: string, source: string): boolean =>
+  ts
+    .preProcessFile(source, true, true)
+    .importedFiles.some(
+      ({ fileName }) =>
+        fileName === '@electric-sql/pglite' ||
+        fileName.startsWith('@electric-sql/pglite/') ||
+        (fileName.startsWith('.') && resolve(dirname(file), fileName) === HELPER),
+    );
+
+const isTest = (file: string): boolean => /\.test\.[cm]?tsx?$/.test(file);
+
 // Test files that start PGlite but would run in the parallel project.
 function misnamed(files: Record<string, string>): string[] {
   return Object.entries(files)
-    .filter(([file, source]) => {
-      if (!/\.test\.[cm]?tsx?$/.test(file) || file.endsWith('.pglite.test.ts')) return false;
-      // `preProcessFile` lists static imports, re-exports, dynamic `import()` and `require`.
-      return ts
-        .preProcessFile(source, true, true)
-        .importedFiles.some(
-          ({ fileName }) =>
-            fileName === '@electric-sql/pglite' ||
-            fileName.startsWith('@electric-sql/pglite/') ||
-            (fileName.startsWith('.') && resolve(dirname(file), fileName) === HELPER),
-        );
-    })
+    .filter(
+      ([file, source]) =>
+        isTest(file) && !file.endsWith('.pglite.test.ts') && usesPglite(file, source),
+    )
     .map(([file]) => file);
 }
+
+const testFiles = (): Record<string, string> =>
+  Object.fromEntries(
+    readdirSync(API, { recursive: true, encoding: 'utf8' })
+      .filter((name) => !name.includes('node_modules') && isTest(name))
+      .map((name) => join(API, name))
+      .map((file) => [file, readFileSync(file, 'utf8')]),
+  );
 
 describe('AC-9: the Vitest projects', () => {
   test('pglite takes only the PGlite tests, one file at a time, after default', () => {
@@ -57,13 +71,23 @@ describe('AC-9: the Vitest projects', () => {
   });
 
   test('every test of apps/api that uses PGlite is named *.pglite.test.ts', () => {
-    const files = readdirSync(API, { recursive: true, encoding: 'utf8' })
-      .filter((name) => !name.includes('node_modules') && /\.test\.[cm]?tsx?$/.test(name))
-      .map((name) => join(API, name));
-    expect(files.length).toBeGreaterThan(0);
-    expect(
-      misnamed(Object.fromEntries(files.map((file) => [file, readFileSync(file, 'utf8')]))),
-    ).toEqual([]);
+    const files = testFiles();
+    expect(Object.keys(files).length).toBeGreaterThan(0);
+    expect(misnamed(files)).toEqual([]);
+  });
+
+  test('at most four test files start PGlite', () => {
+    const starters = Object.entries(testFiles())
+      .filter(([file, source]) => usesPglite(file, source))
+      .map(([file]) => basename(file));
+    expect(starters).toEqual(
+      expect.arrayContaining([
+        'engine.pglite.test.ts',
+        'graph-port.pglite.test.ts',
+        'migrate.pglite.test.ts',
+      ]),
+    );
+    expect(starters.length).toBeLessThanOrEqual(4);
   });
 
   test('the check reports a misnamed test', () => {
