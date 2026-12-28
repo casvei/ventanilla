@@ -7,6 +7,7 @@ export { createPostgresHostAccess } from './adapters/postgres/host-access.ts';
 export { migrate } from './adapters/postgres/migrate.ts';
 export { createBoeReader } from './adapters/sources/boe.ts';
 export { createFetcher, type Fetched, type Transport } from './adapters/sources/fetch-source.ts';
+export { createHtmlReader } from './adapters/sources/html.ts';
 export { transport } from './adapters/sources/transport.ts';
 export { contentHash, toText } from './adapters/sources/text.ts';
 export type { Config } from './config.ts';
