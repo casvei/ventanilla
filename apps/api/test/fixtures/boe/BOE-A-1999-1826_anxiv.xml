@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<response>
+<status>
+<code>200</code>
+<text>ok</text>
+</status>
+<data>
+<bloque id="anxiv" tipo="encabezado" titulo="ANEXO XIV">
+<version id_norma="BOE-A-2006-11051" fecha_publicacion="20060621" fecha_vigencia="20060921">
+<p class="anexo_num">ANEXO XIV</p>
+<p class="anexo_tit">CAMBIO DE TITULARIDAD DE LOS VEHÍCULOS</p>
+<p class="centro_redonda">I. Transmisiones ordinarias</p>
+<p class="parrafo">1. Transmisiones entre personas que no se dedican a la compraventa de vehículos.</p>
+<p class="parrafo_2">A) Obligaciones del transmitente:</p>
+<p class="parrafo_2">De acuerdo con lo dispuesto en el artículo 32, apartado 1 de este Reglamento, el transmitente de un vehículo deberá, en el plazo de diez días desde la transmisión, comunicar ésta a la Jefatura de Tráfico con la documentación que a continuación se relaciona:</p>
+<p class="parrafo_2">1.º Una declaración en la que se haga constar las identificaciones y domicilios del transmitente y adquirente.</p>
+<p class="parrafo">En su caso, los documentos que sobre la identidad y representación se especifican en el apartado A, números 1 y 3 del anexo XIII, sobre la matriculación.</p>
+<p class="parrafo">2.º Tasa por el importe legalmente establecido.</p>
+<p class="parrafo">3.º El permiso o licencia de circulación.</p>
+<p class="parrafo">De acuerdo con lo dispuesto en los artículos 32, apartado 7 y 33, apartado 2 de este Reglamento, la cancelación de las limitaciones de disposición se efectuará previa presentación de los documentos siguientes:</p>
+<p class="parrafo_2">1.º Solicitud en impreso modelo oficial que facilitarán las Jefaturas de Tráfico.</p>
+<p class="parrafo">2.º Tasa por el importe legalmente establecido.</p>
+<p class="parrafo">3.º Los documentos que sobre la identidad y representación se especifican en el apartado A, números 1.º y 3.º del anexo XIII, sobre la matriculación.</p>
+<p class="parrafo">4.º En el caso de la hipoteca mobiliaria, comunicación del Registrador en la que figure la cancelación de la hipoteca; si se trata de una reserva de dominio, escrito del Registro de Venta a Plazos de Bienes Muebles en el que se haga constar la cancelación de la inscripción de reserva de dominio; en el caso de arrendamiento con opción de compra o de arrendamiento a largo plazo, escrito del arrendador en el que conste su consentimiento para la cancelación de la inscripción, con su firma reconocida.</p>
+<blockquote>
+<p class="nota_pie">Se modifican los apartados I.1.B).4º, II.A)7º y II.B).4º por el art.5.3 del Real Decreto 711/2006, de 9 de junio. <a class="refPost">Ref. BOE-A-2006-11051</a>.</p>
+</blockquote>
+</version>
+</bloque>
+</data>
+</response>
