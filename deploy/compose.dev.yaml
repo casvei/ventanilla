@@ -1,0 +1,24 @@
+# Development PostgreSQL. The credentials are throwaway and match the default DATABASE_URL.
+# The port is published on the loopback address only.
+services:
+  db:
+    image: postgres:19.0-alpine@sha256:6b82e2d3451fb17269ec8993e3aaad8e02f8d729c8c207a0a3cb83a3e938b6b8
+    container_name: ventanilla-db
+    environment:
+      POSTGRES_USER: ventanilla
+      POSTGRES_PASSWORD: ventanilla
+      POSTGRES_DB: ventanilla
+    ports:
+      - "127.0.0.1:${VENTANILLA_DB_PORT:-55432}:5432"
+    volumes:
+      - ventanilla-db:/var/lib/postgresql
+    # The first start runs a temporary server on the socket only, so the check goes over TCP.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  ventanilla-db:
+    name: ventanilla-db
