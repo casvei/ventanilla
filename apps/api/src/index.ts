@@ -6,6 +6,7 @@ export { createPostgresGraph } from './adapters/postgres/graph.ts';
 export { createPostgresHostAccess } from './adapters/postgres/host-access.ts';
 export { migrate } from './adapters/postgres/migrate.ts';
 export { createFetcher, type Fetched, type Transport } from './adapters/sources/fetch-source.ts';
+export { transport } from './adapters/sources/transport.ts';
 export type { Config } from './config.ts';
 export { loadConfig } from './config.ts';
 export type { ClockPort } from './ports/clock.ts';
