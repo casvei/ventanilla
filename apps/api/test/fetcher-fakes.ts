@@ -36,11 +36,17 @@ export function fakeClock(start = START) {
       settled = true;
     };
     work.then(done, done);
+    let idle = 0;
     for (let step = 0; step < 1000; step++) {
       await new Promise((resolve) => setImmediate(resolve));
       if (settled) return work;
       const next = [...timers].sort((a, b) => a.at - b.at)[0];
-      if (!next) throw new Error('the read is stuck: nothing is pending on the clock');
+      if (!next) {
+        // A command also reads files: give real I/O a moment before giving up.
+        if (++idle > 500) throw new Error('the read is stuck: nothing is pending on the clock');
+        await new Promise((resolve) => setTimeout(resolve, 2));
+        continue;
+      }
       timers.delete(next);
       now = Math.max(now, next.at);
       next.fire();
@@ -189,6 +195,7 @@ export function setup(routes: Record<string, Route> = {}, options: Options = {})
 
   return {
     ...time,
+    transport,
     sent,
     reserved,
     hosts,
