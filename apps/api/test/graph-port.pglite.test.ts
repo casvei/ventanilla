@@ -13,12 +13,15 @@ import { Pool } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import {
   createMemoryGraph,
+  createMemoryHostAccess,
   createPostgresGraph,
+  createPostgresHostAccess,
   migrate,
   pgDb,
   pgliteDb,
   type Db,
   type GraphPort,
+  type HostAccess,
 } from '../src/index.ts';
 import { emptySchema, PGLITE_TIMEOUT_MS, startPglite } from './pglite.ts';
 
@@ -424,6 +427,143 @@ describe.skipIf(!SERVER)('AC-10: PostgreSQL adapter on a real server', () => {
   };
   contract(async () => createPostgresGraph(await open()));
   postgres(open);
+});
+
+// The behaviour every HostAccess shares. `open` gives an empty store.
+function hostAccess(open: () => Promise<HostAccess>): void {
+  const now = new Date('2026-03-02T12:00:00.000Z');
+  const after = (ms: number) => new Date(now.getTime() + ms);
+  const far = after(3_600_000);
+  let hosts: HostAccess;
+  beforeEach(async () => {
+    hosts = await open();
+  });
+
+  test('AC-4: slots of a host are spaced by the interval', async () => {
+    expect(await hosts.reserve('a.example', now, 1000, far)).toStrictEqual({ at: now });
+    expect(await hosts.reserve('a.example', now, 5000, far)).toStrictEqual({ at: after(1000) });
+    expect(await hosts.reserve('a.example', now, 1000, far)).toStrictEqual({ at: after(6000) });
+    expect(await hosts.reserve('a.example', after(60_000), 1000, far)).toStrictEqual({
+      at: after(60_000),
+    });
+  });
+
+  test('AC-4: two hosts do not share slots', async () => {
+    await hosts.reserve('a.example', now, 1000, far);
+    expect(await hosts.reserve('b.example', now, 1000, far)).toStrictEqual({ at: now });
+  });
+
+  test('AC-4: two reservations at once get different slots', async () => {
+    const slots = await Promise.all([
+      hosts.reserve('a.example', now, 1000, far),
+      hosts.reserve('a.example', now, 1000, far),
+    ]);
+    expect(slots.map((slot) => slot.at.getTime() - now.getTime()).sort((a, b) => a - b)).toEqual([
+      0, 1000,
+    ]);
+  });
+
+  test('AC-5: a slot after `latest` is full and changes nothing', async () => {
+    await hosts.reserve('a.example', now, 1000, far);
+    expect(await hosts.reserve('a.example', now, 1000, after(999))).toStrictEqual({
+      full: true,
+      at: after(1000),
+    });
+    expect(await hosts.reserve('a.example', now, 1000, after(1000))).toStrictEqual({
+      at: after(1000),
+    });
+  });
+
+  test('AC-5: the first slot of a host respects `latest` too', async () => {
+    expect(await hosts.reserve('a.example', now, 1000, after(-1))).toStrictEqual({
+      full: true,
+      at: now,
+    });
+    expect(await hosts.reserve('a.example', now, 1000, far)).toStrictEqual({ at: now });
+  });
+
+  test('AC-3: robots.txt is kept per host with its expiry', async () => {
+    expect(await hosts.robots('a.example')).toBeUndefined();
+    await hosts.saveRobots('a.example', INJECTION, far);
+    expect(await hosts.robots('a.example')).toStrictEqual({ body: INJECTION, expiresAt: far });
+    await hosts.saveRobots('a.example', '', after(1));
+    expect(await hosts.robots('a.example')).toStrictEqual({ body: '', expiresAt: after(1) });
+    expect(await hosts.robots('b.example')).toBeUndefined();
+  });
+
+  test('AC-4: saving robots.txt and reserving do not undo each other', async () => {
+    await hosts.saveRobots('a.example', 'first', far);
+    expect(await hosts.reserve('a.example', now, 1000, far)).toStrictEqual({ at: now });
+    await hosts.saveRobots('a.example', 'second', far);
+    expect(await hosts.reserve('a.example', now, 1000, far)).toStrictEqual({ at: after(1000) });
+    expect(await hosts.robots('a.example')).toStrictEqual({ body: 'second', expiresAt: far });
+  });
+}
+
+describe('AC-4: in-memory host access', () => {
+  hostAccess(async () => createMemoryHostAccess());
+});
+
+describe('AC-4: PostgreSQL host access on PGlite', () => {
+  const open = async (): Promise<Db> => {
+    await emptySchema(pglite);
+    const db = pgliteDb(pglite);
+    await migrate(db);
+    return db;
+  };
+  hostAccess(async () => createPostgresHostAccess(await open()));
+
+  test('AC-4: a slot is reserved with a single SQL statement', async () => {
+    const db = await open();
+    const sent: string[] = [];
+    const hosts = createPostgresHostAccess({
+      query: <T>(sql: string, params?: unknown[]) => {
+        sent.push(sql);
+        return db.query<T>(sql, params);
+      },
+      exec: async () => {
+        sent.push('exec');
+      },
+      transaction: async () => {
+        throw new Error('one statement needs no transaction');
+      },
+    });
+    const now = new Date('2026-03-02T12:00:00.000Z');
+    const far = new Date('2026-03-02T13:00:00.000Z');
+    for (let i = 0; i < 2; i++) {
+      sent.length = 0;
+      await hosts.reserve('a.example', now, 1000, far);
+      expect(sent.length).toBe(1);
+      expect(sent[0]).toMatch(
+        /insert[\s\S]+on conflict[\s\S]+do update[\s\S]+where[\s\S]+returning/i,
+      );
+    }
+  });
+});
+
+describe.skipIf(!SERVER)('AC-4: PostgreSQL host access on a real server', () => {
+  const schema = `hosts_${randomUUID().replaceAll('-', '')}`;
+  let pool: Pool;
+
+  beforeAll(() => {
+    pool = new Pool({ connectionString: SERVER, options: `-c search_path=${schema}` });
+  });
+
+  afterAll(async () => {
+    try {
+      await pool.query(`drop schema if exists ${schema} cascade`);
+    } finally {
+      await pool.end();
+    }
+  });
+
+  hostAccess(async () => {
+    await pool.query(`drop schema if exists ${schema} cascade`);
+    await pool.query(`create schema ${schema}`);
+    const db = pgDb(pool);
+    await migrate(db);
+    return createPostgresHostAccess(db);
+  });
 });
 
 describe('AC-5: a transaction on a pg pool', () => {
