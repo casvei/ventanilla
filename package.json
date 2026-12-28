@@ -12,6 +12,7 @@
     "typecheck": "pnpm -r run typecheck",
     "test": "vitest run",
     "graph": "node packages/graph-schema/bin/graph.ts",
+    "ventanilla": "node apps/api/bin/ventanilla.ts",
     "path": "node packages/path/bin/path.ts",
     "path:bench": "node packages/path/bench/path.ts"
   },

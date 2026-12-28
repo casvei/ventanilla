@@ -25,3 +25,37 @@ jobs:
         env:
           COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
         run: make harness
+
+  postgres:
+    runs-on: ubuntu-24.04
+    env:
+      COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+    services:
+      postgres:
+        image: postgres:19.0-alpine@sha256:6b82e2d3451fb17269ec8993e3aaad8e02f8d729c8c207a0a3cb83a3e938b6b8
+        env:
+          POSTGRES_USER: ventanilla
+          POSTGRES_PASSWORD: ventanilla
+          POSTGRES_DB: ventanilla
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Enable Corepack (pins pnpm from packageManager)
+        run: corepack enable
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Run the PostgreSQL graph port tests
+        env:
+          TEST_DATABASE_URL: postgres://ventanilla:ventanilla@127.0.0.1:5432/ventanilla
+        run: pnpm exec vitest run apps/api/test/graph-port.pglite.test.ts

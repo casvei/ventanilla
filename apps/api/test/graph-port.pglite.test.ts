@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { PGlite } from '@electric-sql/pglite';
 import {
@@ -23,6 +25,7 @@ import {
   type GraphPort,
   type HostAccess,
 } from '../src/index.ts';
+import { runCli } from '../src/cli.ts';
 import { emptySchema, PGLITE_TIMEOUT_MS, startPglite } from './pglite.ts';
 
 const GRAPH = new URL('../../../graph/', import.meta.url);
@@ -386,6 +389,95 @@ function postgres(open: () => Promise<Db>): void {
   });
 }
 
+// `graph load` against the database that `openEmpty` gives: no tables, not even the migrations'.
+function graphLoad(openEmpty: () => Promise<Db>): void {
+  // Its own block: the hook below must not reach the other cases.
+  describe('graph load', () => {
+    let db: Db;
+    let opened: number;
+    let closed: number;
+    beforeEach(async () => {
+      db = await openEmpty();
+      opened = 0;
+      closed = 0;
+    });
+
+    const run = (...args: string[]) =>
+      runCli(['graph', 'load', ...args], {
+        env: {},
+        clock: { now: () => new Date(0), sleep: async () => {} },
+        connect: async () => {
+          opened += 1;
+          return {
+            db,
+            close: async () => {
+              closed += 1;
+            },
+          };
+        },
+      });
+
+    const counts = async () => {
+      const found: Record<string, number> = {};
+      for (const table of ['nodes', 'edges', 'variables', 'graph_meta', 'schema_migrations']) {
+        const { rows } = await db.query<{ n: number }>(`select count(*)::int as n from ${table}`);
+        found[table] = rows[0].n;
+      }
+      return found;
+    };
+
+    const loadedLine = () =>
+      `Loaded graph 1.0.0: 85 nodes, 108 edges, ${seed.variables.length} variables\n`;
+
+    test('AC-1: an empty database is migrated and loaded, and a second run changes nothing', async () => {
+      const first = await run();
+      expect(first).toEqual({ exitCode: 0, stdout: loadedLine(), stderr: '' });
+      const after = await counts();
+      expect(after).toMatchObject({
+        nodes: seed.nodes.length,
+        edges: seed.edges.length,
+        variables: seed.variables.length,
+        graph_meta: 1,
+      });
+
+      expect(await run()).toEqual(first);
+      expect(await counts()).toEqual(after);
+      expect({ opened, closed }).toEqual({ opened: 2, closed: 2 });
+    });
+
+    test('AC-1: the default graph does not depend on the current directory', async () => {
+      const elsewhere = mkdtempSync(join(tmpdir(), 'ventanilla-cwd-'));
+      const before = process.cwd();
+      try {
+        process.chdir(elsewhere);
+        expect(await run()).toEqual({ exitCode: 0, stdout: loadedLine(), stderr: '' });
+      } finally {
+        process.chdir(before);
+        rmSync(elsewhere, { recursive: true, force: true });
+      }
+    });
+
+    test('AC-1: --graph loads the named directory', async () => {
+      const dir = mkdtempSync(join(tmpdir(), 'ventanilla-graph-'));
+      try {
+        cpSync(fileURLToPath(GRAPH), dir, { recursive: true });
+        const vocabulary = join(dir, 'vocabulary.yaml');
+        writeFileSync(vocabulary, readFileSync(vocabulary, 'utf8').replace('1.0.0', '9.8.7'));
+        const result = await run('--graph', dir);
+        expect(result).toEqual({
+          exitCode: 0,
+          stdout: loadedLine().replace('1.0.0', '9.8.7'),
+          stderr: '',
+        });
+        const { rows } = await db.query('select graph_version from graph_meta');
+        expect(rows).toEqual([{ graph_version: '9.8.7' }]);
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    });
+  });
+}
+
 describe('AC-10: in-memory adapter', () => {
   contract(async () => createMemoryGraph());
 });
@@ -399,6 +491,10 @@ describe('AC-10: PostgreSQL adapter on PGlite', () => {
   };
   contract(async () => createPostgresGraph(await open()));
   postgres(open);
+  graphLoad(async () => {
+    await emptySchema(pglite);
+    return pgliteDb(pglite);
+  });
 });
 
 describe.skipIf(!SERVER)('AC-10: PostgreSQL adapter on a real server', () => {
@@ -427,6 +523,11 @@ describe.skipIf(!SERVER)('AC-10: PostgreSQL adapter on a real server', () => {
   };
   contract(async () => createPostgresGraph(await open()));
   postgres(open);
+  graphLoad(async () => {
+    await pool.query(`drop schema if exists ${schema} cascade`);
+    await pool.query(`create schema ${schema}`);
+    return pgDb(pool);
+  });
 });
 
 // The behaviour every HostAccess shares. `open` gives an empty store.
