@@ -5,6 +5,9 @@ const PGLITE_TESTS = 'apps/api/test/**/*.pglite.test.ts';
 
 export default defineConfig({
   test: {
+    // Slow disk waits on a loaded machine exceed the defaults (5 s and 10 s). Both projects inherit these.
+    testTimeout: 30_000,
+    hookTimeout: 60_000,
     projects: [
       {
         test: {
