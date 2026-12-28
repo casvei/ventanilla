@@ -390,3 +390,30 @@ describe('AC-7: unavailable', () => {
   });
 
 });
+
+describe('AC-4: proceed, asked after the wait and before the page', () => {
+  test('AC-4: false requests nothing but robots.txt and is unavailable', async () => {
+    const { fetcher, run, urls } = setup({ [PAGE]: OK });
+    const result = await run(fetcher()(PAGE, undefined, async () => false));
+    expect(result).toMatchObject({ ok: false, code: 'unavailable', url: PAGE });
+    expect(!result.ok && result.detail).toBeTruthy();
+    expect(!result.ok && result.detail).not.toMatch(/^request failed/);
+    expect(urls()).toEqual([ROBOTS]);
+  });
+
+  test('AC-4: it is awaited once the slot has come', async () => {
+    const { fetcher, run, urls, elapsed } = setup({ [PAGE]: OK, [B]: OK });
+    const fetchSource = fetcher();
+    await run(fetchSource(PAGE));
+    const asked: { at: number; sent: string[] }[] = [];
+    const result = await run(
+      fetchSource(B, undefined, async () => {
+        asked.push({ at: elapsed(), sent: urls() });
+        return true;
+      }),
+    );
+    expect(result).toMatchObject({ ok: true, url: B });
+    expect(asked).toEqual([{ at: 1000, sent: [ROBOTS, PAGE] }]);
+    expect(urls()).toEqual([ROBOTS, PAGE, B]);
+  });
+});

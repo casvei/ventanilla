@@ -30,10 +30,15 @@ afterAll(() => {
   rmSync(tmp, { recursive: true, force: true });
 });
 
+const noTransport = async (): Promise<never> => {
+  throw new Error('no request expected');
+};
+
 // Runs the command with a `connect` that only counts its calls.
 async function run(argv: string[]) {
   let connections = 0;
   const result = await runCli(argv, {
+    transport: noTransport,
     env: {},
     clock: { now: () => new Date(0), sleep: async () => {} },
     connect: async () => {
@@ -70,11 +75,14 @@ describe('AC-2: refusals', () => {
     ['a name every object has', ['constructor']],
     ['an unknown option', ['graph', 'load', '--force']],
     ['--graph without a directory', ['graph', 'load', '--graph']],
+    ['AC-6: read-source without an id', ['read-source']],
+    ['AC-6: read-source with two ids', ['read-source', 'a', 'b']],
   ])('%s prints the usage', async (_, argv) => {
     const result = await run(argv);
     expect(result).toMatchObject({ exitCode: 1, stdout: '', connections: 0 });
     expect(result.stderr).toMatch(/usage/i);
     expect(result.stderr).toContain('graph load');
+    expect(result.stderr).toContain('read-source');
     expect(result.stderr).not.toMatch(STACK);
   });
 });
@@ -87,6 +95,7 @@ describe('AC-1: what was opened is closed', () => {
     };
     const db: Db = { query: fail, exec: fail, transaction: fail };
     const result = await runCli(['graph', 'load'], {
+      transport: noTransport,
       env: {},
       clock: { now: () => new Date(0), sleep: async () => {} },
       connect: async () => ({

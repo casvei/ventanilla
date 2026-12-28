@@ -46,6 +46,9 @@ async function load(fail: (n: number) => Error | undefined, attemptMs = 0) {
   let attempts = 0;
   let closed = 0;
   const result = await runCli(['graph', 'load'], {
+    transport: async () => {
+      throw new Error('no request expected');
+    },
     env: { DATABASE_URL: URL_ },
     clock: {
       now: () => new Date(now),

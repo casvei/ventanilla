@@ -228,7 +228,7 @@ describe('AC-4: cache tables', () => {
   test('source_cache is keyed by url and locator, host_access by host', async () => {
     await migrate(db);
     expect((await columns('source_cache')).map((column) => column.name).sort()).toEqual(
-      ['content_hash', 'expires_at', 'fetched_at', 'locator', 'text', 'url'],
+      ['content_hash', 'expires_at', 'fetched_at', 'locator', 'source_url', 'text', 'url'],
     );
     expect((await columns('host_access')).map((column) => column.name).sort()).toEqual(
       ['host', 'next_slot_at', 'robots_body', 'robots_expires_at'],
