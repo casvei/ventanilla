@@ -111,71 +111,74 @@ export function createHtmlReader(deps: {
         return fail('unavailable', `the content type ${mime} is not an HTML page`);
       }
 
-      let $: CheerioAPI;
-      try {
-        $ = loadBuffer(Buffer.from(fetched.body), {
+      const extract = (): SourceText | SourceError => {
+        const $ = loadBuffer(Buffer.from(fetched.body), {
           encoding: {
             transportLayerEncodingLabel: charsetOf(fetched.contentType),
             defaultEncoding: 'utf-8',
           },
         });
+        $(REMOVED).remove();
+
+        const done = (zone: string): SourceText | SourceError =>
+          zone === ''
+            ? fail('zone_not_found', 'the zone has no text')
+            : {
+                ok: true,
+                trust: 'untrusted',
+                text: zone,
+                url,
+                fetched_at: fetched.fetched_at,
+                from_cache: false,
+                content_hash: contentHash(zone),
+              };
+
+        if (parsed.kind === 'page') {
+          const main = mainOf($).get(0);
+          if (!main) return fail('zone_not_found', 'the page has no main content');
+          const zone = toText(linesOf($, main).map((line) => line.text));
+          return zone === '' ? fail('zone_not_found', 'the main content has no text') : done(zone);
+        }
+
+        if (parsed.kind === 'css') {
+          if (parsed.selector.trim() === '') return fail('zone_not_found', 'the selector is empty');
+          let match;
+          try {
+            // find, not $(): that one builds elements out of a selector that is markup.
+            match = $.root().find(parsed.selector).first();
+          } catch {
+            return fail('zone_not_found', 'the selector cannot be parsed');
+          }
+          const element = match.get(0);
+          if (!element) return fail('zone_not_found', 'no element matches the selector');
+          const zone = toText(linesOf($, element).map((line) => line.text));
+          return zone === '' ? fail('zone_not_found', 'the matched element has no text') : done(zone);
+        }
+
+        if (parsed.text === '') return fail('zone_not_found', 'the heading is empty');
+        const main = mainOf($).get(0);
+        if (!main) return fail('zone_not_found', 'the page has no main content');
+        const lines = linesOf($, main);
+        const start = lines.findIndex(
+          (line) => line.heading !== undefined && toText([line.text]) === parsed.text,
+        );
+        if (start === -1) return fail('zone_not_found', 'no heading matches the text');
+        const level = lines[start]!.heading!;
+        const next = lines.findIndex(
+          (line, i) => i > start && line.heading !== undefined && line.heading <= level,
+        );
+        const zone = lines.slice(start, next === -1 ? undefined : next);
+        if (toText(zone.slice(1).map((line) => line.text)) === '') {
+          return fail('zone_not_found', 'nothing follows the heading');
+        }
+        return done(toText(zone.map((line) => line.text)));
+      };
+
+      try {
+        return extract();
       } catch {
         return fail('unavailable', 'the page cannot be parsed');
       }
-      $(REMOVED).remove();
-
-      const done = (zone: string): SourceText | SourceError =>
-        zone === ''
-          ? fail('zone_not_found', 'the zone has no text')
-          : {
-              ok: true,
-              trust: 'untrusted',
-              text: zone,
-              url,
-              fetched_at: fetched.fetched_at,
-              from_cache: false,
-              content_hash: contentHash(zone),
-            };
-
-      if (parsed.kind === 'page') {
-        const main = mainOf($).get(0);
-        if (!main) return fail('zone_not_found', 'the page has no main content');
-        const zone = toText(linesOf($, main).map((line) => line.text));
-        return zone === '' ? fail('zone_not_found', 'the main content has no text') : done(zone);
-      }
-
-      if (parsed.kind === 'css') {
-        if (parsed.selector.trim() === '') return fail('zone_not_found', 'the selector is empty');
-        let match;
-        try {
-          // find, not $(): that one builds elements out of a selector that is markup.
-          match = $.root().find(parsed.selector).first();
-        } catch {
-          return fail('zone_not_found', 'the selector cannot be parsed');
-        }
-        const element = match.get(0);
-        if (!element) return fail('zone_not_found', 'no element matches the selector');
-        const zone = toText(linesOf($, element).map((line) => line.text));
-        return zone === '' ? fail('zone_not_found', 'the matched element has no text') : done(zone);
-      }
-
-      if (parsed.text === '') return fail('zone_not_found', 'the heading is empty');
-      const main = mainOf($).get(0);
-      if (!main) return fail('zone_not_found', 'the page has no main content');
-      const lines = linesOf($, main);
-      const start = lines.findIndex(
-        (line) => line.heading !== undefined && toText([line.text]) === parsed.text,
-      );
-      if (start === -1) return fail('zone_not_found', 'no heading matches the text');
-      const level = lines[start]!.heading!;
-      const next = lines.findIndex(
-        (line, i) => i > start && line.heading !== undefined && line.heading <= level,
-      );
-      const zone = lines.slice(start, next === -1 ? undefined : next);
-      if (toText(zone.slice(1).map((line) => line.text)) === '') {
-        return fail('zone_not_found', 'nothing follows the heading');
-      }
-      return done(toText(zone.map((line) => line.text)));
     },
   };
 }
