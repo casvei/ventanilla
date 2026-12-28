@@ -45,12 +45,13 @@ create table observed_status (
 );
 
 create table source_fingerprints (
-  node text primary key references nodes on delete cascade,
+  node text not null references nodes on delete cascade,
   url text not null,
   locator text not null,
   content_hash text not null,
   first_seen_at timestamptz not null,
-  last_seen_at timestamptz not null
+  last_seen_at timestamptz not null,
+  primary key (node, url, locator, content_hash)
 );
 
 create unlogged table source_cache (

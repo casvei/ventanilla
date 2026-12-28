@@ -165,7 +165,7 @@ describe('AC-3: observed tables', () => {
     expect(rows).toEqual([]);
   });
 
-  test('source_fingerprints has one row per node, with first and last time seen', async () => {
+  test('source_fingerprints has one row per node, url, locator and content_hash', async () => {
     await migrate(db);
     const found = await columns('source_fingerprints');
     expect(found).toHaveLength(6);
@@ -173,9 +173,42 @@ describe('AC-3: observed tables', () => {
       expect.arrayContaining(['url', 'locator', 'content_hash']),
     );
     expect(found.filter((column) => column.type.startsWith('timestamp'))).toHaveLength(2);
-    const [node] = await nodeReferences('source_fingerprints');
-    expect(node, 'the column that references nodes').toBeDefined();
-    expect(await keys('source_fingerprints')).toContain(node);
+    expect(await nodeReferences('source_fingerprints')).toEqual(['node']);
+    expect(await keys('source_fingerprints')).toEqual(['content_hash,locator,node,url']);
+  });
+
+  test('source_fingerprints keeps two hashes of one node, each with its first and last time seen', async () => {
+    await migrate(db);
+    await db.query(
+      `insert into nodes (id, position, type, fields) values ('a', 0, 'Invented', '{}')`,
+    );
+    const see = (hash: string, at: string) =>
+      db.query(
+        `insert into source_fingerprints
+         values ('a', 'https://example.org/a', 'page', $1, $2::timestamptz, $2::timestamptz)
+         on conflict (node, url, locator, content_hash) do update
+         set last_seen_at = excluded.last_seen_at`,
+        [hash, at],
+      );
+    await see('old', '2026-01-01T00:00:00Z');
+    await see('old', '2026-01-02T00:00:00Z');
+    await see('new', '2026-01-03T00:00:00Z');
+    const { rows } = await db.query(
+      `select content_hash, first_seen_at, last_seen_at
+         from source_fingerprints order by first_seen_at`,
+    );
+    expect(rows).toEqual([
+      {
+        content_hash: 'old',
+        first_seen_at: new Date('2026-01-01T00:00:00Z'),
+        last_seen_at: new Date('2026-01-02T00:00:00Z'),
+      },
+      {
+        content_hash: 'new',
+        first_seen_at: new Date('2026-01-03T00:00:00Z'),
+        last_seen_at: new Date('2026-01-03T00:00:00Z'),
+      },
+    ]);
   });
 });
 
