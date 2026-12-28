@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<response>
+<status>
+<code>200</code>
+<text>ok</text>
+</status>
+<data>
+<bloque id="a307" tipo="precepto" titulo="Artículo 307">
+<version id_norma="BOE-A-2022-12482" fecha_publicacion="20220727" fecha_vigencia="20230101">
+<p class="articulo">Artículo 307. Afiliación, altas, bajas y variaciones de datos.</p>
+<p class="parrafo">Las personas trabajadoras autónomas están obligadas a solicitar su afiliación al sistema de la Seguridad Social y a comunicar sus altas, bajas y variaciones de datos en el Régimen Especial de los Trabajadores por Cuenta Propia o Autónomos en los términos, plazos y condiciones establecidos en esta ley y en sus disposiciones de aplicación y desarrollo.</p>
+<blockquote caduca="20230101" class="soloTexto">
+<p class="parrafo">Téngase en cuenta que la modificación de este artículo, establecida por el art. 1.4 del Real Decreto-ley 13/2022, de 26 de julio. <a class="refPost">Ref. BOE-A-2022-12482#ap</a>, entra en vigor el 1 de enero de 2023, según determina su disposición final 5.</p>
+<p class="cita_con_pleca">Redacción anterior:</p>
+<p class="articulo">&quot;Artículo 307. Afiliación, altas, bajas, variaciones de datos, cotización y recaudación.</p>
+<p class="parrafo">1. Los trabajadores por cuenta propia están obligados a solicitar su afiliación al sistema de la Seguridad Social y a comunicar sus altas, bajas y variaciones de datos en el Régimen Especial de los Trabajadores por Cuenta Propia o Autónomos en los términos, plazos y condiciones establecidos en esta ley y en sus disposiciones de aplicación y desarrollo.</p>
+<p class="parrafo">2. Sin perjuicio de las especialidades contenidas en los artículos siguientes, en materia de cotización, liquidación y recaudación serán de aplicación a este régimen especial las normas establecidas en el capítulo III del título I y en sus disposiciones de aplicación y desarrollo.&quot;</p>
+</blockquote>
+<blockquote>
+<p class="nota_pie">Se modifica, con efectos de 1 de enero de 2023, por el art. 1.4 del Real Decreto-ley 13/2022, de 26 de julio. <a class="refPost">Ref. BOE-A-2022-12482#ap</a> </p>
+</blockquote>
+</version>
+</bloque>
+</data>
+</response>
