@@ -50,10 +50,14 @@ export function createFetcher(deps: {
   hosts: HostAccess;
   allowedHosts: () => Promise<Set<string>>;
   config: Config;
-}): (url: string, accept?: string) => Promise<Fetched | (SourceError & { status?: number })> {
+}): (
+  url: string,
+  accept?: string,
+  proceed?: () => Promise<boolean>,
+) => Promise<Fetched | (SourceError & { status?: number })> {
   const { transport, clock, hosts, config } = deps;
 
-  return async (url, accept) => {
+  return async (url, accept, proceed = async () => true) => {
     const deadline = new AbortController();
     const timer = new AbortController();
     const latest = new Date(clock.now().getTime() + config.sourceTimeoutMs);
@@ -114,7 +118,7 @@ export function createFetcher(deps: {
         return parseRobots(robotsUrl, body);
       };
 
-      // Checks robots.txt for the page, then waits for its turn on the host.
+      // Checks robots.txt for the page, waits for its turn on the host, then asks `proceed`.
       const takeTurn = async (page: URL): Promise<void> => {
         const robots = await rulesFor(page);
         if (!robots.allows(page.href)) {
@@ -131,6 +135,9 @@ export function createFetcher(deps: {
           if (!('full' in slot)) {
             const wait = slot.at.getTime() - clock.now().getTime();
             if (wait > 0) await clock.sleep(wait, signal);
+            if (!(await proceed())) {
+              throw new Failure('unavailable', 'the read was stopped before the page was requested');
+            }
             return;
           }
           const window = robots.blockedAt(slot.at);
