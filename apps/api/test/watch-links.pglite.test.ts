@@ -4,6 +4,7 @@ import { pgliteDb, type Db } from '../src/adapters/postgres/db.ts';
 import { migrate } from '../src/adapters/postgres/migrate.ts';
 import { runCli } from '../src/cli.ts';
 import { emptySchema, PGLITE_TIMEOUT_MS, startPglite } from './pglite.ts';
+import { noticesAcrossRuns } from './summary-scenarios.ts';
 import { changesAndConfirmations, loadDuringRun, longSequence } from './watch-scenarios.ts';
 
 let pglite: PGlite;
@@ -58,6 +59,26 @@ describe('the watch of links on PostgreSQL', () => {
         [],
       );
     }
+    const result = await runCli(['db:audit'], {
+      env: {},
+      clock: world.clock,
+      transport: world.transport,
+      connect: async () => ({ db, close: async () => {} }),
+    });
+    expect(result).toMatchObject({ exitCode: 0, stderr: '' });
+    expect(result.stdout.trim().split('\n').at(-1)).toBe('OK');
+  });
+});
+
+describe('the notices of the watch on PostgreSQL', () => {
+  test('#84 AC-9: a sent notice is not repeated and a failed one is sent, as in memory', async () => {
+    const inDatabase = await noticesAcrossRuns(db);
+    const inMemory = await noticesAcrossRuns();
+    expect(inDatabase.sent).toEqual(inMemory.sent);
+  });
+
+  test('#84 AC-9: db:audit prints OK over the stored keys and lifts', async () => {
+    const { world } = await noticesAcrossRuns(db);
     const result = await runCli(['db:audit'], {
       env: {},
       clock: world.clock,

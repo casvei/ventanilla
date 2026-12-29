@@ -228,6 +228,8 @@ export async function world(graph: PathGraph, options: WorldOptions = {}) {
     calls,
     load,
     run,
+    // The adapters of one process: new ones with a database, the same ones in memory.
+    adapters: () => adapters(),
     // A run `hours` after the end of the previous one.
     after: (hours: number) => {
       fakes.advance(hours * HOUR);
