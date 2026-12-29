@@ -80,13 +80,23 @@ const sameObservation = (a: Observation, b: Observation): boolean =>
 const toChange = ({ node, pointer, status, cause, target }: Observation): Change =>
   present({ node, pointer, status, cause, target });
 
+// `Map.groupBy` is newer than the `lib` of this package.
+function byHost(links: Iterable<[string, Link]>): Map<string, [string, Link][]> {
+  const hosts = new Map<string, [string, Link][]>();
+  for (const entry of links) {
+    const host = hostOf(entry[1]);
+    hosts.set(host, [...(hosts.get(host) ?? []), entry]);
+  }
+  return hosts;
+}
+
 // Hosts side by side, the links of one host in turn. After a failure no new check starts.
 async function readAll(
   checker: LinkCheckerPort,
   clock: ClockPort,
   links: Map<string, Link>,
 ): Promise<Map<string, Reading>> {
-  const hosts = Map.groupBy(links, ([, link]) => hostOf(link));
+  const hosts = byHost(links);
   const readings = new Map<string, Reading>();
   let failure: { error: unknown } | undefined;
   await Promise.all(
@@ -112,7 +122,7 @@ async function readAll(
 function hostsDown(links: Map<string, Link>, readings: Map<string, Reading>): Map<string, Date> {
   const down = new Map<string, Date>();
   const pointers = [...links].filter(([, link]) => link.locator);
-  for (const [host, ofHost] of Map.groupBy(pointers, ([, link]) => hostOf(link))) {
+  for (const [host, ofHost] of byHost(pointers)) {
     const checked = ofHost.filter(([key]) => readings.get(key)!.outcome !== 'not_checked');
     if (new Set(checked.map(([, link]) => pageOf(link))).size < 2) continue;
     if (!checked.every(([key]) => DOWN.includes(readings.get(key)!.outcome))) continue;
