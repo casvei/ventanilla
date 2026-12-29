@@ -84,7 +84,7 @@ try {
     ],
     edges: [],
     variables: [],
-  });
+  }, {});
 
   const config = loadConfig({});
   const fetchSource = createFetcher({
