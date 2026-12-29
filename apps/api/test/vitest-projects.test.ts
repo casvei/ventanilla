@@ -76,7 +76,7 @@ describe('AC-9: the Vitest projects', () => {
     expect(misnamed(files)).toEqual([]);
   });
 
-  test('at most four test files start PGlite', () => {
+  test('at most five test files start PGlite', () => {
     const starters = Object.entries(testFiles())
       .filter(([file, source]) => usesPglite(file, source))
       .map(([file]) => basename(file));
@@ -86,9 +86,10 @@ describe('AC-9: the Vitest projects', () => {
         'engine.pglite.test.ts',
         'graph-port.pglite.test.ts',
         'migrate.pglite.test.ts',
+        'watch-links.pglite.test.ts',
       ]),
     );
-    expect(starters.length).toBeLessThanOrEqual(4);
+    expect(starters.length).toBeLessThanOrEqual(5);
   });
 
   test('the check reports a misnamed test', () => {

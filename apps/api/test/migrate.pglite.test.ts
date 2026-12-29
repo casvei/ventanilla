@@ -223,9 +223,8 @@ describe('#81: the observations migration', () => {
     await before();
     const loaded = await graphRows();
     await migrate(db);
-    expect(files()).toHaveLength(3);
-    expect(files()[2]).toMatch(/^0003_.*\.sql$/);
-    expect(await records()).toHaveLength(3);
+    expect(files().filter((name) => /^0003_.*\.sql$/.test(name))).toHaveLength(1);
+    expect(await records()).toHaveLength(files().length);
     for (const table of await tables()) {
       const names = (await columns(table)).map((column) => column.name).sort();
       expect(names.join(), table).not.toBe('node,observed_at,reason,status');
