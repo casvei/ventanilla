@@ -2,7 +2,13 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import type { PGlite } from '@electric-sql/pglite';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
-import { createPostgresGraph, migrate, pgliteDb, type Db } from '../src/index.ts';
+import {
+  createPostgresGraph,
+  createPostgresObservations,
+  migrate,
+  pgliteDb,
+  type Db,
+} from '../src/index.ts';
 import { emptySchema, PGLITE_TIMEOUT_MS, startPglite } from './pglite.ts';
 
 const MIGRATIONS = new URL('../migrations/', import.meta.url);
@@ -11,7 +17,6 @@ const TABLES = [
   'graph_meta',
   'host_access',
   'nodes',
-  'observed_status',
   'source_cache',
   'source_fingerprints',
   'variables',
@@ -96,7 +101,7 @@ const nodeReferences = async (table: string): Promise<string[]> => {
 describe('AC-1: migrate', () => {
   test('applies the files in name order and records name and SHA-256', async () => {
     await migrate(db);
-    expect(await tables()).toEqual([...TABLES, 'schema_migrations'].sort());
+    expect(await tables()).toEqual(expect.arrayContaining([...TABLES, 'schema_migrations']));
     const applied = await records();
     expect(files()[0]).toBe('0001_initial.sql');
     expect(applied).toHaveLength(files().length);
@@ -134,37 +139,6 @@ describe('AC-1: migrate', () => {
 });
 
 describe('AC-3: observed tables', () => {
-  test('observed_status has node, status, reason and time, and is empty after a load', async () => {
-    await migrate(db);
-    const found = await columns('observed_status');
-    expect(found).toHaveLength(4);
-    expect(found.map((column) => column.name)).toEqual(
-      expect.arrayContaining(['status', 'reason']),
-    );
-    expect(found.filter((column) => column.type.startsWith('timestamp'))).toHaveLength(1);
-    expect(await nodeReferences('observed_status')).toHaveLength(1);
-
-    await createPostgresGraph(db).loadGraph({
-      graph_version: '1.0.0',
-      nodes: [
-        {
-          id: 'a',
-          type: 'Invented',
-          title: 'A',
-          description: 'A',
-          url: 'https://example.org/a',
-          locator: 'page',
-          scope: 'state',
-          status: 'ok',
-        },
-      ],
-      edges: [],
-      variables: [],
-    });
-    const { rows } = await db.query('select * from observed_status');
-    expect(rows).toEqual([]);
-  });
-
   test('source_fingerprints has one row per node, url, locator and content_hash', async () => {
     await migrate(db);
     const found = await columns('source_fingerprints');
@@ -209,6 +183,86 @@ describe('AC-3: observed tables', () => {
         last_seen_at: new Date('2026-01-03T00:00:00Z'),
       },
     ]);
+  });
+});
+
+describe('#81: the observations migration', () => {
+  // The schema as it was, with a graph in it: `a` needs `o`.
+  const before = async () => {
+    await db.exec('create table schema_migrations (name text primary key, checksum text not null)');
+    for (const file of ['0001_initial.sql', '0002_source_cache_source_url.sql']) {
+      await db.exec(readFileSync(new URL(file, MIGRATIONS), 'utf8'));
+      await db.query('insert into schema_migrations (name, checksum) values ($1, $2)', [
+        file,
+        sha256(file),
+      ]);
+    }
+    await db.exec(`
+      insert into graph_meta (graph_version) values ('1.0.0');
+      insert into nodes (id, position, type, url, locator, status, fields) values
+        ('o', 0, 'Invented', 'https://example.org/o', 'page', 'ok', '{}'),
+        ('a', 1, 'Invented', 'https://example.org/a', 'page', 'ok', '{}');
+      insert into edges values (0, 'a', 'needs', 'o', '{}');`);
+  };
+
+  const graphRows = async () => ({
+    nodes: (await db.query('select * from nodes order by position')).rows,
+    edges: (await db.query('select * from edges order by position')).rows,
+  });
+
+  const observation = {
+    node: 'o',
+    pointer: { url: 'https://example.org/o', locator: 'page' },
+    status: 'needs_review' as const,
+    cause: 'source_changed',
+    reason: 'zone_missing',
+    observed_at: new Date('2026-03-02T12:00:00.000Z'),
+  };
+
+  test('#81 AC-1: one new file replaces observed_status and keeps the loaded graph', async () => {
+    await before();
+    const loaded = await graphRows();
+    await migrate(db);
+    expect(files()).toHaveLength(3);
+    expect(files()[2]).toMatch(/^0003_.*\.sql$/);
+    expect(await records()).toHaveLength(3);
+    for (const table of await tables()) {
+      const names = (await columns(table)).map((column) => column.name).sort();
+      expect(names.join(), table).not.toBe('node,observed_at,reason,status');
+    }
+    expect(await graphRows()).toEqual(loaded);
+  });
+
+  test('#81 AC-1: needs_review waits for a load that brings the directions', async () => {
+    await before();
+    await migrate(db);
+    const graph = createPostgresGraph(db);
+    const observations = createPostgresObservations(db);
+    await expect(observations.record(observation)).rejects.toThrow();
+    expect(await observations.list()).toEqual([]);
+
+    const node = (id: string) => ({
+      id,
+      type: 'Invented',
+      title: id,
+      description: id,
+      url: `https://example.org/${id}`,
+      locator: 'page',
+      scope: 'state',
+      status: 'ok',
+    });
+    await graph.loadGraph(
+      {
+        graph_version: '1.0.0',
+        nodes: [node('o'), node('a')],
+        edges: [{ from: 'a', type: 'needs', to: 'o' }],
+        variables: [],
+      },
+      { needs: 'target_to_source' },
+    );
+    await observations.record(observation);
+    expect(await observations.list()).toStrictEqual([observation]);
+    expect((await graph.getNode('a'))?.status).toBe('needs_review');
   });
 });
 

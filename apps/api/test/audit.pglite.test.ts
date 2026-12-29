@@ -3,7 +3,7 @@ import type { PGlite } from '@electric-sql/pglite';
 import { parseVocabulary } from '@ventanilla/graph-schema';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import { runCli } from '../src/cli.ts';
-import { migrate, pgliteDb, type Db } from '../src/index.ts';
+import { createPostgresObservations, migrate, pgliteDb, type Db } from '../src/index.ts';
 import { setup } from './fetcher-fakes.ts';
 import { emptySchema, PGLITE_TIMEOUT_MS, startPglite } from './pglite.ts';
 
@@ -302,5 +302,34 @@ describe('AC-5: no copy of official content outside what expires', () => {
     expect(await run('db:audit')).toMatchObject({ exitCode: 0, stderr: '' });
     expect(await count('source_cache')).toBe(0);
     expect(await holding(sentences)).toEqual(Object.fromEntries(sentences.map((s) => [s, []])));
+  });
+});
+
+describe('#81: the observations', () => {
+  test('#81 AC-8: with observations stored, every column has a class and db:audit prints OK', async () => {
+    const { run } = await loaded();
+    const { rows } = await db.query<{ url: string; locator: string }>(
+      `select url, locator from nodes where id = 'rd-84-1996-art-32'`,
+    );
+    const observations = createPostgresObservations(db);
+    await observations.record({
+      node: 'rd-84-1996-art-32',
+      pointer: rows[0]!,
+      status: 'needs_review',
+      cause: 'moved',
+      reason: 'BOE-A-2026-12345',
+      effective_date: '2027-01-01',
+      target: 'https://www.boe.es/buscar/act.php?id=BOE-A-2026-12345',
+      observed_at: new Date('2026-03-02T12:00:00.000Z'),
+    });
+    expect(await observations.list()).toHaveLength(1);
+    const declared = Object.entries(await policy()).flatMap(([table, { columns }]) =>
+      Object.keys(columns).map((column) => `${table}.${column}`),
+    );
+    const real = (await catalogue()).map(({ table, column }) => `${table}.${column}`);
+    expect(declared.sort()).toEqual(real.sort());
+    const result = await run('db:audit');
+    expect(result).toMatchObject({ exitCode: 0, stderr: '' });
+    expect(lines(result.stdout).at(-1)).toBe('OK');
   });
 });

@@ -50,7 +50,7 @@ async function harness(answer?: Answer) {
   let now = Date.parse(START);
   const clock = { now: () => new Date(now), sleep: async () => {} };
   const graph = createMemoryGraph();
-  await graph.loadGraph({ graph_version: '1.0.0', nodes: NODES, edges: [], variables: [] });
+  await graph.loadGraph({ graph_version: '1.0.0', nodes: NODES, edges: [], variables: [] }, {});
   const cache = createMemorySourceCache();
   const seen: { nodeId: string; pointer: SourcePointer; hash: string; at: Date }[] = [];
   const record = cache.recordFingerprint.bind(cache);
@@ -165,7 +165,7 @@ describe('AC-2: what the cache gives', () => {
       },
     });
     const graph = createMemoryGraph();
-    await graph.loadGraph({ graph_version: '1.0.0', nodes: NODES, edges: [], variables: [] });
+    await graph.loadGraph({ graph_version: '1.0.0', nodes: NODES, edges: [], variables: [] }, {});
     const cache = createMemorySourceCache();
     const fetchSource = fake.fetcher();
     const readSource = createReadSource({
@@ -255,7 +255,7 @@ describe('AC-4: reads at the same time', () => {
       [PAGE]: { headers: { 'content-type': 'text/html' }, body: '<main>hello</main>' },
     });
     const graph = createMemoryGraph();
-    await graph.loadGraph({ graph_version: '1.0.0', nodes: NODES, edges: [], variables: [] });
+    await graph.loadGraph({ graph_version: '1.0.0', nodes: NODES, edges: [], variables: [] }, {});
     const cache = createMemorySourceCache();
     // Two processes: nothing in memory in common, only the cache and the host access.
     const start = () => {
