@@ -1,11 +1,13 @@
 // The `ventanilla` command line. Every command returns its output text or throws an error whose
 // message is what the user reads.
-import { readFile, stat } from 'node:fs/promises';
+import { readdir, readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { loadGraph, parseVocabulary } from '@ventanilla/graph-schema';
 import type { PathGraph } from '@ventanilla/path';
+import { parse } from 'yaml';
+import { createMemoryHostAccess } from './adapters/memory/host-access.ts';
 import { auditDatabase } from './adapters/postgres/audit.ts';
 import type { Db } from './adapters/postgres/db.ts';
 import { createPostgresGraph, sourceHosts } from './adapters/postgres/graph.ts';
@@ -15,11 +17,13 @@ import { SCHEMA_POLICY } from './adapters/postgres/schema-policy.ts';
 import { createPostgresSourceCache, purgeExpired } from './adapters/postgres/source-cache.ts';
 import { connectWhenReady } from './adapters/postgres/wait.ts';
 import { createFetcher, type Transport } from './adapters/sources/fetch-source.ts';
+import { createLinkChecker } from './adapters/sources/link-checker.ts';
 import { createSourceReader } from './adapters/sources/reader.ts';
 import type { Directions } from './app/observations.ts';
 import { createReadSource } from './app/read-source.ts';
 import { loadConfig } from './config.ts';
 import type { ClockPort } from './ports/clock.ts';
+import type { CheckLinkResult, CheckResult, LinkCheckerPort } from './ports/link-checker.ts';
 
 export interface Connection {
   db: Db;
@@ -39,11 +43,19 @@ export interface CliResult {
   stderr: string;
 }
 
-type Command = (args: string[], deps: CliDeps) => Promise<string>;
+// A command returns its output text, or its own exit code with the text it printed.
+interface CommandOutput {
+  exitCode: number;
+  stdout: string;
+}
+type Command = (args: string[], deps: CliDeps) => Promise<string | CommandOutput>;
 
 const DEFAULT_GRAPH = fileURLToPath(new URL('../../../graph', import.meta.url));
 const USAGE =
-  'Usage: pnpm ventanilla graph load [--graph <dir>] | pnpm ventanilla read-source <node_id> | pnpm ventanilla db:audit';
+  'Usage: pnpm ventanilla graph load [--graph <dir>] | pnpm ventanilla read-source <node_id> | pnpm ventanilla db:audit | pnpm ventanilla check-pointers --base <dir> --head <dir>';
+// The wait before the second reading of an unavailable pointer, for the whole run.
+const RETRY_MS = 30_000;
+const WARNINGS = ['blocked', 'not_checked'];
 
 // The server a URL names, without the user and the password.
 function serverName(url: string): string {
@@ -177,11 +189,131 @@ const dbAudit: Command = async (args, deps) => {
   });
 };
 
+interface Pointer {
+  id: string;
+  file: string;
+  url: string;
+  // Undefined for a fallback_url, which is checked with no zone.
+  locator?: string;
+}
+
+// The folder of each node of a graph directory, by node id: the files are read for this only.
+async function nodeFiles(dir: string, prefix = ''): Promise<Map<string, string>> {
+  const files = new Map<string, string>();
+  for (const entry of await readdir(join(dir, prefix), { withFileTypes: true })) {
+    const path = `${prefix}${entry.name}`;
+    if (entry.isDirectory()) {
+      for (const [id, file] of await nodeFiles(dir, `${path}/`)) files.set(id, file);
+    } else if (/\.ya?ml$/.test(entry.name) && path !== 'vocabulary.yaml') {
+      const { nodes = [] } = (parse(await readFile(join(dir, path), 'utf8')) ?? {}) as {
+        nodes?: { id: string }[];
+      };
+      for (const { id } of nodes) files.set(id, path);
+    }
+  }
+  return files;
+}
+
+// The pointers that are new or changed against the base, by node id: (url, locator) is one pointer
+// and fallback_url another. A node that the base does not have is new.
+function changedPointers(
+  base: PathGraph['nodes'],
+  head: PathGraph['nodes'],
+  files: Map<string, string>,
+): Pointer[] {
+  const before = new Map(base.map((node) => [node.id, node]));
+  return head.flatMap((node) => {
+    const old = before.get(node.id);
+    const file = files.get(node.id) ?? '';
+    const pointers: Pointer[] = [];
+    if (
+      typeof node.url === 'string' &&
+      typeof node.locator === 'string' &&
+      (!old || old.url !== node.url || old.locator !== node.locator)
+    ) {
+      pointers.push({ id: node.id, file, url: node.url, locator: node.locator });
+    }
+    if (
+      typeof node.fallback_url === 'string' &&
+      (!old || old.fallback_url !== node.fallback_url)
+    ) {
+      pointers.push({ id: node.id, file, url: node.fallback_url });
+    }
+    return pointers;
+  });
+}
+
+const checkPointers: Command = async (args, deps) => {
+  let values: { base?: string; head?: string };
+  try {
+    ({ values } = parseArgs({
+      args,
+      options: { base: { type: 'string' }, head: { type: 'string' } },
+    }));
+  } catch {
+    throw new Error(USAGE);
+  }
+  if (!values.base || !values.head) throw new Error(USAGE);
+  const before = await readGraph(values.base);
+  const after = await readGraph(values.head);
+  const pointers = changedPointers(before.nodes, after.nodes, await nodeFiles(values.head));
+  if (pointers.length === 0) return 'No new pointers\n';
+
+  const { clock, transport } = deps;
+  const hosts = createMemoryHostAccess();
+  // The hosts the head graph declares: a temporary redirect may lead only to these.
+  const declared = new Set(
+    after.nodes
+      .flatMap(({ url, fallback_url }) => [url, fallback_url])
+      .flatMap((value) => {
+        const host = typeof value === 'string' ? URL.parse(value)?.hostname : undefined;
+        return host ? [host] : [];
+      }),
+  );
+  // A checker caches each page of its run, so the second reading needs a new one.
+  const checkerFor = (): LinkCheckerPort =>
+    createLinkChecker({
+      transport,
+      clock,
+      hosts,
+      allowedHosts: async () => declared,
+      config: loadConfig(deps.env),
+    });
+  const read = (
+    checker: LinkCheckerPort,
+    { url, locator }: Pointer,
+  ): Promise<CheckResult | CheckLinkResult> =>
+    locator === undefined ? checker.checkLink(url) : checker.check({ url, locator });
+
+  const readings: { pointer: Pointer; result: CheckResult | CheckLinkResult }[] = [];
+  const checker = checkerFor();
+  for (const pointer of pointers) readings.push({ pointer, result: await read(checker, pointer) });
+
+  const again = readings.filter(({ result }) => result.outcome === 'unavailable');
+  if (again.length > 0) {
+    await clock.sleep(RETRY_MS);
+    const retry = checkerFor();
+    for (const reading of again) reading.result = await read(retry, reading.pointer);
+  }
+
+  const lines = readings.flatMap(({ pointer: { id, file, url }, result }) => {
+    if (result.outcome === 'ok') return [];
+    const cause = 'to' in result ? `${result.outcome} to ${result.to}` : result.outcome;
+    const level = WARNINGS.includes(result.outcome) ? 'WARN' : 'FAIL';
+    return [`${level} ${file} ${id} ${url} ${cause}`];
+  });
+  return {
+    exitCode: lines.some((line) => line.startsWith('FAIL')) ? 1 : 0,
+    stdout: lines.map((line) => `${line}\n`).join(''),
+  };
+};
+
 // A name is one word or two.
 const COMMANDS = new Map<string, Command>([
   ['graph load', graphLoad],
   ['read-source', readSourceCommand],
   ['db:audit', dbAudit],
+  ['check-pointers', checkPointers],
 ]);
 
 export async function runCli(argv: string[], deps: CliDeps): Promise<CliResult> {
@@ -189,7 +321,10 @@ export async function runCli(argv: string[], deps: CliDeps): Promise<CliResult> 
     const words = [2, 1].find((count) => COMMANDS.has(argv.slice(0, count).join(' '))) ?? 0;
     const command = COMMANDS.get(argv.slice(0, words).join(' '));
     if (!command) throw new Error(USAGE);
-    return { exitCode: 0, stdout: await command(argv.slice(words), deps), stderr: '' };
+    const output = await command(argv.slice(words), deps);
+    return typeof output === 'string'
+      ? { exitCode: 0, stdout: output, stderr: '' }
+      : { ...output, stderr: '' };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     return { exitCode: 1, stdout: '', stderr: `${message.replace(/\n/g, ' ')}\n` };
