@@ -1,34 +1,57 @@
-# Procedure path
+# apps/api: graph store, official source reader and database audit
 
 ## What changed
 
-This release adds the package in `packages/path`. Given the procedure graph, one procedure and a person's answers, it returns a notebook: open questions, prerequisites, ordered steps with their official pages, and obligations. It also adds:
+The release adds the workspace package under apps/api. It has a command line with three commands and no HTTP server.
 
-- A state text that stores answers and ticked steps, meant for the URL fragment.
-- A diff that says which steps changed since a state or an earlier notebook.
-- A command line (pnpm path) and a benchmark (pnpm path:bench).
-- The contract in `docs/path/README.md`.
+- **graph load** stores the graph in PostgreSQL.
+- **read-source** prints the text of the official source of a node.
+- **db:audit** checks what the database holds.
+
+Around it: a development database (`deploy/compose.dev.yaml`), a CI job that runs the graph port tests on a real PostgreSQL (`.github/workflows/ci.yml`), the make smoke run against the official sources (`apps/api/smoke/sources.ts`), a cache latency bench (`apps/api/bench/cache.ts`) and the source documents (`docs/sources/README.md`, `docs/sources/measurements.md`). The release also adds two release pages under docs/releases/epics and raises the Vitest time limits.
 
 ## Why
 
-The graph says what exists and how it connects. A person needs what applies to their case, in order. A stored link also has to reveal later that a step's wording or reliability has changed.
-
-The root `README.md` layout line for the package still says it holds only error and graph types. That is out of date at this commit.
+- The graph points at official content (a url and a locator) and does not copy it. Reading a node means fetching that zone when asked.
+- Official text is kept only until it expires. What stays is a hash of each text and when it was seen.
+- The sources are third-party sites, so requests follow their robots.txt, pace and visiting hours.
+- The audit makes the no-copies rule checkable against the database itself.
 
 ## How the pieces fit
 
-- **Library and callers.** The library in `packages/path/src/index.ts` reads no files, network or clock, and imports only types from the graph schema package. The command line and the benchmark load the graph and pass it in as a `PathGraph`. Tests guard this purity and browser use.
-- **Evaluation.** `applicability` in `packages/path/src/conditions.ts` returns yes, no or unknown. Unknown carries the variables still needed, which become the pending questions.
-- **Assembly.** `procedurePath` uses `indexGraph` to read nodes, `prerequisites` for the required procedures and `orderSteps` for a deterministic order.
-- **Change detection.** `subgraphFor` selects what one procedure's notebook can read, and the notebook fingerprint is a hash of it. Per step, one hash covers what the step says and another covers statuses that are not ok. `hash` is not cryptographic and must not be used for integrity or access control.
-- **Persistence.** `notebookState`, `encodeState` and `decodeState` handle state format 1. `diffNotebook` reports steps as added, removed, withdrawn, modified or status changed.
-- **Errors.** The library throws `PathError` for an unknown procedure, a cycle, a malformed state or an unsupported state version.
+### Ports, use case, adapters
 
-## Limits to keep in mind
+- The ports (`apps/api/src/ports/graph.ts`, `apps/api/src/ports/source-cache.ts`, `apps/api/src/ports/source-reader.ts`, `apps/api/src/ports/clock.ts`) define what the application needs.
+- The use case, `createReadSource`, depends on those ports.
+- The adapters implement them: PostgreSQL, in-memory twins, and the source readers.
+- `apps/api/test/architecture.test.ts` fails if ports or the use case import an adapter, pg, cheerio, robots-parser or a Node module, or read the system time, set a timer or call fetch directly.
+- One exception to the layout: the interface for per-host state lives in `apps/api/src/adapters/memory/host-access.ts`, not among the ports.
 
-- A state holds personal answers. Keep it after the # of a URL, never in a query string or a log.
-- Statuses such as needs review do not change what applies. Only withdrawn nodes are left out.
-- A new target type for a requirement is ignored until `TARGETS` is updated.
+### A read, end to end
+
+1. `createReadSource` gets the node from the graph and asks the cache.
+2. On a miss, `createSourceReader` picks a reader by the locator: `createBoeReader` for boe: locators, `createHtmlReader` for the rest.
+3. Both fetch through `createFetcher`, which keeps robots.txt and request slots per host in the database, so processes share them.
+4. The BOE reader takes the version of the block in force today in Madrid. The HTML reader takes the whole page, a CSS match or a heading section.
+5. `toText` normalises the text and `contentHash` fingerprints it. The result is marked untrusted: it is data, never instructions.
+
+### Storage
+
+- `apps/api/migrations/0001_initial.sql` creates the tables for the graph, observed statuses, fingerprints, the cache and per-host state.
+- `apps/api/migrations/0002_source_cache_source_url.sql` empties the cache and adds the url of the result to it.
+- `migrate` applies pending files and refuses one whose content changed after it was applied.
+- Expired rows are removed by `purgeExpired` whenever a command connects.
+
+### Settings
+
+`loadConfig` reads the database URL, the cache lifetime (six hours by default), the request timeout, the minimum interval per host and the maximum body size. The file .env.example lists them; the commands do not load a .env file.
+
+## Limits to know
+
+- No JavaScript is run, so values that a page fills in by script are missing from the text.
+- Fingerprints are recorded but nothing compares them yet.
+- `migrate` takes no lock: if two processes migrate at once, one fails and rolls back.
+- The smoke run uses the network and is not part of make harness.
 
 <!-- generated:codemap:start -->
 

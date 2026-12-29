@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<response>
+<status>
+<code>200</code>
+<text>ok</text>
+</status>
+<data>
+<bloque id="a102" tipo="precepto" titulo="Artículo 102">
+<version id_norma="BOE-A-1995-15071" fecha_publicacion="19950622" fecha_vigencia="19950712">
+<p class="articulo">Artículo 102. Plazo de presentación.</p>
+<p class="parrafo">1. El plazo para la presentación de las declaracionesliquidaciones, junto con el documento o la declaración escrita sustitutiva del documento, será de treinta días hábiles a contar desde el momento en que se cause el acto o contrato.</p>
+<p class="parrafo">Cuando se trate de documentos judiciales se entenderá causado el acto o contrato en la fecha de firmeza de la correspondiente resolución judicial.</p>
+<p class="parrafo">2. Cuando acerca de la transmisión de bienes y derechos se promueva litigio, no se interrumpirá el plazo de presentación, pero el sujeto pasivo podrá suspender la práctica de la autoliquidación desde la interposición de la demanda hasta el día siguiente al en que sea firme la resolución definitiva que ponga término a aquél.</p>
+<p class="parrafo">3. Si el litigio se promoviere después de terminar el plazo de presentación y no se hubiese presentado el documento con la autoliquidación, la Administración exigirá la presentación de los documentos y el pago del impuesto, con las responsabilidades en que los interesados hubiesen incurrido.</p>
+<p class="parrafo">4. Si las partes litigantes dejaren de instar la continuación del litigio durante un plazo de seis meses, la Administración podrá exigir la práctica de las autoliquidaciones con los ingresos que procedan. Si se diere lugar a que los Tribunales declaren la caducidad de la instancia que dio origen al litigio, se exigirá la práctica e ingreso de las autoliquidaciones procedentes con los intereses de demora correspondientes, a partir del día siguiente al en que hubiese presentado la declaración-liquidación sin practicar autoliquidación. El mismo efecto se producirá en el caso de suspensión del curso de los autos, por conformidad de las partes.</p>
+<p class="parrafo">5. La suspensión de la autoliquidación en los casos previstos en los números anteriores interrumpirá el plazo de prescripción de la acción de la Administración para liquidar el impuesto.</p>
+</version>
+</bloque>
+</data>
+</response>

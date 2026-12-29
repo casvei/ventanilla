@@ -1,0 +1,24 @@
+{
+  "name": "@ventanilla/api",
+  "version": "0.0.0",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "bench:cache": "node bench/cache.ts"
+  },
+  "dependencies": {
+    "@ventanilla/graph-schema": "workspace:*",
+    "@ventanilla/path": "workspace:*",
+    "cheerio": "^1.2.0",
+    "pg": "^8.23.1",
+    "robots-parser": "^3.1.2"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "@types/node": "^24.19.5",
+    "@types/pg": "^8.23.1"
+  }
+}

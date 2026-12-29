@@ -1,0 +1,27 @@
+{
+  "aeat-pagos-fraccionados.html": {
+    "locator": "heading:Cuándo tienes que realizar pagos fraccionados",
+    "inside": "Debes realizarlos cuando ejerces una actividad económica",
+    "outside": "Qué son, cuándo y cómo tienes que efectuarlos"
+  },
+  "clave-registro.html": {
+    "locator": "heading:¿Cómo puedo registrarme?",
+    "inside": "Para utilizar Cl@ve, es necesario registrarse previamente.",
+    "outside": "Ocultar secciones Mostrar secciones"
+  },
+  "dgt-comprar-vehiculo.html": {
+    "locator": "css:#collapse_2ea01b59-afb4-11ea-8dc1-005056a48f82-00090____2",
+    "inside": "El informe dice si el coche tiene cargas pendientes.",
+    "outside": "Pide a la otra persona los documentos del coche."
+  },
+  "fnmt-persona-fisica.html": {
+    "locator": "heading:Obtener Certificado con acreditación presencial",
+    "inside": "Solicita un código y acude a una oficina para acreditar quién eres.",
+    "outside": "La renovación se hace antes de que caduque."
+  },
+  "seg-social-alta-autonomo.html": {
+    "locator": "heading:Qué necesitas",
+    "inside": "Ten a mano el número de la cuenta donde quieres pagar la cuota.",
+    "outside": "Puedes pedir el alta antes de empezar a trabajar."
+  }
+}
