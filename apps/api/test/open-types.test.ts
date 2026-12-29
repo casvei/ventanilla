@@ -31,7 +31,7 @@ function typescriptWords(source: string): string[] {
   return found;
 }
 
-test('AC-2: no node or relation type is named in the SQL or in the PostgreSQL adapter', () => {
+test('AC-2: no node or relation type is named in the SQL, the PostgreSQL adapter or the app', () => {
   const vocabulary = parseVocabulary(readFileSync(path('../../../graph/vocabulary.yaml'), 'utf8'));
   if (!vocabulary.ok) throw new Error('the vocabulary does not parse');
   const names = new Set(
@@ -46,13 +46,17 @@ test('AC-2: no node or relation type is named in the SQL or in the PostgreSQL ad
 
   const sql = list(path('../migrations'), '.sql');
   const sources = list(join(SRC, 'adapters', 'postgres'), '.ts');
+  const app = list(join(SRC, 'app'), '.ts');
   expect(sql.length).toBeGreaterThan(0);
   expect(sources.length).toBeGreaterThan(0);
+  expect(app.map((file) => relative(SRC, file).split(sep).join('/'))).toEqual(
+    expect.arrayContaining(['app/effective-status.ts', 'app/propagation.ts']),
+  );
   expect([
     ...sql.flatMap((file) =>
       named(words(withoutSqlComments(readFileSync(file, 'utf8')))).map((w) => `${file}: ${w}`),
     ),
-    ...sources.flatMap((file) =>
+    ...[...sources, ...app].flatMap((file) =>
       named(typescriptWords(readFileSync(file, 'utf8'))).map((w) => `${file}: ${w}`),
     ),
   ]).toEqual([]);
