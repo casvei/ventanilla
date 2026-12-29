@@ -66,5 +66,13 @@ export async function saveReloaded(db: Db, kept: TrackedRow[]): Promise<void> {
     kept.map(({ id }) => id),
   ]);
   await db.query('delete from derived_statuses');
-  for (const { id, derived } of kept) await saveDerived(db, id, derived);
+  const derived = kept.flatMap(({ id, derived }) =>
+    derived.map((found) => ({ ...found, observation: id })),
+  );
+  await db.query(
+    `insert into derived_statuses (observation, node, last_verified, settled)
+     select observation, node, last_verified, settled from jsonb_to_recordset($1::jsonb)
+         as r(observation integer, node text, last_verified text, settled boolean)`,
+    [JSON.stringify(derived)],
+  );
 }
