@@ -36,17 +36,16 @@ export function fakeClock(start = START) {
       settled = true;
     };
     work.then(done, done);
-    let idle = 0;
-    for (let step = 0; step < 1000; step++) {
+    for (let step = 0; step < 1000; ) {
       await new Promise((resolve) => setImmediate(resolve));
       if (settled) return work;
       const next = [...timers].sort((a, b) => a.at - b.at)[0];
       if (!next) {
-        // A command also reads files: give real I/O a moment before giving up.
-        if (++idle > 500) throw new Error('the read is stuck: nothing is pending on the clock');
+        // A command also reads files: wait for real I/O. Vitest's time limit stops a stuck read.
         await new Promise((resolve) => setTimeout(resolve, 2));
         continue;
       }
+      step++;
       timers.delete(next);
       now = Math.max(now, next.at);
       next.fire();
