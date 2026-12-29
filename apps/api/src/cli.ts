@@ -16,6 +16,7 @@ import { createPostgresSourceCache, purgeExpired } from './adapters/postgres/sou
 import { connectWhenReady } from './adapters/postgres/wait.ts';
 import { createFetcher, type Transport } from './adapters/sources/fetch-source.ts';
 import { createSourceReader } from './adapters/sources/reader.ts';
+import type { Directions } from './app/observations.ts';
 import { createReadSource } from './app/read-source.ts';
 import { loadConfig } from './config.ts';
 import type { ClockPort } from './ports/clock.ts';
@@ -74,7 +75,7 @@ async function withDatabase<T>(deps: CliDeps, work: (db: Db, purged: number) => 
   }
 }
 
-async function readGraph(dir: string): Promise<PathGraph> {
+async function readGraph(dir: string): Promise<{ graph: PathGraph; directions: Directions }> {
   const isDirectory = await stat(dir).then(
     (info) => info.isDirectory(),
     (error: NodeJS.ErrnoException) => {
@@ -88,7 +89,11 @@ async function readGraph(dir: string): Promise<PathGraph> {
   if (!loaded.ok) throw new Error(invalid);
   const vocabulary = parseVocabulary(await readFile(join(dir, 'vocabulary.yaml'), 'utf8'));
   if (!vocabulary.ok) throw new Error(invalid);
-  return { ...loaded.model, graph_version: vocabulary.registry.graph_version };
+  const { graph_version, relation_types } = vocabulary.registry;
+  return {
+    graph: { ...loaded.model, graph_version },
+    directions: Object.fromEntries(relation_types.map((r) => [r.name, r.propagation])),
+  };
 }
 
 function graphDirectory(args: string[]): string {
@@ -101,8 +106,8 @@ function graphDirectory(args: string[]): string {
 }
 
 const graphLoad: Command = async (args, deps) => {
-  const graph = await readGraph(graphDirectory(args));
-  await withDatabase(deps, (db) => createPostgresGraph(db).loadGraph(graph));
+  const { graph, directions } = await readGraph(graphDirectory(args));
+  await withDatabase(deps, (db) => createPostgresGraph(db).loadGraph(graph, directions));
   const { graph_version, nodes, edges, variables } = graph;
   return `Loaded graph ${graph_version}: ${nodes.length} nodes, ${edges.length} edges, ${variables.length} variables\n`;
 };

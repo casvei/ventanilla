@@ -1,5 +1,6 @@
 export { createMemoryGraph } from './adapters/memory/graph.ts';
 export { createMemoryHostAccess, type HostAccess } from './adapters/memory/host-access.ts';
+export { createMemoryObservations } from './adapters/memory/observations.ts';
 export { createMemorySourceCache } from './adapters/memory/source-cache.ts';
 export { auditDatabase } from './adapters/postgres/audit.ts';
 export type { Db } from './adapters/postgres/db.ts';
@@ -7,6 +8,7 @@ export { pgDb, pgliteDb } from './adapters/postgres/db.ts';
 export { createPostgresGraph } from './adapters/postgres/graph.ts';
 export { createPostgresHostAccess } from './adapters/postgres/host-access.ts';
 export { migrate } from './adapters/postgres/migrate.ts';
+export { createPostgresObservations } from './adapters/postgres/observations.ts';
 export { createPostgresSourceCache, purgeExpired } from './adapters/postgres/source-cache.ts';
 export { createBoeReader } from './adapters/sources/boe.ts';
 export { createFetcher, type Fetched, type Transport } from './adapters/sources/fetch-source.ts';
@@ -17,7 +19,13 @@ export { createReadSource } from './app/read-source.ts';
 export type { Config } from './config.ts';
 export { loadConfig } from './config.ts';
 export type { ClockPort } from './ports/clock.ts';
-export type { Direction, GraphPort, Neighbor } from './ports/graph.ts';
+export type { Cause, Direction, GraphPort, Neighbor, NodeStatus } from './ports/graph.ts';
+export type {
+  Observation,
+  ObservationsPort,
+  ObservedStatus,
+  StoredObservation,
+} from './ports/observations.ts';
 export type { CachedSource, SourceCachePort } from './ports/source-cache.ts';
 export type {
   SourceError,

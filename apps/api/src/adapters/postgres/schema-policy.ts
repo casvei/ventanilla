@@ -50,13 +50,31 @@ export const SCHEMA_POLICY: Readonly<Record<string, TablePolicy>> = {
   variables: {
     columns: { id: 'metadata', position: 'metadata', fields: 'metadata' },
   },
-  observed_status: {
+  observations: {
     columns: {
+      id: 'metadata',
       node: 'metadata',
+      url: 'pointer',
+      locator: 'pointer',
       status: 'observed_status',
+      cause: 'observed_status',
       reason: 'observed_status',
+      effective_date: 'observed_status',
       observed_at: 'observed_status',
+      last_verified: 'metadata',
+      target: 'pointer',
     },
+  },
+  derived_statuses: {
+    columns: {
+      observation: 'metadata',
+      node: 'metadata',
+      last_verified: 'metadata',
+      settled: 'observed_status',
+    },
+  },
+  propagation: {
+    columns: { relation: 'metadata', direction: 'metadata' },
   },
   source_fingerprints: {
     columns: {
