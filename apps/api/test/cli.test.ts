@@ -77,12 +77,14 @@ describe('AC-2: refusals', () => {
     ['--graph without a directory', ['graph', 'load', '--graph']],
     ['AC-6: read-source without an id', ['read-source']],
     ['AC-6: read-source with two ids', ['read-source', 'a', 'b']],
+    ['AC-4: db:audit with an argument', ['db:audit', 'now']],
   ])('%s prints the usage', async (_, argv) => {
     const result = await run(argv);
     expect(result).toMatchObject({ exitCode: 1, stdout: '', connections: 0 });
     expect(result.stderr).toMatch(/usage/i);
     expect(result.stderr).toContain('graph load');
     expect(result.stderr).toContain('read-source');
+    expect(result.stderr).toContain('db:audit');
     expect(result.stderr).not.toMatch(STACK);
   });
 });

@@ -82,6 +82,7 @@ describe('AC-9: the Vitest projects', () => {
       .map(([file]) => basename(file));
     expect(starters).toEqual(
       expect.arrayContaining([
+        'audit.pglite.test.ts',
         'engine.pglite.test.ts',
         'graph-port.pglite.test.ts',
         'migrate.pglite.test.ts',
