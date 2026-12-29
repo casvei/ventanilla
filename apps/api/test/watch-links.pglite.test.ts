@@ -385,3 +385,173 @@ describe('watch links on PostgreSQL', () => {
     expect(await filesIn(reports)).toHaveLength(2);
   });
 });
+
+// `watch boe` over the seed, with the recorded answers of the law that the summary of 2026-07-30
+// amends and invented ones for the others.
+const API = 'https://www.boe.es/datosabiertos/api';
+const LAW = 'BOE-A-1996-4447';
+const AMENDMENT = 'BOE-A-2026-16557';
+const CHANGED = 'rd-84-1996-art-32';
+const DEPENDENT = 'self-employed-registration';
+const SUMMARY = join(ROOT, 'apps/api/test/fixtures/boe/sumario-20260730.xml');
+const recorded = (name: string) =>
+  readFileSync(join(ROOT, 'apps/api/test/fixtures/boe', name), 'utf8');
+const invented = (data: string) => `<response><data>${data}</data></response>`;
+
+async function boeCommand(start = '2027-01-10T12:00:00.000Z') {
+  const { nodes } = await seed();
+  const answers = new Map<string, string>();
+  for (const { url } of nodes) {
+    if (!url?.startsWith('https://www.boe.es/')) continue;
+    const law = new URL(url).searchParams.get('id')!;
+    const base = `${API}/legislacion-consolidada/id/${law}`;
+    answers.set(`${base}/analisis`, invented('<analisis><referencias><posteriores/></referencias></analisis>'));
+    answers.set(
+      `${base}/metadatos`,
+      invented('<metadatos><estatus_derogacion>N</estatus_derogacion><estatus_anulacion>N</estatus_anulacion></metadatos>'),
+    );
+  }
+  const base = `${API}/legislacion-consolidada/id/${LAW}`;
+  const real = () => {
+    answers.set(`${base}/analisis`, recorded(`${LAW}_analisis.xml`));
+    answers.set(`${base}/metadatos`, recorded(`${LAW}_metadatos.xml`));
+    answers.set(`${base}/texto/bloque/a32`, recorded(`${LAW}_a32.xml`));
+    answers.set(
+      `${base}/texto/bloque/a46`,
+      invented(`<bloque id="a46"><version id_norma="${LAW}" fecha_publicacion="19960227" fecha_vigencia="19960301"><p>Invented.</p></version></bloque>`),
+    );
+  };
+
+  // The deadline of a request (10 s by default) never comes; a shorter wait passes at once.
+  let now = Date.parse(start);
+  const clock = {
+    now: () => new Date(now),
+    sleep: (ms: number, signal?: AbortSignal) =>
+      new Promise<void>((resolve, reject) => {
+        if (ms >= 10_000) {
+          signal?.addEventListener('abort', () => reject(signal.reason), { once: true });
+          return;
+        }
+        now += ms;
+        resolve();
+      }),
+  };
+  const run = (argv: string[], env: Record<string, string> = {}) =>
+    runCli(argv, {
+      env,
+      clock,
+      transport: async (url) => {
+        const body = answers.get(url);
+        return {
+          status: body === undefined ? 404 : 200,
+          headers: new Headers(),
+          body: (async function* () {
+            yield new TextEncoder().encode(body ?? '');
+          })(),
+        };
+      },
+      connect: async () => ({ db, close: async () => {} }),
+    });
+  expect(await run(['graph', 'load'])).toMatchObject({ exitCode: 0, stderr: '' });
+  real();
+
+  const graph = createPostgresGraph(db);
+  return {
+    nodes,
+    answers,
+    run,
+    statusOf: async (id: string) => (await graph.statusOf(id))!,
+    // The nodes with a cause of the amendment, and the node each cause comes from.
+    amendedNodes: async (): Promise<[string, string][]> => {
+      const found: [string, string][] = [];
+      for (const { id } of nodes) {
+        for (const cause of (await graph.statusOf(id))!.causes) {
+          if (cause.reason === AMENDMENT) found.push([id, cause.origin]);
+        }
+      }
+      return found.sort();
+    },
+  };
+}
+
+describe('watch boe on PostgreSQL', () => {
+  let tmp: string;
+
+  beforeEach(async () => {
+    tmp = await mkdtemp(join(tmpdir(), 'ventanilla-boe-'));
+  });
+
+  afterEach(async () => {
+    await rm(tmp, { recursive: true, force: true });
+  });
+
+  test('#86 AC-6: the summary of 2026-07-30 marks article 32 and the registration that depends on it', async () => {
+    const world = await boeCommand();
+    const result = await world.run(['watch', 'boe', '--summary', SUMMARY]);
+    expect(result).toMatchObject({ exitCode: 0, stderr: '' });
+
+    expect(await world.amendedNodes()).toEqual([
+      [CHANGED, CHANGED],
+      [DEPENDENT, CHANGED],
+    ]);
+    expect((await createPostgresObservations(db).list()).map(({ node }) => node)).toEqual([CHANGED]);
+    expect((await world.statusOf(CHANGED)).effective).toBe('needs_review');
+    expect((await world.statusOf('rd-84-1996-art-46')).effective).toBe('ok');
+
+    expect(result.stdout).toContain(`Changed: ${CHANGED} (`);
+    expect(result.stdout).toMatch(new RegExp(`Affected procedures:\\n(  - .*\\n)*  - ${DEPENDENT} \\(`));
+    expect(result.stdout).toContain('Effective date: 2026-08-01');
+    expect(result.stdout).toContain('Untouched nodes: 83.');
+  });
+
+  test('#86 AC-7: before the change is in force its effective date is stored and returned', async () => {
+    const world = await boeCommand('2026-07-30T10:00:00.000Z');
+    expect(await world.run(['watch', 'boe', '--summary', SUMMARY])).toMatchObject({ exitCode: 0, stderr: '' });
+    const [observed] = await createPostgresObservations(db).list();
+    expect(observed).toMatchObject({ node: CHANGED, cause: AMENDMENT, effective_date: '2026-08-01' });
+    for (const id of [CHANGED, DEPENDENT]) {
+      const causes = (await world.statusOf(id)).causes.filter(({ reason }) => reason === AMENDMENT);
+      expect(causes.map(({ effective_date }) => effective_date)).toEqual(['2026-08-01']);
+    }
+  });
+
+  test('#86 AC-8: the same command twice sends one notice', async () => {
+    const world = await boeCommand();
+    const env = { WATCH_REPORT_DIR: join(tmp, 'reports') };
+    const argv = ['watch', 'boe', '--summary', SUMMARY];
+    expect(await world.run(argv, env)).toMatchObject({ exitCode: 0, stderr: '' });
+    const second = await world.run(argv, env);
+    expect(second).toMatchObject({ exitCode: 0, stderr: '' });
+    expect(second.stdout).not.toContain('Watch run');
+    const files = await filesIn(env.WATCH_REPORT_DIR);
+    expect(files).toHaveLength(2);
+    expect(files.every((name) => name.includes('-boe-'))).toBe(true);
+  });
+
+  test('#86 AC-8: the daily run skips what a later confirmation covers, and --date does not', async () => {
+    const world = await boeCommand('2026-07-30T10:00:00.000Z');
+    world.answers.set(`${API}/boe/sumario/20260730`, recorded('sumario-20260730.xml'));
+    expect(await world.run(['watch', 'boe'])).toMatchObject({ exitCode: 0, stderr: '' });
+    expect(await createPostgresObservations(db).list()).toEqual([]);
+    expect(await world.run(['watch', 'boe', '--date', '2026-07-30'])).toMatchObject({ exitCode: 0, stderr: '' });
+    expect(await world.amendedNodes()).toHaveLength(2);
+  });
+
+  test('#86 AC-12: a failed notice keeps exit code 0, and the next run sends it', async () => {
+    const world = await boeCommand();
+    // A file where the directory should be: the notice cannot be written.
+    const file = join(tmp, 'taken');
+    await writeFile(file, '');
+    const argv = ['watch', 'boe', '--summary', SUMMARY];
+
+    const failed = await world.run(argv, { WATCH_REPORT_DIR: file });
+    expect(failed.exitCode).toBe(0);
+    expect(failed.stderr).toMatch(/^[^\n]*not sent[^\n]*\n$/i);
+
+    const reports = join(tmp, 'reports');
+    const next = await world.run(argv, { WATCH_REPORT_DIR: reports });
+    expect(next).toMatchObject({ exitCode: 0, stderr: '' });
+    expect(next.stdout).toContain(`Changed: ${CHANGED} (`);
+    expect(await filesIn(reports)).toHaveLength(2);
+  });
+});

@@ -1,0 +1,239 @@
+<?xml version="1.0" encoding="utf-8"?>
+<response>
+  <status>
+    <code>200</code>
+    <text>ok</text>
+  </status>
+  <data>
+    <sumario>
+      <metadatos>
+        <publicacion>BOE</publicacion>
+        <fecha_publicacion>20260730</fecha_publicacion>
+      </metadatos>
+      <diario numero="185">
+        <sumario_diario>
+          <identificador>BOE-S-2026-185</identificador>
+          <url_pdf szBytes="444811" szKBytes="434">https://www.boe.es/boe/dias/2026/07/30/pdfs/BOE-S-2026-185.pdf</url_pdf>
+        </sumario_diario>
+        <seccion codigo="1" nombre="I. Disposiciones generales">
+          <departamento codigo="7723" nombre="JEFATURA DEL ESTADO">
+            <epigrafe nombre="Medidas urgentes">
+              <item>
+                <identificador>BOE-A-2026-16543</identificador>
+                <control>2026/12575</control>
+                <titulo>Real Decreto-ley 20/2026, de 29 de julio, por el que se establecen medidas urgentes de protección laboral y social frente a los incendios forestales.</titulo>
+                <url_pdf szBytes="272996" szKBytes="267" pagina_inicial="106762" pagina_final="106775">https://www.boe.es/boe/dias/2026/07/30/pdfs/BOE-A-2026-16543.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-16543</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2026-16543</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="1410" nombre="TRIBUNAL CONSTITUCIONAL">
+            <epigrafe nombre="Recursos de inconstitucionalidad">
+              <item>
+                <identificador>BOE-A-2026-16544</identificador>
+                <control>2026/12299</control>
+                <titulo>Recurso de inconstitucionalidad n.º 4714-2026, en relación con los artículos 15.1 f), 16.1, 16.2, 16.5, 16.8 (segundo párrafo), 16.9, 16.10, 16.11, 17, 18.1, 18.2, 21 y 29 del Real Decreto-ley 7/2026, de 20 de marzo, por el que se aprueba el Plan Integral de Respuesta a la Crisis en Oriente Medio.</titulo>
+                <url_pdf szBytes="192327" szKBytes="188" pagina_inicial="106776" pagina_final="106776">https://www.boe.es/boe/dias/2026/07/30/pdfs/BOE-A-2026-16544.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-16544</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2026-16544</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Cuestiones de inconstitucionalidad">
+              <item>
+                <identificador>BOE-A-2026-16545</identificador>
+                <control>2026/12298</control>
+                <titulo>Cuestión de inconstitucionalidad n.º 4688-2026, en relación con las disposiciones adicionales sexta y octava de la Ley 20/2021, de 28 de diciembre, de medidas urgentes para la reducción de la temporalidad en el empleo público.</titulo>
+                <url_pdf szBytes="192140" szKBytes="188" pagina_inicial="106777" pagina_final="106777">https://www.boe.es/boe/dias/2026/07/30/pdfs/BOE-A-2026-16545.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-16545</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2026-16545</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Conflictos constitucionales">
+              <item>
+                <identificador>BOE-A-2026-16546</identificador>
+                <control>2026/12297</control>
+                <titulo>Conflicto entre órganos constitucionales n.º 4716-2026, en relación con el Acuerdo por el que el Gobierno expresa su disconformidad respecto a la tramitación de las enmiendas números 8 y 10, aprobadas por el Pleno del Senado, por las que se incorporan, respectivamente, una disposición final primera bis (nueva) y una disposición final primera ter (nueva) a la Proposición de Ley Orgánica en materia de multirreincidencia, por la que se modifica la Ley Orgánica 10/1995, de 23 de noviembre, del Código Penal, la Ley de Enjuiciamiento Criminal, aprobada por Real Decreto de 14 de septiembre de 1882, y la Ley Orgánica 4/2000, de 11 de enero, sobre derechos y libertades de los extranjeros en España y su integración social.</titulo>
+                <url_pdf szBytes="192767" szKBytes="188" pagina_inicial="106778" pagina_final="106778">https://www.boe.es/boe/dias/2026/07/30/pdfs/BOE-A-2026-16546.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-16546</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2026-16546</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="9562" nombre="MINISTERIO DE ASUNTOS EXTERIORES, UNIÓN EUROPEA Y COOPERACIÓN">
+            <epigrafe nombre="Acuerdos internacionales administrativos">
+              <item>
+                <identificador>BOE-A-2026-16547</identificador>
+                <control>2026/12300</control>
+                <titulo>Primera Adenda al Acuerdo suscrito entre el Ministerio del Interior del Reino de España y la Organización Internacional para las Migraciones (OIM) relativo a la realización de proyectos en las áreas temáticas de retorno voluntario asistido y reintegración y gestión fronteriza integrada, hecha en Madrid el 21 y 22 de julio de 2026.</titulo>
+                <url_pdf szBytes="356783" szKBytes="348" pagina_inicial="106779" pagina_final="106791">https://www.boe.es/boe/dias/2026/07/30/pdfs/BOE-A-2026-16547.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-16547</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2026-16547</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="9585" nombre="MINISTERIO DE LA PRESIDENCIA, JUSTICIA Y RELACIONES CON LAS CORTES">
+            <epigrafe nombre="Seguridad Social">
+              <item>
+                <identificador>BOE-A-2026-16548</identificador>
+                <control>2026/12556</control>
+                <titulo>Real Decreto 632/2026, de 29 de julio, por el que se modifica el anexo del Real Decreto 1851/2009, de 4 de diciembre, por el que se desarrolla el texto refundido de la Ley General de la Seguridad Social, aprobado por el Real Decreto Legislativo 8/2015, de 30 de octubre, en cuanto a la anticipación de la jubilación de las personas trabajadoras con discapacidad en grado igual o superior al 45 por ciento.</titulo>
+                <url_pdf szBytes="212111" szKBytes="207" pagina_inicial="106792" pagina_final="106795">https://www.boe.es/boe/dias/2026/07/30/pdfs/BOE-A-2026-16548.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-16548</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2026-16548</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Agencia EFE. Servicio público">
+              <item>
+                <identificador>BOE-A-2026-16549</identificador>
+                <control>2026/12557</control>
+                <titulo>Real Decreto 633/2026, de 29 de julio, por el que se modifica el Real Decreto 1463/2018, de 21 de diciembre, por el que se desarrollan las obligaciones del servicio público de noticias de titularidad estatal encomendado a la Agencia EFE, S.M.E., S.A.U., y su compensación económica.</titulo>
+                <url_pdf szBytes="208260" szKBytes="203" pagina_inicial="106796" pagina_final="106799">https://www.boe.es/boe/dias/2026/07/30/pdfs/BOE-A-2026-16549.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-16549</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2026-16549</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Instituto de las Mujeres, O.A. Estatutos">
+              <item>
+                <identificador>BOE-A-2026-16550</identificador>
+                <control>2026/12558</control>
+                <titulo>Real Decreto 634/2026, de 29 de julio, por el que se aprueban los Estatutos del Instituto de las Mujeres, O.A.</titulo>
+                <url_pdf szBytes="411039" szKBytes="401" pagina_inicial="106800" pagina_final="106832">https://www.boe.es/boe/dias/2026/07/30/pdfs/BOE-A-2026-16550.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-16550</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2026-16550</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="9590" nombre="MINISTERIO DE EDUCACIÓN, FORMACIÓN PROFESIONAL Y DEPORTES">
+            <epigrafe nombre="Formación profesional">
+              <item>
+                <identificador>BOE-A-2026-16551</identificador>
+                <control>2026/12560</control>
+                <titulo>Real Decreto 636/2026, de 29 de julio, por el que se establecen y suprimen determinados estándares de competencias profesionales de las familias profesionales Administración y Gestión; Agraria; Artes Gráficas; Edificación y Obra Civil; Energía y Agua; Industrias Alimentarias; Fabricación Mecánica; Textil, Confección y Piel; Seguridad y Medio Ambiente; y Transporte y Mantenimiento de Vehículos, recogidos en el Catálogo Nacional de Estándares de Competencias Profesionales.</titulo>
+                <url_pdf szBytes="1545930" szKBytes="1510" pagina_inicial="106833" pagina_final="107045">https://www.boe.es/boe/dias/2026/07/30/pdfs/BOE-A-2026-16551.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-16551</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2026-16551</url_xml>
+              </item>
+            </epigrafe>
+            <epigrafe nombre="Subvenciones">
+              <item>
+                <identificador>BOE-A-2026-16552</identificador>
+                <control>2026/12561</control>
+                <titulo>Real Decreto 637/2026, de 29 de julio, por el que se regula la concesión directa de subvenciones a las federaciones deportivas españolas, al Comité Olímpico Español y al Comité Paralímpico Español para el año 2026.</titulo>
+                <url_pdf szBytes="557092" szKBytes="544" pagina_inicial="107046" pagina_final="107079">https://www.boe.es/boe/dias/2026/07/30/pdfs/BOE-A-2026-16552.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-16552</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2026-16552</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="9573" nombre="MINISTERIO DE TRABAJO Y ECONOMÍA SOCIAL">
+            <epigrafe nombre="Subvenciones">
+              <item>
+                <identificador>BOE-A-2026-16553</identificador>
+                <control>2026/12130</control>
+                <titulo>Real Decreto 608/2026, de 22 de julio, por el que se regula la concesión directa por el Servicio Público de Empleo Estatal, O.A., de subvenciones a corporaciones locales para financiar la contratación de personas desempleadas en labores de reconstrucción de las zonas dañadas por diversos fenómenos meteorológicos adversos, de especial afectación en municipios de las comunidades autónomas de Andalucía y Extremadura.</titulo>
+                <url_pdf szBytes="1274384" szKBytes="1245" pagina_inicial="107080" pagina_final="107114">https://www.boe.es/boe/dias/2026/07/30/pdfs/BOE-A-2026-16553.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-16553</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2026-16553</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="9591" nombre="MINISTERIO DE INDUSTRIA Y TURISMO">
+            <epigrafe nombre="Subvenciones">
+              <item>
+                <identificador>BOE-A-2026-16554</identificador>
+                <control>2026/12562</control>
+                <titulo>Real Decreto 638/2026, de 29 de julio, por el que se regula la concesión directa de ayudas para impulsar un plan de choque para la renovación de equipamiento en el sector de la hostelería.</titulo>
+                <url_pdf szBytes="300743" szKBytes="294" pagina_inicial="107115" pagina_final="107132">https://www.boe.es/boe/dias/2026/07/30/pdfs/BOE-A-2026-16554.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-16554</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2026-16554</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="9589" nombre="MINISTERIO DE ECONOMÍA, COMERCIO Y EMPRESA">
+            <epigrafe nombre="Plan de Recuperación, Transformación y Resiliencia">
+              <item>
+                <identificador>BOE-A-2026-16555</identificador>
+                <control>2026/12473</control>
+                <titulo>Resolución de 28 de julio de 2026, de la Subsecretaría, por la que se publica el Acuerdo del Consejo de Ministros de 28 de julio de 2026, por el que se aprueba la Adenda de cierre al Plan de Recuperación, Transformación y Resiliencia.</titulo>
+                <url_pdf szBytes="206265" szKBytes="201" pagina_inicial="107133" pagina_final="107135">https://www.boe.es/boe/dias/2026/07/30/pdfs/BOE-A-2026-16555.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-16555</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2026-16555</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="9588" nombre="MINISTERIO DE DERECHOS SOCIALES, CONSUMO Y AGENDA 2030">
+            <epigrafe nombre="Subvenciones">
+              <item>
+                <identificador>BOE-A-2026-16556</identificador>
+                <control>2026/12566</control>
+                <titulo>Real Decreto 642/2026, de 29 de julio, por el que se regula la concesión directa de subvenciones del Ministerio de Derechos Sociales, Consumo y Agenda 2030 a diversas entidades.</titulo>
+                <url_pdf szBytes="470941" szKBytes="460" pagina_inicial="107136" pagina_final="107169">https://www.boe.es/boe/dias/2026/07/30/pdfs/BOE-A-2026-16556.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-16556</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2026-16556</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="9579" nombre="MINISTERIO DE INCLUSIÓN, SEGURIDAD SOCIAL Y MIGRACIONES">
+            <epigrafe nombre="Seguridad Social">
+              <item>
+                <identificador>BOE-A-2026-16557</identificador>
+                <control>2026/12567</control>
+                <titulo>Real Decreto 643/2026, de 29 de julio, por el que se modifican el Reglamento General sobre inscripción de empresas y afiliación, altas, bajas y variaciones de datos de trabajadores en la Seguridad Social, aprobado por el Real Decreto 84/1996, de 26 de enero, y el Reglamento General de Recaudación de la Seguridad Social, aprobado por el Real Decreto 1415/2004, de 11 de junio.</titulo>
+                <url_pdf szBytes="226474" szKBytes="221" pagina_inicial="107170" pagina_final="107175">https://www.boe.es/boe/dias/2026/07/30/pdfs/BOE-A-2026-16557.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-16557</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2026-16557</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+        </seccion>
+        <seccion codigo="3" nombre="III. Otras disposiciones">
+          <departamento codigo="5140" nombre="MINISTERIO DE HACIENDA">
+            <epigrafe nombre="Representantes aduaneros">
+              <item>
+                <identificador>BOE-A-2026-16621</identificador>
+                <control>2026/12411</control>
+                <titulo>Resolución de 23 de julio de 2026, de la Presidencia de la Agencia Estatal de Administración Tributaria, por la que se convocan pruebas de aptitud para la capacitación como representante aduanero.</titulo>
+                <url_pdf szBytes="290708" szKBytes="284" pagina_inicial="107327" pagina_final="107341">https://www.boe.es/boe/dias/2026/07/30/pdfs/BOE-A-2026-16621.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-16621</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2026-16621</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="9589" nombre="MINISTERIO DE ECONOMÍA, COMERCIO Y EMPRESA">
+            <epigrafe nombre="Deuda del Estado">
+              <item>
+                <identificador>BOE-A-2026-16644</identificador>
+                <control>2026/12113</control>
+                <titulo>Resolución de 17 de julio de 2026, de la Dirección General del Tesoro y Política Financiera, por la que se publican los resultados de las subastas de Letras del Tesoro a tres y nueve meses correspondientes a las emisiones de fecha 17 de julio de 2026.</titulo>
+                <url_pdf szBytes="221799" szKBytes="217" pagina_inicial="107573" pagina_final="107575">https://www.boe.es/boe/dias/2026/07/30/pdfs/BOE-A-2026-16644.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-16644</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2026-16644</url_xml>
+              </item>
+              <item>
+                <identificador>BOE-A-2026-16645</identificador>
+                <control>2026/12115</control>
+                <titulo>Resolución de 20 de julio de 2026, de la Dirección General del Tesoro y Política Financiera, por la que se publican los resultados de las subastas de Bonos y Obligaciones del Estado celebradas el día 16 de julio de 2026.</titulo>
+                <url_pdf szBytes="224271" szKBytes="219" pagina_inicial="107576" pagina_final="107578">https://www.boe.es/boe/dias/2026/07/30/pdfs/BOE-A-2026-16645.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-16645</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2026-16645</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+          <departamento codigo="310" nombre="UNIVERSIDADES">
+            <epigrafe nombre="Planes de estudios">
+              <item>
+                <identificador>BOE-A-2026-16651</identificador>
+                <control>2026/12208</control>
+                <titulo>Resolución de 21 de julio de 2026, de la Universidad de Huelva, por la que se publica la modificación del plan de estudios de Graduado o Graduada en Ciencias de la Actividad Física y del Deporte.</titulo>
+                <url_pdf szBytes="274653" szKBytes="268" pagina_inicial="107611" pagina_final="107614">https://www.boe.es/boe/dias/2026/07/30/pdfs/BOE-A-2026-16651.pdf</url_pdf>
+                <url_html>https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-16651</url_html>
+                <url_xml>https://www.boe.es/diario_boe/xml.php?id=BOE-A-2026-16651</url_xml>
+              </item>
+            </epigrafe>
+          </departamento>
+        </seccion>
+      </diario>
+    </sumario>
+  </data>
+</response>

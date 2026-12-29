@@ -1,0 +1,382 @@
+<?xml version="1.0" encoding="utf-8"?>
+<response>
+  <status>
+    <code>200</code>
+    <text>ok</text>
+  </status>
+  <data>
+    <analisis>
+      <materias>
+        <materia codigo="40">Accidentes de trabajo y enfermedades profesionales</materia>
+        <materia codigo="288">Armadores de buques</materia>
+        <materia codigo="618">Carbón</materia>
+        <materia codigo="1718">Cooperativas de trabajo asociado</materia>
+        <materia codigo="1754">Cotización a la Seguridad Social</materia>
+        <materia codigo="3158">Empleados de Hogar</materia>
+        <materia codigo="3166">Empresas</materia>
+        <materia codigo="3241">Entidades Gestoras y Servicios Comunes de la Seguridad Social</materia>
+        <materia codigo="3528">Extranjeros</materia>
+        <materia codigo="3839">Fuerzas Armadas</materia>
+        <materia codigo="3845">Funcionarios Civiles del Estado</materia>
+        <materia codigo="3847">Funcionarios de la Administración de Justicia</materia>
+        <materia codigo="4124">Incapacidades laborales</materia>
+        <materia codigo="4279">Inspección de Trabajo y Seguridad Social</materia>
+        <materia codigo="4467">Instituto Social de la Marina</materia>
+        <materia codigo="4955">Minas</materia>
+        <materia codigo="5135">Mutuas de Accidentes de Trabajo y Enfermedades Profesionales de la Seguridad Social</materia>
+        <materia codigo="5938">Regímenes especiales de la Seguridad Social</materia>
+        <materia codigo="6499">Seguridad Social</materia>
+        <materia codigo="6516">Seguro escolar</materia>
+        <materia codigo="6876">Tesorería General de la Seguridad Social</materia>
+        <materia codigo="6909">Trabajadores</materia>
+        <materia codigo="6910">Trabajo</materia>
+      </materias>
+      <referencias>
+        <anteriores>
+          <anterior>
+            <id_norma>BOE-A-1994-27176</id_norma>
+            <relacion codigo="210">DEROGA</relacion>
+            <texto>Real Decreto 2110/1994, de 28 de octubre</texto>
+          </anterior>
+          <anterior>
+            <id_norma>BOE-A-1989-5277</id_norma>
+            <relacion codigo="210">DEROGA</relacion>
+            <texto>Real Decreto 225/1989, de 3 de marzo</texto>
+          </anterior>
+          <anterior>
+            <id_norma>BOE-A-1973-234</id_norma>
+            <relacion codigo="210">DEROGA</relacion>
+            <texto>el capítulo III y arts. 69 y 70 del Decreto 3772/1972, de 23 de diciembre</texto>
+          </anterior>
+          <anterior>
+            <id_norma>BOE-A-1970-1066</id_norma>
+            <relacion codigo="210">DEROGA</relacion>
+            <texto>los capítulos II y IV de la Orden de 24 de septiembre de 1970</texto>
+          </anterior>
+          <anterior>
+            <id_norma>BOE-A-1970-1000</id_norma>
+            <relacion codigo="210">DEROGA</relacion>
+            <texto>capitulo III y arts. 13 y 28.3.A) del Decreto 2530/1970, de 20 de agosto</texto>
+          </anterior>
+          <anterior>
+            <id_norma>BOE-A-1970-748</id_norma>
+            <relacion codigo="210">DEROGA</relacion>
+            <texto>el capítulo III del Decreto 1867/1970, de 9 de julio</texto>
+          </anterior>
+          <anterior>
+            <id_norma>BOE-A-1969-1187</id_norma>
+            <relacion codigo="210">DEROGA</relacion>
+            <texto>el capítulo III y art. 14 del Decreto 2346/1969, de 25 de septiembre</texto>
+          </anterior>
+          <anterior>
+            <id_norma>BOE-A-1966-1389</id_norma>
+            <relacion codigo="210">DEROGA</relacion>
+            <texto>capitulos II y IV de la Orden de 28 de diciembre de 1996</texto>
+          </anterior>
+          <anterior>
+            <id_norma>BOE-A-1987-23074</id_norma>
+            <relacion codigo="230">DEJA SIN EFECTO</relacion>
+            <texto>la disposición final, que fija la entrada en vigor, del Real Decreto 1258/1987, de 11 de septiembre</texto>
+          </anterior>
+          <anterior>
+            <id_norma>BOE-A-1994-14960</id_norma>
+            <relacion codigo="440">DE CONFORMIDAD con</relacion>
+            <texto>el art. 5 y la disposición final Séptima de la Ley General de la Seguridad social, texto refundido aprobado por Real Decreto Legislativo 1/1994, de 20 de junio</texto>
+          </anterior>
+          <anterior>
+            <id_norma>BOE-A-1995-26716</id_norma>
+            <relacion codigo="330">CITA</relacion>
+            <texto>Reglamento aprobado por Real Decreto 1993/1995, de 7 de diciembre</texto>
+          </anterior>
+          <anterior>
+            <id_norma>BOE-A-1995-23932</id_norma>
+            <relacion codigo="330">CITA</relacion>
+            <texto>Real Decreto 1695/1995, de 20 de octubre</texto>
+          </anterior>
+          <anterior>
+            <id_norma>BOE-A-1995-23030</id_norma>
+            <relacion codigo="330">CITA</relacion>
+            <texto>Reglamento aprobado por Real Decreto 1637/1995, de 6 de octubre</texto>
+          </anterior>
+          <anterior>
+            <id_norma>BOE-A-1995-8758</id_norma>
+            <relacion codigo="330">CITA</relacion>
+            <texto>Ley de procedimiento laboral, texto refundido aprobado por Real Decreto Legislativo 2/1995, de 7 de abril</texto>
+          </anterior>
+          <anterior>
+            <id_norma>BOE-A-1995-7730</id_norma>
+            <relacion codigo="330">CITA</relacion>
+            <texto>Ley del Estatuto de los Trabajadores, texto refundido aprobado por Real Decreto Legislativo 1/1995, de 24 de marzo</texto>
+          </anterior>
+          <anterior>
+            <id_norma>BOE-A-1994-9800</id_norma>
+            <relacion codigo="330">CITA</relacion>
+            <texto>Real Decreto-ley 5/1994, de 29 de abril</texto>
+          </anterior>
+          <anterior>
+            <id_norma>BOE-A-1992-26318</id_norma>
+            <relacion codigo="330">CITA</relacion>
+            <texto>Ley 30/1992, de 26 de noviembre</texto>
+          </anterior>
+          <anterior>
+            <id_norma>BOE-A-1992-24189</id_norma>
+            <relacion codigo="330">CITA</relacion>
+            <texto>Ley Orgánica 5/1992, de 29 de octubre</texto>
+          </anterior>
+          <anterior>
+            <id_norma>BOE-A-1990-15347</id_norma>
+            <relacion codigo="330">CITA</relacion>
+            <texto>Ley 4/1990, de 29 de junio</texto>
+          </anterior>
+          <anterior>
+            <id_norma>BOE-A-1987-8685</id_norma>
+            <relacion codigo="330">CITA</relacion>
+            <texto>Ley 3/1987, de 2 de abril</texto>
+          </anterior>
+          <anterior>
+            <id_norma>BOE-A-1986-33763</id_norma>
+            <relacion codigo="330">CITA</relacion>
+            <texto>Real Decreto 2621/1986, de 24 de diciembre</texto>
+          </anterior>
+          <anterior>
+            <id_norma>BOE-A-1986-1216</id_norma>
+            <relacion codigo="330">CITA</relacion>
+            <texto>Reglamento aprobado por Real Decreto 33/1986, de 10 de enero</texto>
+          </anterior>
+          <anterior>
+            <id_norma>BOE-A-1985-17303</id_norma>
+            <relacion codigo="330">CITA</relacion>
+            <texto>Real Decreto 1435/1985, de 1 de agosto</texto>
+          </anterior>
+          <anterior>
+            <id_norma>BOE-A-1985-12313</id_norma>
+            <relacion codigo="330">CITA</relacion>
+            <texto>real Decretyo 1006/1985, de 26 de junio</texto>
+          </anterior>
+          <anterior>
+            <id_norma>BOE-A-1985-8124</id_norma>
+            <relacion codigo="330">CITA</relacion>
+            <texto>Real Decreto 625/1985, de 2 de abril</texto>
+          </anterior>
+          <anterior>
+            <id_norma>BOE-A-1984-17387</id_norma>
+            <relacion codigo="330">CITA</relacion>
+            <texto>Ley 30/1984, de 2 de agosto</texto>
+          </anterior>
+          <anterior>
+            <id_norma>BOE-A-1984-13156</id_norma>
+            <relacion codigo="330">CITA</relacion>
+            <texto>Ley 18/1984, de 8 de junio</texto>
+          </anterior>
+          <anterior>
+            <id_norma>BOE-A-1981-22578</id_norma>
+            <relacion codigo="330">CITA</relacion>
+            <texto>Real Decreto 2234/1981, de 20 de agosto</texto>
+          </anterior>
+          <anterior>
+            <id_norma>BOE-A-1977-24937</id_norma>
+            <relacion codigo="330">CITA</relacion>
+            <texto>Ley 46/1977, de 15 de octubre</texto>
+          </anterior>
+          <anterior>
+            <id_norma>BOE-A-1975-21698</id_norma>
+            <relacion codigo="330">CITA</relacion>
+            <texto>Decreto 2423/1975, de 25 de septiembre</texto>
+          </anterior>
+          <anterior>
+            <id_norma>BOE-A-1974-1625</id_norma>
+            <relacion codigo="330">CITA</relacion>
+            <texto>Decreto 2864/1974, de 30 de agosto</texto>
+          </anterior>
+          <anterior>
+            <id_norma>BOE-A-1974-1165</id_norma>
+            <relacion codigo="330">CITA</relacion>
+            <texto>Ley General de la Seguridad social, texto refundido aprobado por Decreto 2065/1974, de 30 de mayo</texto>
+          </anterior>
+          <anterior>
+            <id_norma>BOE-A-1971-1221</id_norma>
+            <relacion codigo="330">CITA</relacion>
+            <texto>Decreto 2123/1971, de 23 de julio</texto>
+          </anterior>
+          <anterior>
+            <id_norma>BOE-A-1970-1285</id_norma>
+            <relacion codigo="330">CITA</relacion>
+            <texto>Decreto 3313/1970, de 12 de noviembre</texto>
+          </anterior>
+          <anterior>
+            <id_norma>BOE-A-1969-1574</id_norma>
+            <relacion codigo="330">CITA</relacion>
+            <texto>Ley 116/1969, de 30 de diciembre</texto>
+          </anterior>
+          <anterior>
+            <id_norma>BOE-A-1967-19695</id_norma>
+            <relacion codigo="330">CITA</relacion>
+            <texto>Decreto 2766/1967, de 16 de noviembre</texto>
+          </anterior>
+          <anterior>
+            <id_norma>BOE-A-1953-11610</id_norma>
+            <relacion codigo="330">CITA</relacion>
+            <texto>Orden de 11 de agosto de 1953 (Gazeta)</texto>
+          </anterior>
+          <anterior>
+            <id_norma>BOE-A-1953-9819</id_norma>
+            <relacion codigo="330">CITA</relacion>
+            <texto>Ley del Seguro Escolar, de 17 de julio de 1953 (Gazeta)</texto>
+          </anterior>
+        </anteriores>
+        <posteriores>
+          <posterior>
+            <id_norma>BOE-A-1999-9746</id_norma>
+            <relacion codigo="210">SE DEROGA</relacion>
+            <texto>el art. 44, por Real Decreto 705/1999 de 30 de abril</texto>
+          </posterior>
+          <posterior>
+            <id_norma>BOE-A-2026-16557</id_norma>
+            <relacion codigo="270">SE MODIFICA</relacion>
+            <texto>con efectos de 1 de agosto de 2026, el art. 32.3, por Real Decreto 643/2026, de 29 de julio</texto>
+          </posterior>
+          <posterior>
+            <id_norma>BOE-A-2022-14680</id_norma>
+            <relacion codigo="270">SE MODIFICA</relacion>
+            <texto>, con efectos desde el 1 de enero de 2023, el art. 43.2, por Real Decreto-ley 16/2022, de 6 de septiembre</texto>
+          </posterior>
+          <posterior>
+            <id_norma>BOE-A-2022-12482</id_norma>
+            <relacion codigo="270">SE MODIFICA</relacion>
+            <texto>, con efectos desde el 1 de enero de 2023, el art. 30.2.b).9, por Real Decreto-ley 13/2022, de 26 de julio</texto>
+          </posterior>
+          <posterior>
+            <id_norma>BOE-A-2022-10677</id_norma>
+            <relacion codigo="270">SE MODIFICA</relacion>
+            <texto>, con efectos desde el 1 de enero de 2023, los arts. 30, 41.1, 46 a 49 y SE SUPRIME el art. 47 bis, por Real Decreto 504/2022, de 27 de junio</texto>
+          </posterior>
+          <posterior>
+            <id_norma>BOE-A-2022-9850</id_norma>
+            <relacion codigo="270">SE MODIFICA</relacion>
+            <texto>, con efectos de 2 de enero de 2023, los arts. 11.1, 17.1 y 30.2 del Reglamento, por Real Decreto 453/2022, de 14 de junio</texto>
+          </posterior>
+          <posterior>
+            <id_norma>BOE-A-2018-11137</id_norma>
+            <relacion codigo="270">SE MODIFICA</relacion>
+            <texto>los arts.31.3 y 35, por Real Decreto 997/2018, de 3 de agosto</texto>
+          </posterior>
+          <posterior>
+            <id_norma>BOE-A-2017-12207</id_norma>
+            <relacion codigo="270">SE MODIFICA</relacion>
+            <texto>los arts. 35.3, 46, 48.2 y disposición transitoria 2, por Ley 6/2017, de 24 de octubre</texto>
+          </posterior>
+          <posterior>
+            <id_norma>BOE-A-2015-8339</id_norma>
+            <relacion codigo="270">SE MODIFICA</relacion>
+            <texto>determinados preceptos, por Real Decreto 708/2015, de 24 de julio</texto>
+          </posterior>
+          <posterior>
+            <id_norma>BOE-A-2012-15764</id_norma>
+            <relacion codigo="270">SE MODIFICA</relacion>
+            <texto>con los efectos indicados, los arts. 10, 16, 43 y SE SUPRIME el art. 49, por Real Decreto-ley 29/2012, de 28 de diciembre</texto>
+          </posterior>
+          <posterior>
+            <id_norma>BOE-A-2012-15596</id_norma>
+            <relacion codigo="270">SE MODIFICA</relacion>
+            <texto>el art. 20, por Ley 13/2012, de 26 de diciembre</texto>
+          </posterior>
+          <posterior>
+            <id_norma>BOE-A-2011-18914</id_norma>
+            <relacion codigo="270">SE MODIFICA</relacion>
+            <texto>el art. 49.1 y 2, por Real Decreto 1596/2011, de 4 de noviembre</texto>
+          </posterior>
+          <posterior>
+            <id_norma>BOE-A-2011-10784</id_norma>
+            <relacion codigo="270">SE MODIFICA</relacion>
+            <texto>el art. 35, por Real Decreto 772/2011, de 3 de junio</texto>
+          </posterior>
+          <posterior>
+            <id_norma>BOE-A-2009-5128</id_norma>
+            <relacion codigo="270">SE MODIFICA</relacion>
+            <texto>los arts. 3, 5, 11, 14, 30 y 58, por Real Decreto 328/2009, de 13 de marzo</texto>
+          </posterior>
+          <posterior>
+            <id_norma>BOE-A-2009-4724</id_norma>
+            <relacion codigo="270">SE MODIFICA</relacion>
+            <texto>el art. 29.2, por Real Decreto 295/2009, de 6 de marzo</texto>
+          </posterior>
+          <posterior>
+            <id_norma>BOE-A-2009-3673</id_norma>
+            <relacion codigo="270">SE MODIFICA</relacion>
+            <texto>el art. 46.5.d), por Real Decreto 197/2009, de 23 de febrero</texto>
+          </posterior>
+          <posterior>
+            <id_norma>BOE-A-2008-14777</id_norma>
+            <relacion codigo="270">SE MODIFICA</relacion>
+            <texto>el arts. 40, 41.1, 45 a 47 y SE AÑADE el 47.bis, por Real Decreto 1382/2008, de 1 de agosto</texto>
+          </posterior>
+          <posterior>
+            <id_norma>BOE-A-2006-12789</id_norma>
+            <relacion codigo="270">SE MODIFICA</relacion>
+            <texto>el art. 45.1, por Real Decreto 807/2006, de 30 de junio</texto>
+          </posterior>
+          <posterior>
+            <id_norma>BOE-A-2005-15366</id_norma>
+            <relacion codigo="270">SE MODIFICA</relacion>
+            <texto>determinado preceptos, por Real Decreto 1041/2005, de 5 de septiembre</texto>
+          </posterior>
+          <posterior>
+            <id_norma>BOE-A-2005-4577</id_norma>
+            <relacion codigo="270">SE MODIFICA</relacion>
+            <texto>el art. 36.1, por Real Decreto 313/2005, de 18 de marzo</texto>
+          </posterior>
+          <posterior>
+            <id_norma>BOE-A-2003-19458</id_norma>
+            <relacion codigo="270">SE MODIFICA</relacion>
+            <texto>el art. 47, por Real Decreto 1273/2003, de 10 de octubre</texto>
+          </posterior>
+          <posterior>
+            <id_norma>BOE-A-2002-10099</id_norma>
+            <relacion codigo="270">SE MODIFICA</relacion>
+            <texto>los arts. 35.3, 45.1 y 46.4, por Real Decreto 459/2002, de 24 de mayo</texto>
+          </posterior>
+          <posterior>
+            <id_norma>BOE-A-2001-21491</id_norma>
+            <relacion codigo="270">SE MODIFICA</relacion>
+            <texto>el art.29.2, por Real Decreto 1251/2001, de 16 de noviembre</texto>
+          </posterior>
+          <posterior>
+            <id_norma>BOE-A-2000-13701</id_norma>
+            <relacion codigo="270">SE MODIFICA</relacion>
+            <texto>los arts. 10.5, 40.2 y 41, por Real Decreto 1278/2000, de 30 de junio</texto>
+          </posterior>
+          <posterior>
+            <id_norma>BOE-A-1997-5222</id_norma>
+            <relacion codigo="270">SE MODIFICA</relacion>
+            <texto>los arts. 5, 11, 14, 17 y 52, por Real Decreto 250/1997, de 21 de febrero</texto>
+          </posterior>
+          <posterior>
+            <id_norma>BOE-A-1996-9375</id_norma>
+            <relacion codigo="202">CORRECCIÓN de erratas</relacion>
+            <texto>en BOE núm. 102, de 27 de abril de 1996</texto>
+          </posterior>
+          <posterior>
+            <id_norma>BOE-A-2001-2157</id_norma>
+            <relacion codigo="440">SE DICTA DE CONFORMIDAD</relacion>
+            <texto>con la disposición adicional 5, aprobando modelos normalizados: Resolución de 11 de enero de 2001</texto>
+          </posterior>
+          <posterior>
+            <id_norma>BOE-A-1998-5189</id_norma>
+            <relacion codigo="440">SE DICTA DE CONFORMIDAD</relacion>
+            <texto>sobre Afiliación, Altas, Bajas y Cotización de Trabajadores Extranjeros: Resolución de 20 de febrero de 1998</texto>
+          </posterior>
+          <posterior>
+            <id_norma>BOE-A-1997-27151</id_norma>
+            <relacion codigo="440">SE DICTA DE CONFORMIDAD</relacion>
+            <texto>, sobre Identificación Unica de las Personas Fisicas y Juridicas en el Sistema de Información: Resolución de 1 de diciembre de 1997</texto>
+          </posterior>
+          <posterior>
+            <id_norma>BOE-A-1996-10684</id_norma>
+            <relacion codigo="440">SE DICTA DE CONFORMIDAD</relacion>
+            <texto>, sobre Asignación y Exigibilidad del número de la Seguridad social y Expedición de la Tarjeta Individual: Resolución de 30 de abril de 1996</texto>
+          </posterior>
+        </posteriores>
+      </referencias>
+    </analisis>
+  </data>
+</response>

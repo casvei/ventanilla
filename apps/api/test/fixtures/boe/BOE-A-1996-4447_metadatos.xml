@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<response>
+  <status>
+    <code>200</code>
+    <text>ok</text>
+  </status>
+  <data>
+    <metadatos>
+      <fecha_actualizacion>20260730T110319Z</fecha_actualizacion>
+      <identificador>BOE-A-1996-4447</identificador>
+      <ambito codigo="1">Estatal</ambito>
+      <departamento codigo="4440">Ministerio de Trabajo y Seguridad Social</departamento>
+      <rango codigo="1340">Real Decreto</rango>
+      <fecha_disposicion>19960126</fecha_disposicion>
+      <numero_oficial>84/1996</numero_oficial>
+      <titulo>Real Decreto 84/1996, de 26 de enero, por el que se aprueba el Reglamento General sobre inscripción de empresas y afiliación, altas, bajas y variaciones de datos de trabajadores en la Seguridad Social.</titulo>
+      <diario>Boletín Oficial del Estado</diario>
+      <fecha_publicacion>19960227</fecha_publicacion>
+      <diario_numero>50</diario_numero>
+      <fecha_vigencia>19960301</fecha_vigencia>
+      <estatus_derogacion>N</estatus_derogacion>
+      <estatus_anulacion>N</estatus_anulacion>
+      <vigencia_agotada>N</vigencia_agotada>
+      <estado_consolidacion codigo="3">Finalizado</estado_consolidacion>
+      <url_eli>https://www.boe.es/eli/es/rd/1996/01/26/84</url_eli>
+      <url_html_consolidada>https://www.boe.es/buscar/act.php?id=BOE-A-1996-4447</url_html_consolidada>
+    </metadatos>
+  </data>
+</response>
