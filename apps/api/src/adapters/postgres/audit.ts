@@ -1,10 +1,11 @@
-import type { parseVocabulary } from '@ventanilla/graph-schema';
+import type { Registry } from '@ventanilla/graph-schema';
 import type { Db } from './db.ts';
 import { SCHEMA_POLICY } from './schema-policy.ts';
 
 export interface AuditResult {
   tables: { name: string; rows: number }[];
-  // One finding per offending column; `column` is `<table>.<column>`.
+  // One finding per offending column, `column` is `<table>.<column>`; a key of nodes.fields
+  // is `column: 'nodes.fields'` and the problem names the node id and the key, never the value.
   findings: { column: string; problem: string }[];
 }
 
@@ -17,11 +18,25 @@ interface CatalogueRow {
 // The name is data taken from the catalogue: quoted as an identifier, never spliced as SQL.
 const identifier = (name: string): string => `"${name.replaceAll('"', '""')}"`;
 
-export async function auditDatabase(
-  db: Db,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- read by the nodes.fields check, not written yet
-  registry: Extract<ReturnType<typeof parseVocabulary>, { ok: true }>['registry'],
-): Promise<AuditResult> {
+// The keys of nodes.fields that the vocabulary does not declare for the type of their node.
+async function undeclaredNodeKeys(db: Db, registry: Registry): Promise<AuditResult['findings']> {
+  const { rows } = await db.query<{ id: string; type: string; fields: Record<string, unknown> | null }>(
+    'select id, type, fields from nodes',
+  );
+  const findings: AuditResult['findings'] = [];
+  for (const { id, type, fields } of rows) {
+    const nodeType = registry.node_types.find((candidate) => candidate.name === type);
+    const declared = new Set([...registry.common_fields, ...(nodeType?.fields ?? [])].map((field) => field.name));
+    for (const key of Object.keys(fields ?? {})) {
+      if (!declared.has(key)) {
+        findings.push({ column: 'nodes.fields', problem: `node "${id}" has key "${key}" its type does not declare` });
+      }
+    }
+  }
+  return findings;
+}
+
+export async function auditDatabase(db: Db, registry: Registry): Promise<AuditResult> {
   const { rows } = await db.query<CatalogueRow>(
     `select table_name as "table", column_name as "column", is_nullable as nullable
        from information_schema.columns
@@ -67,8 +82,14 @@ export async function auditDatabase(
     else if (nullable) flag(`${table}.${expiry}`, 'is the expiry column but allows NULL');
   }
 
+  const nodes = catalogue.get('nodes');
+  const keyFindings =
+    nodes?.has('id') && nodes.has('type') && nodes.has('fields')
+      ? await undeclaredNodeKeys(db, registry)
+      : [];
+
   return {
     tables,
-    findings: [...findings].map(([column, problem]) => ({ column, problem })),
+    findings: [...[...findings].map(([column, problem]) => ({ column, problem })), ...keyFindings],
   };
 }
