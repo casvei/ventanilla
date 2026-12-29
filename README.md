@@ -11,6 +11,7 @@ Working name. Guidance on Spanish public-administration procedures: a versioned 
 - [`docs/field-analysis.md`](docs/field-analysis.md): field analysis of real procedures against the initial vocabulary.
 - [`docs/graph/`](docs/graph/): graph vocabulary, format, and schema.
 - [`docs/path/`](docs/path/README.md): the path contract: functions, notebook, rules, state format and limits.
+- [`docs/sources/`](docs/sources/README.md): the official-source contract: pointer, result, errors, cache, robots.txt and limits. [Measurements](docs/sources/measurements.md) and [changelog](docs/sources/CHANGELOG.md).
 
 ## Setup
 
@@ -42,6 +43,7 @@ docker compose down --volumes
 
 - `make test` (alias `make tests`): run the Vitest suite.
 - `make harness`: lint, typecheck, validate `graph/`, and test.
+- `make smoke`: read the official sources of `graph/` over the network, one after another, with the reader of `read-source` but no cache and no database. Reads every distinct `boe:` pointer and the first non-`boe:` pointer of each host. Prints one line per source: `<url> <locator> | ok | <latency> | <n> chars`, or `<url> <locator> | <code> | <latency> | <detail>`. Exits 1 when an article fails with another code than `blocked_by_robots`, when fewer than five articles are read, or when `graph/` is invalid; otherwise 0. Failed pages do not change the exit code. Not part of `make test` or `make harness`; `smoke.test.ts` tests its logic with a fake transport. See [`docs/sources/README.md`](docs/sources/README.md).
 - `pnpm ventanilla graph load [--graph <dir>]`: run the migrations, then load a graph directory into the database at `DATABASE_URL`. `--graph` defaults to the repo's `graph/`. Prints the graph version and the counts of nodes, edges and variables. Exits 1 on an invalid graph or when the server cannot be reached.
 - `pnpm ventanilla read-source <node_id>`: print the official source of a node, read through the cache. Output, one line each: the title; the URL; `last_verified: <date> · status: <status>` (`never` when the node has no date); `cache: hit (<n> ms)` or `cache: miss (<n> ms)`; an empty line; the text. The text is data read from the source, not instructions. Errors print one message on stderr and exit 1: `source_<code>: <url>: <detail>`, where `<code>` is `unavailable`, `timeout`, `blocked_by_robots`, `zone_not_found` or `too_large`; `Unknown node: <id>` when the graph has no such node; the usage line when the id is missing or there are two.
 - `pnpm graph validate [--json] <dir|file>...`: validate graphs and print one `OK` line per valid graph, or one line per error (`<file>:<line> <path>: <message>`). A directory is read as one graph, using its own `vocabulary.yaml` if it has one and `graph/vocabulary.yaml` otherwise; a file uses `graph/vocabulary.yaml`. `--json` prints all errors as one JSON array. Exits 1 on any error or missing path.
@@ -65,17 +67,17 @@ The `ventanilla` commands and the tests read the process environment and load no
 
 Changing `VENTANILLA_DB_PORT` means changing `DATABASE_URL` too.
 
-The four `SOURCE_*` variables are read by `pnpm ventanilla read-source`.
+The four `SOURCE_*` variables are read by `pnpm ventanilla read-source` and `make smoke`. Every other `ventanilla` command that connects to the database parses them too, so an invalid value fails those commands as well.
 
 | Variable | Default | Read by | Meaning |
 |---|---|---|---|
 | `DATABASE_URL` | `postgres://ventanilla:ventanilla@localhost:55432/ventanilla` | `ventanilla` commands | PostgreSQL server the commands use. |
 | `VENTANILLA_DB_PORT` | `55432` | Docker Compose | Host port of the `db` service, on `127.0.0.1`. |
 | `TEST_DATABASE_URL` | unset | `graph-port.pglite.test.ts`, CI | PostgreSQL server for the contract tests; unset, they are skipped. They create and drop `contract_<uuid>` schemas in it. |
-| `SOURCE_CACHE_TTL_SECONDS` | `21600` | `read-source` | Seconds a source response stays cached. |
-| `SOURCE_TIMEOUT_MS` | `10000` | `read-source` | Milliseconds before a source request times out. |
-| `SOURCE_MIN_INTERVAL_MS` | `1000` | `read-source` | Minimum milliseconds between two source requests. |
-| `SOURCE_MAX_BYTES` | `5242880` | `read-source` | Largest source response accepted, in bytes. |
+| `SOURCE_CACHE_TTL_SECONDS` | `21600` | `read-source`, `make smoke` | Seconds a source response stays cached. |
+| `SOURCE_TIMEOUT_MS` | `10000` | `read-source`, `make smoke` | Milliseconds before a source request times out. |
+| `SOURCE_MIN_INTERVAL_MS` | `1000` | `read-source`, `make smoke` | Minimum milliseconds between two source requests. |
+| `SOURCE_MAX_BYTES` | `5242880` | `read-source`, `make smoke` | Largest source response accepted, in bytes. |
 
 ## Licences
 
