@@ -69,9 +69,11 @@ export function createPostgresSourceCache(db: Db): SourceCachePort {
 }
 
 // A host row goes only when nothing needs it: no saved robots.txt and no slot ahead.
-export async function purgeExpired(db: Db, now: Date): Promise<void> {
-  await createPostgresSourceCache(db).purge(now);
+// Returns the number of source_cache entries deleted.
+export async function purgeExpired(db: Db, now: Date): Promise<number> {
+  const deleted = await createPostgresSourceCache(db).purge(now);
   await db.query('delete from host_access where robots_expires_at <= $1 and next_slot_at <= $1', [
     now.toISOString(),
   ]);
+  return deleted;
 }

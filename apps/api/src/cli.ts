@@ -6,10 +6,12 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { loadGraph, parseVocabulary } from '@ventanilla/graph-schema';
 import type { PathGraph } from '@ventanilla/path';
+import { auditDatabase } from './adapters/postgres/audit.ts';
 import type { Db } from './adapters/postgres/db.ts';
 import { createPostgresGraph, sourceHosts } from './adapters/postgres/graph.ts';
 import { createPostgresHostAccess } from './adapters/postgres/host-access.ts';
 import { migrate } from './adapters/postgres/migrate.ts';
+import { SCHEMA_POLICY } from './adapters/postgres/schema-policy.ts';
 import { createPostgresSourceCache, purgeExpired } from './adapters/postgres/source-cache.ts';
 import { connectWhenReady } from './adapters/postgres/wait.ts';
 import { createFetcher, type Transport } from './adapters/sources/fetch-source.ts';
@@ -40,7 +42,7 @@ type Command = (args: string[], deps: CliDeps) => Promise<string>;
 
 const DEFAULT_GRAPH = fileURLToPath(new URL('../../../graph', import.meta.url));
 const USAGE =
-  'Usage: pnpm ventanilla graph load [--graph <dir>] | pnpm ventanilla read-source <node_id>';
+  'Usage: pnpm ventanilla graph load [--graph <dir>] | pnpm ventanilla read-source <node_id> | pnpm ventanilla db:audit';
 
 // The server a URL names, without the user and the password.
 function serverName(url: string): string {
@@ -59,13 +61,14 @@ async function openDatabase({ env, clock, connect }: CliDeps): Promise<Connectio
   }
 }
 
-// Connects, migrates and deletes the expired rows, then runs `work`; always closes.
-async function withDatabase<T>(deps: CliDeps, work: (db: Db) => Promise<T>): Promise<T> {
+// Connects, migrates and deletes the expired rows, then runs `work` with the number of cache
+// entries deleted; always closes.
+async function withDatabase<T>(deps: CliDeps, work: (db: Db, purged: number) => Promise<T>): Promise<T> {
   const { db, close } = await openDatabase(deps);
   try {
     await migrate(db);
-    await purgeExpired(db, deps.clock.now());
-    return await work(db);
+    const purged = await purgeExpired(db, deps.clock.now());
+    return await work(db, purged);
   } finally {
     await close();
   }
@@ -145,10 +148,35 @@ const readSourceCommand: Command = async (args, deps) => {
   });
 };
 
+// The schema of the database against the policy and the vocabulary; prints the tables and the cache.
+const dbAudit: Command = async (args, deps) => {
+  if (args.length > 0) throw new Error(USAGE);
+  const vocabulary = parseVocabulary(await readFile(join(DEFAULT_GRAPH, 'vocabulary.yaml'), 'utf8'));
+  if (!vocabulary.ok) throw new Error(`${DEFAULT_GRAPH}: no valid vocabulary`);
+  return withDatabase(deps, async (db, purged) => {
+    const { tables, findings } = await auditDatabase(db, vocabulary.registry);
+    if (findings.length > 0) {
+      throw new Error(findings.map(({ column, problem }) => `${column} ${problem}`).join('; '));
+    }
+    const lines = [...tables]
+      .sort((a, b) => (a.name < b.name ? -1 : 1))
+      .map(({ name, rows }) => {
+        const classes = Object.hasOwn(SCHEMA_POLICY, name)
+          ? [...new Set(Object.values(SCHEMA_POLICY[name]!.columns))].sort()
+          : [];
+        return `${name} ${rows} rows: ${classes.join(', ') || 'no class'}`;
+      });
+    const alive = tables.find(({ name }) => name === 'source_cache')?.rows ?? 0;
+    lines.push(`cache: ${alive} entries alive, ${purged} deleted`, 'OK');
+    return `${lines.join('\n')}\n`;
+  });
+};
+
 // A name is one word or two.
 const COMMANDS = new Map<string, Command>([
   ['graph load', graphLoad],
   ['read-source', readSourceCommand],
+  ['db:audit', dbAudit],
 ]);
 
 export async function runCli(argv: string[], deps: CliDeps): Promise<CliResult> {
