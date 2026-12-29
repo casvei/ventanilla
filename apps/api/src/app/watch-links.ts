@@ -57,7 +57,7 @@ const counts = (previous: { counted_at: Date } | undefined, at: Date): boolean =
 const linkKey = ({ url, locator }: Link): string => JSON.stringify([url, locator]);
 const baselineKey = (node: string, link: Link): string =>
   JSON.stringify([node, link.url, link.locator]);
-const hostOf = ({ url }: Link): string => URL.parse(url)?.hostname ?? url;
+export const hostOf = ({ url }: Pick<Link, 'url'>): string => URL.parse(url)?.hostname ?? url;
 // For `boe:` locators a page is one block of a law.
 const pageOf = ({ url, locator }: Link): string =>
   locator.startsWith('boe:') ? `${url} ${locator}` : (URL.parse(url)?.href ?? url);

@@ -4,6 +4,8 @@ import { fileURLToPath } from 'node:url';
 import { parseVocabulary } from '@ventanilla/graph-schema';
 import ts from 'typescript';
 import { expect, test } from 'vitest';
+import { nodesOf, plain, summaryWorld } from './summary-world.ts';
+import { A, graphOf, node } from './watch-world.ts';
 
 const path = (url: string): string => fileURLToPath(new URL(url, import.meta.url));
 const SRC = path('../src');
@@ -74,3 +76,25 @@ test('AC-5: only db.ts imports pg and no source imports PGlite', () => {
   expect(importers('pg')).toEqual(['adapters/postgres/db.ts']);
   expect(importers('@electric-sql/pglite')).toEqual([]);
 });
+
+test.each(['needs_review', 'link_degraded', 'unverifiable'] as const)(
+  '#84 AC-2: with invented type names a change to %s affects the last dependents',
+  async (status) => {
+    // `base` carries to `mid` and `mid` to `end`, each with a relation of its own.
+    const graph = graphOf(
+      [{ ...node('base', A), type: 'Zorb' }, plain('mid', 'Quux'), plain('end', 'Blip')],
+      [
+        { from: 'base', type: 'feeds', to: 'mid' },
+        { from: 'end', type: 'leans_on', to: 'mid' },
+      ],
+    );
+    const w = await summaryWorld(graph, {
+      directions: { feeds: 'source_to_target', leans_on: 'target_to_source' },
+    });
+    await w.observe('base', status, 'code');
+
+    const { summary } = await w.send();
+
+    expect(nodesOf(summary.changes[0]!.affected)).toEqual(['end']);
+  },
+);

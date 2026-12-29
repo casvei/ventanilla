@@ -1,0 +1,5 @@
+# What the watch cannot check by itself. Every run summary lists these for the curator.
+- node: dgt-fee-4-1
+  reason: The amount of the fee is filled in by script, so the reader does not see it.
+- node: dgt-fee-1-5
+  reason: The amount of the fee is filled in by script, so the reader does not see it.
