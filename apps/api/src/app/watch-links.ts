@@ -5,7 +5,7 @@ import type { GraphPort } from '../ports/graph.ts';
 import type { LinkCheckerPort } from '../ports/link-checker.ts';
 import type { Observation, ObservationsPort, ObservedStatus } from '../ports/observations.ts';
 import type { SourcePointer } from '../ports/source-reader.ts';
-import type { Baseline, LinkCount, WatchedNode, WatchStorePort } from '../ports/watch-store.ts';
+import type { LinkCount, WatchedNode, WatchStorePort } from '../ports/watch-store.ts';
 import { isSettled } from './effective-status.ts';
 import { present } from './observations.ts';
 
