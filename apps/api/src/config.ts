@@ -29,3 +29,8 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     sourceMaxBytes: positiveInteger(env, 'SOURCE_MAX_BYTES', 5242880),
   };
 }
+
+// What only the watch jobs read. Without a directory, the summary goes to standard output only.
+export function loadWatchConfig(env: Record<string, string | undefined>): { reportDir?: string } {
+  return env.WATCH_REPORT_DIR ? { reportDir: env.WATCH_REPORT_DIR } : {};
+}

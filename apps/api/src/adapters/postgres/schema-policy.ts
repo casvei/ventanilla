@@ -132,6 +132,18 @@ export const SCHEMA_POLICY: Readonly<Record<string, TablePolicy>> = {
   host_outages: {
     columns: { host: 'metadata', times: 'metadata', counted_at: 'metadata' },
   },
+  notice_keys: {
+    columns: {
+      node: 'metadata',
+      url: 'pointer',
+      locator: 'pointer',
+      status: 'observed_status',
+      cause: 'observed_status',
+      observed_at: 'observed_status',
+      last_verified: 'metadata',
+      lifted: 'observed_status',
+    },
+  },
   schema_migrations: {
     columns: { name: 'metadata', checksum: 'fingerprint' },
   },
