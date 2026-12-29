@@ -92,6 +92,12 @@ describe('AC-6: the guard over src/ports and src/app', () => {
     expect(found).toEqual([]);
   });
 
+  test('#83 AC-10: the guard reads app/watch-links.ts and finds nothing forbidden in it', () => {
+    const job = join(SRC, 'app', 'watch-links.ts');
+    expect(sources(join(SRC, 'app'))).toContain(job);
+    expect(violations(readFileSync(job, 'utf8'), job)).toEqual([]);
+  });
+
   const sample = join(SRC, 'ports', 'sample.ts');
 
   test.each([
