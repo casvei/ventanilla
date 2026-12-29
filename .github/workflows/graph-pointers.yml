@@ -1,0 +1,34 @@
+name: graph-pointers
+
+on:
+  pull_request:
+    paths:
+      - 'graph/**'
+
+permissions:
+  contents: read
+
+jobs:
+  pointers:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Enable Corepack (pins pnpm from packageManager)
+        run: corepack enable
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Extract the base graph (HEAD^1) outside the checkout
+        run: |
+          mkdir -p "$RUNNER_TEMP/base"
+          git archive HEAD^1 graph | tar -x -C "$RUNNER_TEMP/base"
+      - name: Check the new and changed pointers
+        run: pnpm ventanilla check-pointers --base "$RUNNER_TEMP/base/graph" --head graph
