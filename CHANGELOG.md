@@ -4,6 +4,23 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.2.1] - 2026-12-29
+
+### Changed
+- `apps/api` skeleton: ports, configuration, architecture guard
+- docs(releases): add zoom pages for E01 and E02
+- 🔧 chore(test): raise Vitest time limits for slow disks
+- Graph store: migrations, `GraphPort` on PostgreSQL and in memory
+- Polite fetcher: robots, rate limit, timeout, size, redirects
+- `ventanilla graph load`, development database and CI job on real PostgreSQL
+- BOE adapter over the open data API
+- HTML adapter: the declared zone of a page
+- Ephemeral cache, fingerprints and `ventanilla read-source`
+- `ventanilla db:audit` and the no-copies test
+- `make smoke`, measurement report and source contract docs
+
+### Contract changes
+- contract changes: unavailable (missing api section)
 ## [0.2.0] - 2026-12-27
 
 ### Added
