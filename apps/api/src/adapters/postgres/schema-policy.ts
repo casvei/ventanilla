@@ -107,6 +107,31 @@ export const SCHEMA_POLICY: Readonly<Record<string, TablePolicy>> = {
     },
     expiry: 'robots_expires_at',
   },
+  link_counts: {
+    columns: {
+      url: 'pointer',
+      locator: 'pointer',
+      outcome: 'metadata',
+      times: 'metadata',
+      counted_at: 'fingerprint',
+      content_hash: 'fingerprint',
+      same_hash: 'metadata',
+      hash_since: 'fingerprint',
+    },
+  },
+  link_baselines: {
+    columns: {
+      node: 'metadata',
+      url: 'pointer',
+      locator: 'pointer',
+      content_hash: 'fingerprint',
+      last_verified: 'metadata',
+      varying: 'metadata',
+    },
+  },
+  host_outages: {
+    columns: { host: 'metadata', times: 'metadata', counted_at: 'metadata' },
+  },
   schema_migrations: {
     columns: { name: 'metadata', checksum: 'fingerprint' },
   },

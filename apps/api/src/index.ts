@@ -2,6 +2,7 @@ export { createMemoryGraph } from './adapters/memory/graph.ts';
 export { createMemoryHostAccess, type HostAccess } from './adapters/memory/host-access.ts';
 export { createMemoryObservations } from './adapters/memory/observations.ts';
 export { createMemorySourceCache } from './adapters/memory/source-cache.ts';
+export { createMemoryWatchStore } from './adapters/memory/watch-store.ts';
 export { auditDatabase } from './adapters/postgres/audit.ts';
 export type { Db } from './adapters/postgres/db.ts';
 export { pgDb, pgliteDb } from './adapters/postgres/db.ts';
@@ -10,12 +11,14 @@ export { createPostgresHostAccess } from './adapters/postgres/host-access.ts';
 export { migrate } from './adapters/postgres/migrate.ts';
 export { createPostgresObservations } from './adapters/postgres/observations.ts';
 export { createPostgresSourceCache, purgeExpired } from './adapters/postgres/source-cache.ts';
+export { createPostgresWatchStore } from './adapters/postgres/watch-store.ts';
 export { createBoeReader } from './adapters/sources/boe.ts';
 export { createFetcher, type Fetched, type Transport } from './adapters/sources/fetch-source.ts';
 export { createHtmlReader } from './adapters/sources/html.ts';
 export { transport } from './adapters/sources/transport.ts';
 export { contentHash, toText } from './adapters/sources/text.ts';
 export { createReadSource } from './app/read-source.ts';
+export { createWatchLinks, type Change, type WatchResult } from './app/watch-links.ts';
 export type { Config } from './config.ts';
 export { loadConfig } from './config.ts';
 export type { ClockPort } from './ports/clock.ts';
@@ -35,3 +38,11 @@ export type {
   SourceText,
 } from './ports/source-reader.ts';
 export { SOURCE_ERROR_CODES } from './ports/source-reader.ts';
+export type {
+  Baseline,
+  LinkCount,
+  OutageCount,
+  WatchedNode,
+  WatchMemory,
+  WatchStorePort,
+} from './ports/watch-store.ts';

@@ -38,6 +38,31 @@ export function createLinkChecker(deps: {
   const { clock, hosts, config } = deps;
   const pages = new Map<string, Promise<Load>>();
 
+  // The fetcher turns every error into `unavailable`, so one of our own storage is kept and
+  // thrown: it says nothing about the page.
+  let failure: { error: unknown } | undefined;
+  const guard =
+    <A extends unknown[], R>(call: (...args: A) => Promise<R>) =>
+    async (...args: A): Promise<R> => {
+      try {
+        return await call(...args);
+      } catch (error) {
+        failure ??= { error };
+        throw error;
+      }
+    };
+  const throwFailure = () => {
+    if (failure) throw failure.error;
+  };
+  const access: HostAccess = {
+    robots: guard((host) => hosts.robots(host)),
+    saveRobots: guard((host, body, expiresAt) => hosts.saveRobots(host, body, expiresAt)),
+    reserve: guard((host, now, intervalMs, latest) =>
+      hosts.reserve(host, now, intervalMs, latest),
+    ),
+  };
+  const allowedHosts = guard(deps.allowedHosts);
+
   async function load(url: string, accept?: string): Promise<Load> {
     let pageRequest = false;
     let redirects = 0;
@@ -67,7 +92,9 @@ export function createLinkChecker(deps: {
     };
 
     const fetchSource = createFetcher({
-      ...deps,
+      clock,
+      hosts: access,
+      allowedHosts,
       transport,
       config: { ...config, sourceTimeoutMs: NO_DEADLINE_MS },
     });
@@ -89,7 +116,7 @@ export function createLinkChecker(deps: {
     if (fetched.code === 'blocked_by_robots') {
       // The page refused is disallowed, or else its turn fell outside the Visit-time window.
       const page = target ?? new URL(url);
-      const saved = await hosts.robots(page.hostname);
+      const saved = await access.robots(page.hostname);
       const allowed = saved && parseRobots(`${page.origin}/robots.txt`, saved.body).allows(page.href);
       return { fetched, outcome: { outcome: allowed ? 'not_checked' : 'blocked' } };
     }
@@ -106,19 +133,24 @@ export function createLinkChecker(deps: {
 
   return {
     async check(pointer) {
+      throwFailure();
       let seen: Load | undefined;
       const { openReader } = createSourceReader({
         fetchSource: async (url, accept) => (seen = await shared(url, accept)).fetched,
         clock,
       });
       const read = await openReader(async () => true).read(pointer);
+      throwFailure();
       if (seen?.outcome) return seen.outcome;
       if (read.ok) return { outcome: 'ok', content_hash: read.content_hash };
       return { outcome: read.code === 'zone_not_found' ? 'zone_missing' : 'unavailable' };
     },
 
     async checkLink(url) {
-      return (await shared(url)).outcome ?? { outcome: 'ok' };
+      throwFailure();
+      const { outcome } = await shared(url);
+      throwFailure();
+      return outcome ?? { outcome: 'ok' };
     },
   };
 }
