@@ -23,12 +23,14 @@ import { createPostgresSourceCache, purgeExpired } from './adapters/postgres/sou
 import { connectWhenReady } from './adapters/postgres/wait.ts';
 import { createPostgresWatchStore } from './adapters/postgres/watch-store.ts';
 import { againstUrl, loopbackBase, type Lookup } from './adapters/sources/against.ts';
+import { createBoeChanges, parseSummary } from './adapters/sources/boe-changes.ts';
 import { createFetcher, type Transport } from './adapters/sources/fetch-source.ts';
 import { createLinkChecker } from './adapters/sources/link-checker.ts';
 import { createSourceReader } from './adapters/sources/reader.ts';
 import type { Directions } from './app/observations.ts';
 import { createReadSource } from './app/read-source.ts';
 import { pendingLines } from './app/summary-text.ts';
+import { createWatchBoe, isoDay } from './app/watch-boe.ts';
 import { createWatchLinks } from './app/watch-links.ts';
 import { createWatchSummary } from './app/watch-summary.ts';
 import { loadConfig, loadWatchConfig } from './config.ts';
@@ -66,7 +68,7 @@ type Command = (args: string[], deps: CliDeps) => Promise<string | CommandOutput
 const DEFAULT_GRAPH = fileURLToPath(new URL('../../../graph', import.meta.url));
 const MANUAL_CHECKS = fileURLToPath(new URL('../../../docs/sources/manual-checks.yaml', import.meta.url));
 const USAGE =
-  'Usage: pnpm ventanilla graph load [--graph <dir>] | pnpm ventanilla read-source <node_id> | pnpm ventanilla db:audit | pnpm ventanilla check-pointers --base <dir> --head <dir> | pnpm ventanilla watch links [--against <base URL> [--as-of <ISO time>]]';
+  'Usage: pnpm ventanilla graph load [--graph <dir>] | pnpm ventanilla read-source <node_id> | pnpm ventanilla db:audit | pnpm ventanilla check-pointers --base <dir> --head <dir> | pnpm ventanilla watch links [--against <base URL> [--as-of <ISO time>]] | pnpm ventanilla watch boe [--date <YYYY-MM-DD> | --summary <file>]';
 // The wait before the second reading of an unavailable pointer, for the whole run.
 const RETRY_MS = 30_000;
 const WARNINGS = ['blocked', 'not_checked'];
@@ -343,6 +345,26 @@ function startingAt(clock: ClockPort, start: number): ClockPort {
   };
 }
 
+// The notifier of a watch job and what it wrote. Building it refuses a report directory inside the
+// clone, so it is built before anything is read.
+function watchNotifier(env: CliDeps['env']) {
+  let text = '';
+  const notifier = createNotifier({
+    ...loadWatchConfig(env),
+    write: (written) => {
+      text += `${written}\n`;
+    },
+  });
+  return { notifier, written: () => text };
+}
+
+// The standard error line of a notice that failed; empty when none did.
+function notSent(error: unknown): string {
+  if (error === undefined) return '';
+  const reason = error instanceof Error ? error.message : String(error);
+  return `The notice was not sent, the next run will send it: ${reason.replace(/\n/g, ' ')}\n`;
+}
+
 const watchLinks: Command = async (args, deps) => {
   let values: { against?: string; 'as-of'?: string };
   try {
@@ -366,14 +388,7 @@ const watchLinks: Command = async (args, deps) => {
     if (against === undefined) throw new Error('--as-of needs --against');
     clock = startingAt(clock, isoTime(asOf));
   }
-  let text = '';
-  // Refuses a report directory inside the clone before anything is read.
-  const notifier = createNotifier({
-    ...loadWatchConfig(deps.env),
-    write: (written) => {
-      text += `${written}\n`;
-    },
-  });
+  const { notifier, written } = watchNotifier(deps.env);
   const config = loadConfig(deps.env);
 
   return withDatabase({ ...deps, clock }, async (db) => {
@@ -415,15 +430,66 @@ const watchLinks: Command = async (args, deps) => {
     const outcomes = [...read].map(([outcome, times]) => `${outcome} ${times}`).join(', ');
     // A sent summary has its pending readings already.
     const lines = [`Readings: ${outcomes || 'none'}`, ...(sent ? [] : pendingLines(watch.pending))];
-    const reason = error instanceof Error ? error.message : String(error);
     return {
       exitCode: 0,
-      stdout: `${text}${lines.join('\n')}\n`,
-      stderr:
-        error === undefined
-          ? ''
-          : `The notice was not sent, the next run will send it: ${reason.replace(/\n/g, ' ')}\n`,
+      stdout: `${written()}${lines.join('\n')}\n`,
+      stderr: notSent(error),
     };
+  });
+};
+
+// The summary of `--summary`; the error names the file.
+async function readSummary(file: string) {
+  const xml = await readFile(file, 'utf8').catch((error: NodeJS.ErrnoException) => {
+    throw new Error(`${file}: cannot be read (${error.code})`, { cause: error });
+  });
+  const summary = parseSummary(xml);
+  if (!summary) throw new Error(`${file}: not a BOE summary`);
+  return summary;
+}
+
+const watchBoe: Command = async (args, deps) => {
+  let values: { date?: string; summary?: string };
+  try {
+    ({ values } = parseArgs({
+      args,
+      options: { date: { type: 'string' }, summary: { type: 'string' } },
+    }));
+  } catch {
+    throw new Error(USAGE);
+  }
+  const { date, summary: file } = values;
+  if (date !== undefined && file !== undefined) {
+    throw new Error('watch boe takes --date or --summary, not both');
+  }
+  if (date !== undefined && !(/^\d{4}-\d{2}-\d{2}$/.test(date) && isoDay(date.replaceAll('-', '')))) {
+    throw new Error('--date must be a day that exists, as YYYY-MM-DD');
+  }
+  const summary = file === undefined ? undefined : await readSummary(file);
+  const { notifier, written } = watchNotifier(deps.env);
+  const config = loadConfig(deps.env);
+  const { clock, transport } = deps;
+
+  return withDatabase(deps, async (db) => {
+    const fetchSource = createFetcher({
+      transport,
+      clock,
+      hosts: createPostgresHostAccess(db),
+      allowedHosts: () => sourceHosts(db),
+      config,
+    });
+    const watch = createWatchBoe({
+      changes: createBoeChanges({ fetchSource }),
+      graph: createPostgresGraph(db),
+      store: createPostgresWatchStore(db),
+      observations: createPostgresObservations(db),
+      notices: createPostgresNoticeStore(db),
+      notifier,
+      manualChecks: () => readManualChecks(MANUAL_CHECKS),
+      clock,
+    });
+    const { text, failed, error } = await watch({ date, summary });
+    return { exitCode: failed ? 1 : 0, stdout: `${written()}${text}`, stderr: notSent(error) };
   });
 };
 
@@ -434,6 +500,7 @@ const COMMANDS = new Map<string, Command>([
   ['db:audit', dbAudit],
   ['check-pointers', checkPointers],
   ['watch links', watchLinks],
+  ['watch boe', watchBoe],
 ]);
 
 export async function runCli(argv: string[], deps: CliDeps): Promise<CliResult> {
