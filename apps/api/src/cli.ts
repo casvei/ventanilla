@@ -256,14 +256,14 @@ const checkPointers: Command = async (args, deps) => {
   if (!values.base || !values.head) throw new Error(USAGE);
   const before = await readGraph(values.base);
   const after = await readGraph(values.head);
-  const pointers = changedPointers(before.nodes, after.nodes, await nodeFiles(values.head));
+  const pointers = changedPointers(before.graph.nodes, after.graph.nodes, await nodeFiles(values.head));
   if (pointers.length === 0) return 'No new pointers\n';
 
   const { clock, transport } = deps;
   const hosts = createMemoryHostAccess();
   // The hosts the head graph declares: a temporary redirect may lead only to these.
   const declared = new Set(
-    after.nodes
+    after.graph.nodes
       .flatMap(({ url, fallback_url }) => [url, fallback_url])
       .flatMap((value) => {
         const host = typeof value === 'string' ? URL.parse(value)?.hostname : undefined;
