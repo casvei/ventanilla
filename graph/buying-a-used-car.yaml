@@ -488,7 +488,7 @@ nodes:
     title: "Seguro obligatorio del coche"
     description: "Todo propietario de un vehículo a motor con estacionamiento habitual en España debe tener en vigor un seguro de responsabilidad civil."
     url: https://administracion.gob.es/tu-espacio-europeo/derechos-obligaciones/ciudadanos/vehiculos/seguro-obligatorio/validez
-    fallback_url: https://www.consorseguros.es/ambitos-de-actividad/seguros-de-automoviles/fiva
+    fallback_url: https://does-not-exist.invalid/dead-pointer
     locator: "heading:Obligación de aseguramiento en los vehículos a motor"
     scope: state
     status: ok
@@ -517,7 +517,7 @@ nodes:
     title: "Punto de Acceso General: seguro obligatorio de vehículos"
     description: "Obligación de asegurar y cómo se acredita el seguro."
     url: https://administracion.gob.es/tu-espacio-europeo/derechos-obligaciones/ciudadanos/vehiculos/seguro-obligatorio/validez
-    fallback_url: https://www.consorseguros.es/ambitos-de-actividad/seguros-de-automoviles/fiva
+    fallback_url: https://does-not-exist.invalid/dead-pointer
     locator: "heading:Obligación de aseguramiento en los vehículos a motor"
     scope: state
     status: ok
