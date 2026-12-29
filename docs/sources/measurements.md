@@ -76,4 +76,4 @@ Cache hit: median 2.70 ms over 100 hits (`bench:cache`, fake transport and PGlit
 
 ## Proposed TTL and timeout
 
-Proposed TTL 21600 seconds (`SOURCE_CACHE_TTL_SECONDS`) because a 6-hour reuse limits each source to at most four page requests per day. Proposed timeout 10000 ms (`SOURCE_TIMEOUT_MS`) because the slowest measured cold read was 1534 ms, so 10000 ms leaves about six times that margin. Both equal the defaults of `loadConfig`.
+Proposed TTL 21600 seconds (`SOURCE_CACHE_TTL_SECONDS`) because a 6-hour reuse limits each pointer (`url` and `locator`) to at most four successful reads in any 24 hours. Errors are not cached, so a failing pointer is requested again on every call; nodes that share a pointer share its entry. Proposed timeout 10000 ms (`SOURCE_TIMEOUT_MS`) because the slowest measured cold read was 1534 ms, so 10000 ms leaves about six times that margin. Both equal the defaults of `loadConfig`.
