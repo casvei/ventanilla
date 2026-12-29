@@ -7,6 +7,14 @@ const at = ({ url, locator }: SourcePointer): string => `  Pointer: ${url} ${loc
 const list = (heading: string, items: string[]): string[] =>
   items.length === 0 ? [] : ['', `${heading}:`, ...items.map((item) => `- ${item}`)];
 
+export const pendingLines = (pending: Summary['pending']): string[] =>
+  list(
+    'Pending readings',
+    pending.map(({ url, locator, outcome }) =>
+      [url, locator, `-> ${outcome}`].filter(Boolean).join(' '),
+    ),
+  );
+
 export function summaryText(summary: Summary): string {
   const { run, counts, manual } = summary;
   const lines = [
@@ -29,12 +37,7 @@ export function summaryText(summary: Summary): string {
       at(lifted.pointer),
       `  No longer: ${lifted.status} (${lifted.cause})`,
     ]),
-    ...list(
-      'Pending readings',
-      summary.pending.map(({ url, locator, outcome }) =>
-        [url, locator, `-> ${outcome}`].filter(Boolean).join(' '),
-      ),
-    ),
+    ...pendingLines(summary.pending),
     ...list('Host outages', summary.outages),
     ...list('Manual check, unverifiable', manual.unverifiable.map(({ node }) => node)),
     ...list(

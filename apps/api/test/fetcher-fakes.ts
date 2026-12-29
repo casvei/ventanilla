@@ -6,7 +6,8 @@ import { loadConfig, type ClockPort } from '../src/index.ts';
 export const START = '2026-03-02T12:00:00.000Z';
 export const ALLOWED = ['pages.example', 'other.example'];
 
-export function fakeClock(start = START) {
+// While `busy` says so, real work is in flight and the fake time does not jump.
+export function fakeClock(start = START, busy: () => boolean = () => false) {
   let now = Date.parse(start);
   const timers = new Set<{ at: number; fire: () => void }>();
   const clock: ClockPort = {
@@ -40,7 +41,7 @@ export function fakeClock(start = START) {
       await new Promise((resolve) => setImmediate(resolve));
       if (settled) return work;
       const next = [...timers].sort((a, b) => a.at - b.at)[0];
-      if (!next) {
+      if (!next || busy()) {
         // A command also reads files: wait for real I/O. Vitest's time limit stops a stuck read.
         await new Promise((resolve) => setTimeout(resolve, 2));
         continue;
@@ -137,11 +138,12 @@ export type Route = Reply | (() => Reply);
 export interface Options {
   env?: Record<string, string>;
   start?: string;
+  busy?: () => boolean;
 }
 
 // Anything without a route, `robots.txt` included, answers 404.
 export function setup(routes: Record<string, Route> = {}, options: Options = {}) {
-  const time = fakeClock(options.start);
+  const time = fakeClock(options.start, options.busy);
   const began = time.clock.now().getTime();
   const sent: Sent[] = [];
   const transport = async (

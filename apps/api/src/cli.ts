@@ -1,5 +1,6 @@
 // The `ventanilla` command line. Every command returns its output text or throws an error whose
 // message is what the user reads.
+import { lookup } from 'node:dns/promises';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -8,20 +9,29 @@ import { loadGraph, parseVocabulary } from '@ventanilla/graph-schema';
 import type { PathGraph } from '@ventanilla/path';
 import { parse } from 'yaml';
 import { createMemoryHostAccess } from './adapters/memory/host-access.ts';
+import { readManualChecks } from './adapters/notifier/manual-checks.ts';
+import { createNotifier } from './adapters/notifier/notifier.ts';
 import { auditDatabase } from './adapters/postgres/audit.ts';
 import type { Db } from './adapters/postgres/db.ts';
 import { createPostgresGraph, sourceHosts } from './adapters/postgres/graph.ts';
 import { createPostgresHostAccess } from './adapters/postgres/host-access.ts';
 import { migrate } from './adapters/postgres/migrate.ts';
+import { createPostgresNoticeStore } from './adapters/postgres/notice-store.ts';
+import { createPostgresObservations } from './adapters/postgres/observations.ts';
 import { SCHEMA_POLICY } from './adapters/postgres/schema-policy.ts';
 import { createPostgresSourceCache, purgeExpired } from './adapters/postgres/source-cache.ts';
 import { connectWhenReady } from './adapters/postgres/wait.ts';
+import { createPostgresWatchStore } from './adapters/postgres/watch-store.ts';
+import { againstUrl, loopbackBase, type Lookup } from './adapters/sources/against.ts';
 import { createFetcher, type Transport } from './adapters/sources/fetch-source.ts';
 import { createLinkChecker } from './adapters/sources/link-checker.ts';
 import { createSourceReader } from './adapters/sources/reader.ts';
 import type { Directions } from './app/observations.ts';
 import { createReadSource } from './app/read-source.ts';
-import { loadConfig } from './config.ts';
+import { pendingLines } from './app/summary-text.ts';
+import { createWatchLinks } from './app/watch-links.ts';
+import { createWatchSummary } from './app/watch-summary.ts';
+import { loadConfig, loadWatchConfig } from './config.ts';
 import type { ClockPort } from './ports/clock.ts';
 import type { CheckLinkResult, CheckResult, LinkCheckerPort } from './ports/link-checker.ts';
 
@@ -35,6 +45,8 @@ export interface CliDeps {
   clock: ClockPort;
   connect: (url: string) => Promise<Connection>;
   transport: Transport;
+  // Resolves the name of `--against`.
+  lookup?: Lookup;
 }
 
 export interface CliResult {
@@ -47,12 +59,14 @@ export interface CliResult {
 interface CommandOutput {
   exitCode: number;
   stdout: string;
+  stderr?: string;
 }
 type Command = (args: string[], deps: CliDeps) => Promise<string | CommandOutput>;
 
 const DEFAULT_GRAPH = fileURLToPath(new URL('../../../graph', import.meta.url));
+const MANUAL_CHECKS = fileURLToPath(new URL('../../../docs/sources/manual-checks.yaml', import.meta.url));
 const USAGE =
-  'Usage: pnpm ventanilla graph load [--graph <dir>] | pnpm ventanilla read-source <node_id> | pnpm ventanilla db:audit | pnpm ventanilla check-pointers --base <dir> --head <dir>';
+  'Usage: pnpm ventanilla graph load [--graph <dir>] | pnpm ventanilla read-source <node_id> | pnpm ventanilla db:audit | pnpm ventanilla check-pointers --base <dir> --head <dir> | pnpm ventanilla watch links [--against <base URL> [--as-of <ISO time>]]';
 // The wait before the second reading of an unavailable pointer, for the whole run.
 const RETRY_MS = 30_000;
 const WARNINGS = ['blocked', 'not_checked'];
@@ -308,12 +322,118 @@ const checkPointers: Command = async (args, deps) => {
   };
 };
 
+// The time of `--as-of`: a date, a time, and Z or an offset.
+function isoTime(value: string): number {
+  const day = /^(\d{4}-\d{2}-\d{2})T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/.exec(value)?.[1];
+  // Date.parse takes 30 February for 2 March.
+  const midnight = Date.parse(`${day}T00:00:00Z`);
+  const time = Date.parse(value);
+  if (Number.isNaN(time + midnight) || new Date(midnight).toISOString().slice(0, 10) !== day) {
+    throw new Error('--as-of must be an ISO time with a date, a time and Z or an offset');
+  }
+  return time;
+}
+
+// The clock of a run that starts at `start` and runs on.
+function startingAt(clock: ClockPort, start: number): ClockPort {
+  const offset = start - clock.now().getTime();
+  return {
+    now: () => new Date(clock.now().getTime() + offset),
+    sleep: (ms, signal) => clock.sleep(ms, signal),
+  };
+}
+
+const watchLinks: Command = async (args, deps) => {
+  let values: { against?: string; 'as-of'?: string };
+  try {
+    ({ values } = parseArgs({
+      args,
+      options: { against: { type: 'string' }, 'as-of': { type: 'string' } },
+    }));
+  } catch {
+    throw new Error(USAGE);
+  }
+  const { against, 'as-of': asOf } = values;
+  let { clock, transport } = deps;
+  if (against !== undefined) {
+    const base = await loopbackBase(
+      against,
+      deps.lookup ?? ((hostname) => lookup(hostname, { all: true })),
+    );
+    transport = (url, options) => deps.transport(againstUrl(base, url), options);
+  }
+  if (asOf !== undefined) {
+    if (against === undefined) throw new Error('--as-of needs --against');
+    clock = startingAt(clock, isoTime(asOf));
+  }
+  let text = '';
+  // Refuses a report directory inside the clone before anything is read.
+  const notifier = createNotifier({
+    ...loadWatchConfig(deps.env),
+    write: (written) => {
+      text += `${written}\n`;
+    },
+  });
+  const config = loadConfig(deps.env);
+
+  return withDatabase({ ...deps, clock }, async (db) => {
+    const graph = createPostgresGraph(db);
+    const store = createPostgresWatchStore(db);
+    const observations = createPostgresObservations(db);
+    const read = new Map<string, number>();
+    const count = <T extends { outcome: string }>(result: T): T => {
+      read.set(result.outcome, (read.get(result.outcome) ?? 0) + 1);
+      return result;
+    };
+    const openChecker = (): LinkCheckerPort => {
+      const checker = createLinkChecker({
+        transport,
+        clock,
+        hosts: createPostgresHostAccess(db),
+        allowedHosts: () => sourceHosts(db),
+        config,
+      });
+      return {
+        check: async (pointer) => count(await checker.check(pointer)),
+        checkLink: async (url) => count(await checker.checkLink(url)),
+      };
+    };
+    const summarize = createWatchSummary({
+      graph,
+      observations,
+      store,
+      notices: createPostgresNoticeStore(db),
+      notifier,
+      manualChecks: () => readManualChecks(MANUAL_CHECKS),
+    });
+
+    const started_at = clock.now();
+    const watch = await createWatchLinks({ graph, store, observations, openChecker, clock })();
+    const run = { job: 'link', started_at, ended_at: clock.now(), watch };
+    const { sent, error } = await summarize(run);
+
+    const outcomes = [...read].map(([outcome, times]) => `${outcome} ${times}`).join(', ');
+    // A sent summary has its pending readings already.
+    const lines = [`Readings: ${outcomes || 'none'}`, ...(sent ? [] : pendingLines(watch.pending))];
+    const reason = error instanceof Error ? error.message : String(error);
+    return {
+      exitCode: 0,
+      stdout: `${text}${lines.join('\n')}\n`,
+      stderr:
+        error === undefined
+          ? ''
+          : `The notice was not sent, the next run will send it: ${reason.replace(/\n/g, ' ')}\n`,
+    };
+  });
+};
+
 // A name is one word or two.
 const COMMANDS = new Map<string, Command>([
   ['graph load', graphLoad],
   ['read-source', readSourceCommand],
   ['db:audit', dbAudit],
   ['check-pointers', checkPointers],
+  ['watch links', watchLinks],
 ]);
 
 export async function runCli(argv: string[], deps: CliDeps): Promise<CliResult> {
@@ -324,7 +444,7 @@ export async function runCli(argv: string[], deps: CliDeps): Promise<CliResult> 
     const output = await command(argv.slice(words), deps);
     return typeof output === 'string'
       ? { exitCode: 0, stdout: output, stderr: '' }
-      : { ...output, stderr: '' };
+      : { stderr: '', ...output };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     return { exitCode: 1, stdout: '', stderr: `${message.replace(/\n/g, ' ')}\n` };
