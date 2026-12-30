@@ -285,7 +285,7 @@ describe('#87 the watch image and its service', () => {
       'WATCH_DAILY_AT: ${WATCH_DAILY_AT:-01:30}',
       'WATCH_REPORT_DIR: /reports',
     ]);
-    expect(unquoted(service)).not.toMatch(/env_file|secrets:|ports:|restart:/);
+    expect(unquoted(service)).not.toMatch(/^ *(env_file|secrets|ports|restart):/m);
   });
 
   test('#87 AC-6: the reports go to a named volume that the user of the image can write', () => {

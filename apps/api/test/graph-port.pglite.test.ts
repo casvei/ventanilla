@@ -1167,6 +1167,9 @@ describe('AC-4: PostgreSQL host access on PGlite', () => {
       transaction: async () => {
         throw new Error('one statement needs no transaction');
       },
+      session: async () => {
+        throw new Error('one statement needs no session');
+      },
     });
     const now = new Date('2026-03-02T12:00:00.000Z');
     const far = new Date('2026-03-02T13:00:00.000Z');
@@ -1684,14 +1687,19 @@ describe.skipIf(!SERVER)('the lock of a watch job on a real server', () => {
 
   test('#87 AC-3: the lock refuses the second pool and ends with the connection that held it', async () => {
     const [first, second] = pools as [Pool, Pool];
+    let now = Date.parse('2027-01-10T12:00:00.000Z');
     let held: { reached: () => void; released: Promise<void> } | undefined;
     const run = (pool: Pool, argv: string[]) =>
       runCli(argv, {
         env: {},
-        // The deadline of a request never comes; a shorter wait passes at once.
+        // The deadline of a request never comes; a shorter wait passes at once, and the time with it.
         clock: {
-          now: () => new Date('2027-01-10T12:00:00.000Z'),
-          sleep: (ms) => (ms >= 10_000 ? new Promise<void>(() => {}) : Promise.resolve()),
+          now: () => new Date(now),
+          sleep: (ms) => {
+            if (ms >= 10_000) return new Promise<void>(() => {});
+            now += ms;
+            return Promise.resolve();
+          },
         },
         transport: async () => {
           const gate = held;

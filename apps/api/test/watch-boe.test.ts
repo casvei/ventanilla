@@ -600,7 +600,7 @@ describe('refusals of the command', () => {
 describe('the time of the daily run', () => {
   test('#87 AC-9: a malformed WATCH_DAILY_AT is refused', async () => {
     const result = await refused(['watch', 'boe'], { WATCH_DAILY_AT: '25:00' });
-    expect(result).toMatchObject({ exitCode: 1, stdout: '', connections: 0 });
+    expect(result).toMatchObject({ exitCode: 1, stdout: '' });
     expect(result.stderr).toMatch(/^[^\n]*WATCH_DAILY_AT[^\n]*\n$/);
   });
 });

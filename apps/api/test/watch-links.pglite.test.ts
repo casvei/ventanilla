@@ -619,10 +619,8 @@ async function twoProcesses() {
         resolve();
       }),
   };
-  const requests: string[] = [];
   let held: { reached: () => void; released: Promise<void> } | undefined;
-  const transport = async (url: string) => {
-    requests.push(url);
+  const transport = async () => {
     const gate = held;
     held = undefined;
     if (gate) {
@@ -631,11 +629,15 @@ async function twoProcesses() {
     }
     return { status: 404, headers: new Headers(), body: (async function* () {})() };
   };
-  const run = (argv: string[], target: Db = db) =>
+  // `sent` gets the requests of this run only: a job in progress goes on with its other hosts.
+  const run = (argv: string[], target: Db = db, sent: string[] = []) =>
     runCli(argv, {
       env: {},
       clock,
-      transport,
+      transport: (url) => {
+        sent.push(url);
+        return transport();
+      },
       connect: async () => ({ db: target, close: async () => {} }),
     });
   expect(await run(['graph', 'load'])).toMatchObject({ exitCode: 0, stderr: '' });
@@ -656,7 +658,7 @@ async function twoProcesses() {
   const advance = (ms: number) => {
     now += ms;
   };
-  return { clock, advance, transport, requests, run, hold };
+  return { clock, advance, transport, run, hold };
 }
 
 const refusal = (job: string) => ({
@@ -673,9 +675,9 @@ describe('the lock of each watch job', () => {
   ])('#87 AC-3: a second %s runs nothing, %s is not blocked', async (name, other, second) => {
     const world = await twoProcesses();
     const first = await world.hold(name.split(' '));
-    const before = world.requests.length;
-    expect(await world.run(second)).toEqual(refusal(name));
-    expect(world.requests).toHaveLength(before);
+    const sent: string[] = [];
+    expect(await world.run(second, db, sent)).toEqual(refusal(name));
+    expect(sent).toEqual([]);
     expect(await world.run(other.split(' '))).toMatchObject({ exitCode: 0 });
     first.release();
     // It ran to its end. The other job moved the clock, so a request of it may be too late.
