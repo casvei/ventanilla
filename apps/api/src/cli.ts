@@ -15,6 +15,7 @@ import { auditDatabase } from './adapters/postgres/audit.ts';
 import type { Db } from './adapters/postgres/db.ts';
 import { createPostgresGraph, sourceHosts } from './adapters/postgres/graph.ts';
 import { createPostgresHostAccess } from './adapters/postgres/host-access.ts';
+import { withJobLock, type Job } from './adapters/postgres/job-lock.ts';
 import { migrate } from './adapters/postgres/migrate.ts';
 import { createPostgresNoticeStore } from './adapters/postgres/notice-store.ts';
 import { createPostgresObservations } from './adapters/postgres/observations.ts';
@@ -30,6 +31,7 @@ import { createSourceReader } from './adapters/sources/reader.ts';
 import type { Directions } from './app/observations.ts';
 import { createReadSource } from './app/read-source.ts';
 import { pendingLines } from './app/summary-text.ts';
+import { watchDaily } from './app/watch-daily.ts';
 import { createWatchBoe, isoDay } from './app/watch-boe.ts';
 import { createWatchLinks } from './app/watch-links.ts';
 import { createWatchSummary } from './app/watch-summary.ts';
@@ -49,6 +51,11 @@ export interface CliDeps {
   transport: Transport;
   // Resolves the name of `--against`.
   lookup?: Lookup;
+  // What only `watch daily` needs from its process: it prints while it runs and it is stopped.
+  service?: {
+    print(output: { stdout: string; stderr: string }): void;
+    stopSignal(): AbortSignal;
+  };
 }
 
 export interface CliResult {
@@ -68,7 +75,7 @@ type Command = (args: string[], deps: CliDeps) => Promise<string | CommandOutput
 const DEFAULT_GRAPH = fileURLToPath(new URL('../../../graph', import.meta.url));
 const MANUAL_CHECKS = fileURLToPath(new URL('../../../docs/sources/manual-checks.yaml', import.meta.url));
 const USAGE =
-  'Usage: pnpm ventanilla graph load [--graph <dir>] | pnpm ventanilla read-source <node_id> | pnpm ventanilla db:audit | pnpm ventanilla check-pointers --base <dir> --head <dir> | pnpm ventanilla watch links [--against <base URL> [--as-of <ISO time>]] | pnpm ventanilla watch boe [--date <YYYY-MM-DD> | --summary <file>]';
+  'Usage: pnpm ventanilla graph load [--graph <dir>] | pnpm ventanilla read-source <node_id> | pnpm ventanilla db:audit | pnpm ventanilla check-pointers --base <dir> --head <dir> | pnpm ventanilla watch links [--against <base URL> [--as-of <ISO time>]] | pnpm ventanilla watch boe [--date <YYYY-MM-DD> | --summary <file>] | pnpm ventanilla watch daily';
 // The wait before the second reading of an unavailable pointer, for the whole run.
 const RETRY_MS = 30_000;
 const WARNINGS = ['blocked', 'not_checked'];
@@ -101,6 +108,11 @@ async function withDatabase<T>(deps: CliDeps, work: (db: Db, purged: number) => 
   } finally {
     await close();
   }
+}
+
+// `withDatabase` for a watch job, which runs in one process at a time.
+function withJob<T>(deps: CliDeps, job: Job, work: (db: Db) => Promise<T>): Promise<T> {
+  return withDatabase(deps, (db) => withJobLock(db, job, () => work(db)));
 }
 
 async function readGraph(dir: string): Promise<{ graph: PathGraph; directions: Directions }> {
@@ -391,7 +403,7 @@ const watchLinks: Command = async (args, deps) => {
   const { notifier, written } = watchNotifier(deps.env);
   const config = loadConfig(deps.env);
 
-  return withDatabase({ ...deps, clock }, async (db) => {
+  return withJob({ ...deps, clock }, 'watch links', async (db) => {
     const graph = createPostgresGraph(db);
     const store = createPostgresWatchStore(db);
     const observations = createPostgresObservations(db);
@@ -470,7 +482,7 @@ const watchBoe: Command = async (args, deps) => {
   const config = loadConfig(deps.env);
   const { clock, transport } = deps;
 
-  return withDatabase(deps, async (db) => {
+  return withJob(deps, 'watch boe', async (db) => {
     const fetchSource = createFetcher({
       transport,
       clock,
@@ -493,6 +505,24 @@ const watchBoe: Command = async (args, deps) => {
   });
 };
 
+// Runs the two watch jobs once a day until it is stopped. Each run is the command by hand.
+const watchDailyCommand: Command = async (args, deps) => {
+  if (args.length > 0) throw new Error(USAGE);
+  // A bad value is refused now, with no connection, and not once a day.
+  loadConfig(deps.env);
+  watchNotifier(deps.env);
+  const { dailyAt } = loadWatchConfig(deps.env);
+  const { print, stopSignal } = deps.service!;
+  await watchDaily({
+    jobs: ['watch links', 'watch boe'].map((name) => ({ name, run: () => runCli(name.split(' '), deps) })),
+    clock: deps.clock,
+    at: dailyAt,
+    print,
+    signal: stopSignal(),
+  });
+  return '';
+};
+
 // A name is one word or two.
 const COMMANDS = new Map<string, Command>([
   ['graph load', graphLoad],
@@ -501,6 +531,7 @@ const COMMANDS = new Map<string, Command>([
   ['check-pointers', checkPointers],
   ['watch links', watchLinks],
   ['watch boe', watchBoe],
+  ['watch daily', watchDailyCommand],
 ]);
 
 export async function runCli(argv: string[], deps: CliDeps): Promise<CliResult> {

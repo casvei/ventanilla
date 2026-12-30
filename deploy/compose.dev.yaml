@@ -19,6 +19,28 @@ services:
       timeout: 5s
       retries: 20
 
+  # The daily watch jobs: `docker compose --profile watch up -d --build`.
+  watch:
+    image: ventanilla-watch
+    build:
+      context: ..
+      dockerfile: deploy/watch.Dockerfile
+    container_name: ventanilla-watch
+    profiles: ["watch"]
+    depends_on:
+      db:
+        condition: service_healthy
+    # `exec` gives the stop signal to node.
+    command: ["sh", "-c", "node apps/api/bin/ventanilla.ts graph load && exec node apps/api/bin/ventanilla.ts watch daily"]
+    environment:
+      DATABASE_URL: postgres://ventanilla:ventanilla@db:5432/ventanilla
+      WATCH_DAILY_AT: "${WATCH_DAILY_AT:-01:30}"
+      WATCH_REPORT_DIR: /reports
+    volumes:
+      - ventanilla-reports:/reports
+
 volumes:
   ventanilla-db:
     name: ventanilla-db
+  ventanilla-reports:
+    name: ventanilla-reports

@@ -20,12 +20,29 @@ async function connect(url: string): Promise<Connection> {
   return { db: pgDb(pool), close: () => pool.end() };
 }
 
+let stop: AbortSignal | undefined;
+
 const { exitCode, stdout, stderr } = await runCli(process.argv.slice(2), {
   env: process.env,
   clock: systemClock,
   connect,
   transport,
+  service: {
+    print: (output) => {
+      process.stdout.write(output.stdout);
+      process.stderr.write(output.stderr);
+    },
+    // Listens only when asked, so SIGTERM ends every other command as usual.
+    stopSignal: () => {
+      const controller = new AbortController();
+      process.once('SIGTERM', () => controller.abort());
+      stop = controller.signal;
+      return stop;
+    },
+  },
 });
 process.stdout.write(stdout);
 process.stderr.write(stderr);
 process.exitCode = exitCode;
+// A job left in progress keeps its sockets open, and they would keep the process alive.
+if (stop?.aborted) process.exit(exitCode);
