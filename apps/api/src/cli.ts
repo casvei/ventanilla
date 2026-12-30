@@ -140,7 +140,8 @@ function withJob(deps: CliDeps, job: Job, work: (db: Db) => Promise<JobOutput>):
         throw thrown;
       }
       const { exitCode, stdout, error } = output;
-      await end(exitCode !== 0, error !== undefined);
+      // Output and exit code are the job's: a failed closing update is dropped, the run shows as not finished.
+      await end(exitCode !== 0, error !== undefined).catch(() => {});
       return { exitCode, stdout, stderr: notSent(error) };
     }),
   );
