@@ -847,6 +847,7 @@ function postgres(open: () => Promise<Db>): void {
           transactions.push(sent);
           return run(spy(tx, sent));
         }),
+      session: (run) => inner.session(run),
     });
     await createPostgresObservations(spy(db, outside)).record(seen(byId(chain(), 'o')));
     expect(outside).toEqual([]);
@@ -867,6 +868,7 @@ function postgres(open: () => Promise<Db>): void {
         return inner.exec(sql);
       },
       transaction: (run) => inner.transaction((tx) => run(recording(tx))),
+      session: (run) => inner.session(run),
     });
     const spied = createPostgresGraph(recording(db));
     const id = 'marker-id';
@@ -1164,6 +1166,9 @@ describe('AC-4: PostgreSQL host access on PGlite', () => {
       },
       transaction: async () => {
         throw new Error('one statement needs no transaction');
+      },
+      session: async () => {
+        throw new Error('one statement needs no session');
       },
     });
     const now = new Date('2026-03-02T12:00:00.000Z');
@@ -1656,3 +1661,82 @@ function readSourceCommand(open: () => Promise<Db>): void {
     });
   });
 }
+
+describe.skipIf(!SERVER)('the lock of a watch job on a real server', () => {
+  const schema = `lock_${randomUUID().replaceAll('-', '')}`;
+  const holder = `holder_${schema}`.slice(0, 63);
+  const options = `-c search_path=${schema}`;
+  let pools: Pool[] = [];
+
+  beforeAll(async () => {
+    pools = [holder, 'other'].map((application_name) => {
+      const pool = new Pool({ connectionString: SERVER, options, application_name });
+      pool.on('error', () => {});
+      return pool;
+    });
+    await pools[1]!.query(`create schema ${schema}`);
+  });
+
+  afterAll(async () => {
+    try {
+      await pools[1]?.query(`drop schema if exists ${schema} cascade`);
+    } finally {
+      for (const pool of pools) await pool.end();
+    }
+  });
+
+  test('#87 AC-3: the lock refuses the second pool and ends with the connection that held it', async () => {
+    const [first, second] = pools as [Pool, Pool];
+    let now = Date.parse('2027-01-10T12:00:00.000Z');
+    let held: { reached: () => void; released: Promise<void> } | undefined;
+    const run = (pool: Pool, argv: string[]) =>
+      runCli(argv, {
+        env: {},
+        // The deadline of a request never comes; a shorter wait passes at once, and the time with it.
+        clock: {
+          now: () => new Date(now),
+          sleep: (ms) => {
+            if (ms >= 10_000) return new Promise<void>(() => {});
+            now += ms;
+            return Promise.resolve();
+          },
+        },
+        transport: async () => {
+          const gate = held;
+          held = undefined;
+          if (gate) {
+            gate.reached();
+            await gate.released;
+          }
+          return { status: 404, headers: new Headers(), body: (async function* () {})() };
+        },
+        connect: async () => ({ db: pgDb(pool), close: async () => {} }),
+      });
+    expect(await run(second, ['graph', 'load'])).toMatchObject({ exitCode: 0, stderr: '' });
+
+    let release!: () => void;
+    const released = new Promise<void>((resolve) => (release = resolve));
+    const reached = new Promise<void>((resolve) => (held = { reached: resolve, released }));
+    const holding = run(first, ['watch', 'links']);
+    await reached;
+    expect(await run(second, ['watch', 'links'])).toEqual({
+      exitCode: 1,
+      stdout: '',
+      stderr: 'watch links is already running in another process: nothing was run\n',
+    });
+
+    // The connection dies: nothing unlocks.
+    const { rows } = await second.query(
+      `select pg_terminate_backend(l.pid) as ended from pg_locks l
+         join pg_stat_activity a on a.pid = l.pid
+        where l.locktype = 'advisory' and a.application_name = $1`,
+      [holder],
+    );
+    expect(rows).toEqual([{ ended: true }]);
+    await expect
+      .poll(async () => (await run(second, ['watch', 'links'])).exitCode, { timeout: 10_000 })
+      .toBe(0);
+    release();
+    await holding;
+  });
+});

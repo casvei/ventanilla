@@ -87,7 +87,7 @@ describe('watch links: the command', () => {
     };
     const result = await run(['watch', 'links'], {
       connect: async () => ({
-        db: { query: fail, exec: fail, transaction: fail },
+        db: { query: fail, exec: fail, transaction: fail, session: fail },
         close: async () => {
           closed += 1;
         },
@@ -198,5 +198,12 @@ describe('watch links: the report directory', () => {
   ])('#85 AC-9: a WATCH_REPORT_DIR inside the clone is refused, %s', async (_, argv) => {
     const env = { WATCH_REPORT_DIR: join(ROOT, 'reports-never-made') };
     expectRefused(await run(argv, { env }), 'WATCH_REPORT_DIR');
+  });
+});
+
+describe('watch links: the time of the daily run', () => {
+  test('#87 AC-9: a malformed WATCH_DAILY_AT is refused', async () => {
+    const env = { WATCH_DAILY_AT: '25:00' };
+    expectRefused(await run(['watch', 'links'], { env }), 'WATCH_DAILY_AT');
   });
 });

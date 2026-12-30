@@ -136,6 +136,11 @@ function tracked(target: Db) {
     query: <T>(sql: string, params?: unknown[]) => track(() => target.query<T>(sql, params)),
     exec: (sql) => track(() => target.exec(sql)),
     transaction: (run) => track(() => target.transaction(run)),
+    // Each statement of the session counts, not the session: the time moves while a job runs.
+    session: (run) =>
+      target.session((query) =>
+        run(<T>(sql: string, params?: unknown[]) => track(() => query<T>(sql, params))),
+      ),
   };
   return { db: counted, busy: () => inFlight > 0 };
 }
@@ -195,21 +200,20 @@ async function command() {
   });
   const counted = tracked(db);
   const fakes = setup(routes, { start: day(0), busy: counted.busy });
+  const deps = {
+    clock: fakes.clock,
+    transport: fakes.transport,
+    connect: async () => ({ db: counted.db, close: async () => {} }),
+  };
   const run = (argv: string[], env: Record<string, string> = {}) =>
-    fakes.run(
-      runCli(argv, {
-        env,
-        clock: fakes.clock,
-        transport: fakes.transport,
-        connect: async () => ({ db: counted.db, close: async () => {} }),
-      }),
-    );
+    fakes.run(runCli(argv, { ...deps, env }));
   const loaded = await run(['graph', 'load']);
   expect(loaded).toMatchObject({ exitCode: 0, stderr: '' });
   const graph = await seed();
   return {
     ...graph,
     scenarios,
+    deps,
     fakes,
     run,
     // A run on the day `n`, against the loopback base.
@@ -553,5 +557,194 @@ describe('watch boe on PostgreSQL', () => {
     expect(next).toMatchObject({ exitCode: 0, stderr: '' });
     expect(next.stdout).toContain(`Changed: ${CHANGED} (`);
     expect(await filesIn(reports)).toHaveLength(2);
+  });
+});
+
+describe('watch daily on PostgreSQL', () => {
+  test('#87 AC-7: over two days each job runs once a day, also when a run ends after midnight', async () => {
+    const world = await command();
+    const stop = new AbortController();
+    const printed: { at: string; stdout: string; stderr: string }[] = [];
+    const deps = {
+      ...world.deps,
+      env: { WATCH_DAILY_AT: '23:59', SOURCE_MIN_INTERVAL_MS: '5000' },
+      service: {
+        print: (output: { stdout: string; stderr: string }) => {
+          printed.push({ ...output, at: world.fakes.clock.now().toISOString() });
+          // The third wait: two days have passed.
+          if (printed.filter(({ stdout }) => stdout.startsWith('Next run:')).length === 3) stop.abort();
+        },
+        stopSignal: () => stop.signal,
+      },
+    };
+
+    const work = runCli(['watch', 'daily'], deps);
+    // One `run` of the fake clock stops after 1000 timers.
+    let result: Awaited<typeof work> | undefined;
+    for (let round = 0; !result && round < 20; round++) {
+      result = await world.fakes.run(work).catch((error: Error) => {
+        if (error.message !== 'the read does not end') throw error;
+        return undefined;
+      });
+    }
+
+    expect(result).toMatchObject({ exitCode: 0 });
+    const out = printed.map(({ stdout }) => stdout).join('');
+    expect([...out.matchAll(/Next run: (\d{4}-\d{2}-\d{2}T\d{2}:\d{2})/g)].map(([, at]) => at)).toEqual([
+      '2027-01-10T23:59',
+      '2027-01-11T23:59',
+      '2027-01-12T23:59',
+    ]);
+    const links = printed.filter(({ stdout }) => /^Readings: /m.test(stdout));
+    const boe = printed.filter(({ stdout }) => /BOE summar/.test(stdout));
+    expect(links.map(({ at }) => at.slice(0, 10))).toEqual(['2027-01-11', '2027-01-12']);
+    expect(boe).toHaveLength(2);
+    expect(printed.map(({ stderr }) => stderr).join('')).toBe('');
+  }, 60_000);
+});
+
+// Two processes over one database: a request can be held, so that a job stays in progress.
+async function twoProcesses() {
+  let now = Date.parse('2027-01-10T12:00:00.000Z');
+  const clock = {
+    now: () => new Date(now),
+    // The deadline of a request never comes; a shorter wait passes at once.
+    sleep: (ms: number, signal?: AbortSignal) =>
+      new Promise<void>((resolve, reject) => {
+        if (ms >= 10_000) {
+          signal?.addEventListener('abort', () => reject(signal.reason), { once: true });
+          return;
+        }
+        now += ms;
+        resolve();
+      }),
+  };
+  let held: { reached: () => void; released: Promise<void> } | undefined;
+  const transport = async () => {
+    const gate = held;
+    held = undefined;
+    if (gate) {
+      gate.reached();
+      await gate.released;
+    }
+    return { status: 404, headers: new Headers(), body: (async function* () {})() };
+  };
+  // `sent` gets the requests of this run only: a job in progress goes on with its other hosts.
+  const run = (argv: string[], target: Db = db, sent: string[] = []) =>
+    runCli(argv, {
+      env: {},
+      clock,
+      transport: (url) => {
+        sent.push(url);
+        return transport();
+      },
+      connect: async () => ({ db: target, close: async () => {} }),
+    });
+  expect(await run(['graph', 'load'])).toMatchObject({ exitCode: 0, stderr: '' });
+  // Starts a job and returns once it is in the middle of a request.
+  const hold = async (argv: string[], target?: Db) => {
+    let release!: () => void;
+    const released = new Promise<void>((resolve) => (release = resolve));
+    const reached = new Promise<void>((resolve) => (held = { reached: resolve, released }));
+    const done = run(argv, target);
+    await Promise.race([
+      reached,
+      done.then((result) => {
+        throw new Error(`the job ended without a request: ${result.stderr}`);
+      }),
+    ]);
+    return { done, release };
+  };
+  const advance = (ms: number) => {
+    now += ms;
+  };
+  return { clock, advance, transport, run, hold };
+}
+
+const refusal = (job: string) => ({
+  exitCode: 1,
+  stdout: '',
+  stderr: `${job} is already running in another process: nothing was run\n`,
+});
+
+describe('the lock of each watch job', () => {
+  test.each([
+    ['watch links', 'watch boe', ['watch', 'links']],
+    ['watch boe', 'watch links', ['watch', 'boe']],
+    ['watch boe', 'watch links', ['watch', 'boe', '--summary', SUMMARY]],
+  ])('#87 AC-3: a second %s runs nothing, %s is not blocked', async (name, other, second) => {
+    const world = await twoProcesses();
+    const first = await world.hold(name.split(' '));
+    const sent: string[] = [];
+    expect(await world.run(second, db, sent)).toEqual(refusal(name));
+    expect(sent).toEqual([]);
+    expect(await world.run(other.split(' '))).toMatchObject({ exitCode: 0 });
+    first.release();
+    // It ran to its end. The other job moved the clock, so a request of it may be too late.
+    expect(await first.done).toMatchObject({ stderr: '' });
+    expect(await world.run(name.split(' '))).toMatchObject({ exitCode: 0 });
+  });
+
+  test('#87 AC-3: the job can run again after the first one fails', async () => {
+    const world = await twoProcesses();
+    let down = false;
+    const failing = (query: Db['query']): Db['query'] =>
+      <T>(sql: string, params?: unknown[]) =>
+        down && !sql.includes('advisory')
+          ? Promise.reject(new Error('storage down'))
+          : query<T>(sql, params);
+    const broken: Db = {
+      query: failing(db.query),
+      exec: (sql) => db.exec(sql),
+      transaction: (run) => (down ? Promise.reject(new Error('storage down')) : db.transaction(run)),
+      session: (run) => db.session((query) => run(failing(query))),
+    };
+    const first = await world.hold(['watch', 'links'], broken);
+    expect(await world.run(['watch', 'links'])).toEqual(refusal('watch links'));
+    down = true;
+    first.release();
+    expect(await first.done).toMatchObject({ exitCode: 1 });
+    expect(await world.run(['watch', 'links'])).toMatchObject({ exitCode: 0 });
+  });
+
+  test('#87 AC-3: watch daily reports a job held by hand and runs the other one', async () => {
+    const world = await twoProcesses();
+    const first = await world.hold(['watch', 'links']);
+    const stop = new AbortController();
+    let stdout = '';
+    let stderr = '';
+    let waits = 0;
+    const daily = runCli(['watch', 'daily'], {
+      env: {},
+      clock: {
+        now: world.clock.now,
+        // The first wait, for the next day, passes at once; the second one ends the command.
+        sleep: (ms: number, signal?: AbortSignal) => {
+          if (ms < 60_000) return world.clock.sleep(ms, signal);
+          if (++waits > 1) {
+            stop.abort();
+            return Promise.reject(stop.signal.reason);
+          }
+          world.advance(ms);
+          return Promise.resolve();
+        },
+      },
+      transport: world.transport,
+      connect: async () => ({ db, close: async () => {} }),
+      service: {
+        print: (output: { stdout: string; stderr: string }) => {
+          stdout += output.stdout;
+          stderr += output.stderr;
+        },
+        stopSignal: () => stop.signal,
+      },
+    } as Parameters<typeof runCli>[1]);
+    expect(await daily).toMatchObject({ exitCode: 0 });
+    expect(stderr).toContain(refusal('watch links').stderr);
+    expect(stderr).toContain('watch links failed');
+    expect(stderr).not.toContain('watch boe');
+    expect(stdout).toContain('BOE');
+    first.release();
+    await first.done;
   });
 });

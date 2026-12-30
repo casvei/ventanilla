@@ -30,7 +30,20 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
   };
 }
 
+// The time of the daily run, `HH:MM` GMT. The error names the variable only.
+function timeOfDay(env: Record<string, string | undefined>, name: string, fallback: string): string {
+  const value = env[name] || fallback;
+  if (!/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(value)) {
+    throw new Error(`${name} must be a time of the day as HH:MM, from 00:00 to 23:59`);
+  }
+  return value;
+}
+
 // What only the watch jobs read. Without a directory, the summary goes to standard output only.
-export function loadWatchConfig(env: Record<string, string | undefined>): { reportDir?: string } {
-  return env.WATCH_REPORT_DIR ? { reportDir: env.WATCH_REPORT_DIR } : {};
+export function loadWatchConfig(env: Record<string, string | undefined>): {
+  reportDir?: string;
+  dailyAt: string;
+} {
+  const dailyAt = timeOfDay(env, 'WATCH_DAILY_AT', '01:30');
+  return env.WATCH_REPORT_DIR ? { reportDir: env.WATCH_REPORT_DIR, dailyAt } : { dailyAt };
 }

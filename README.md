@@ -39,6 +39,22 @@ To delete the database with its volume, and so every loaded graph:
 docker compose down --volumes
 ```
 
+## Daily watch
+
+```sh
+docker compose --profile watch up -d --build
+```
+
+This starts `db` and the service `watch`, in the container `ventanilla-watch`. It loads `graph/` and then runs `watch daily`: each day at `WATCH_DAILY_AT` GMT (default `01:30`), `watch links` and then `watch boe`. A job that fails is reported in `docker logs ventanilla-watch` and runs again the next day. The reports go to the volume `ventanilla-reports`.
+
+To stop it:
+
+```sh
+docker compose --profile watch down
+```
+
+Adding `--volumes` also removes the database and the reports.
+
 ## Commands
 
 - `make test` (alias `make tests`): run the Vitest suite.
@@ -49,6 +65,7 @@ docker compose down --volumes
 - `pnpm graph validate [--json] <dir|file>...`: validate graphs and print one `OK` line per valid graph, or one line per error (`<file>:<line> <path>: <message>`). A directory is read as one graph, using its own `vocabulary.yaml` if it has one and `graph/vocabulary.yaml` otherwise; a file uses `graph/vocabulary.yaml`. `--json` prints all errors as one JSON array. Exits 1 on any error or missing path.
 - `pnpm ventanilla db:audit`: check the schema of the database at `DATABASE_URL` against the schema policy and the vocabulary. Runs the migrations and deletes the expired cache entries first. Prints one line per table, in name order, with its rows and the classes of its columns (`no class` when the schema policy declares none), then `cache: <n> entries alive, <n> deleted`, then `OK`. Findings (a column without a class, a policy column missing, an expiry column missing or nullable, an undeclared key of `nodes.fields` with its node id and key, never its value) print on one stderr line, separated by `; `, and exit 1 with nothing on stdout. Exits 1 when the server cannot be reached. Any argument prints the usage and exits 1 without connecting.
 
+- `pnpm ventanilla watch daily`: run `watch links` and `watch boe` once a day at `WATCH_DAILY_AT`, until SIGTERM. Each job runs in one process at a time: a second one exits 1 and runs nothing.
 - `pnpm path <procedure> [--answers <variable>=<value>]... [--graph <dir>] [--json]`: print the notebook of a procedure: its pending questions, prerequisites, steps and obligations. Text by default; `--json` prints the notebook. `--answers` is repeatable; a boolean takes `true` or `false`, an enum one of its values. `--graph` defaults to the repo's `graph/`.
 - `pnpm path diff <old-graph> <new-graph> <procedure> [--answers <variable>=<value>]... [--json]`: print the steps of a procedure that changed between two graph directories. `--json` prints the diff (`{"steps": []}` when there are none).
 - `pnpm path encode <procedure> [--answers <variable>=<value>]... [--graph <dir>] [--checked <step>]...`: print the state of a notebook as one line of text: the answers and the steps ticked with `--checked`, repeatable.
@@ -63,7 +80,7 @@ Any mistake prints one message on stderr and exits 1.
 
 ## Environment
 
-The `ventanilla` commands and the tests read the process environment and load no `.env` file. Docker Compose reads `.env` in the repository root, for `VENTANILLA_DB_PORT`. Copy [`.env.example`](.env.example) to `.env` to set values for Compose; export variables in the shell to set them for the commands.
+The `ventanilla` commands and the tests read the process environment and load no `.env` file. Docker Compose reads `.env` in the repository root, for `VENTANILLA_DB_PORT` and `WATCH_DAILY_AT`. Copy [`.env.example`](.env.example) to `.env` to set values for Compose; export variables in the shell to set them for the commands.
 
 Changing `VENTANILLA_DB_PORT` means changing `DATABASE_URL` too.
 
@@ -78,6 +95,8 @@ The four `SOURCE_*` variables are read by `pnpm ventanilla read-source` and `mak
 | `SOURCE_TIMEOUT_MS` | `10000` | `read-source`, `make smoke` | Milliseconds before a source request times out. |
 | `SOURCE_MIN_INTERVAL_MS` | `1000` | `read-source`, `make smoke` | Minimum milliseconds between two source requests. |
 | `SOURCE_MAX_BYTES` | `5242880` | `read-source`, `make smoke` | Largest source response accepted, in bytes. |
+| `WATCH_DAILY_AT` | `01:30` | `watch` commands, Docker Compose | Time of the daily run of `watch daily`, as `HH:MM` GMT. |
+| `WATCH_REPORT_DIR` | unset | `watch` commands | Directory for the reports, outside the repository; unset, the summary goes to standard output only. |
 
 ## Licences
 
