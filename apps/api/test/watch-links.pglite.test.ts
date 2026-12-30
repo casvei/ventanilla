@@ -4,8 +4,8 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { PGlite } from '@electric-sql/pglite';
 import { loadGraph, parseVocabulary } from '@ventanilla/graph-schema';
-import { readFileSync } from 'node:fs';
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'vitest';
+import { readdirSync, readFileSync } from 'node:fs';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { pgliteDb, type Db } from '../src/adapters/postgres/db.ts';
 import { createPostgresGraph } from '../src/adapters/postgres/graph.ts';
 import { migrate } from '../src/adapters/postgres/migrate.ts';
@@ -390,6 +390,219 @@ describe('watch links on PostgreSQL', () => {
   });
 });
 
+// The issue channel: a fake GitHub that keeps its issues, and a token invented here.
+const REPO = 'example-owner/example-repo';
+const TOKEN = 'invented-token-for-tests';
+const CHANNEL = { WATCH_GITHUB_REPO: REPO, WATCH_GITHUB_TOKEN: TOKEN };
+
+type GithubHttp = (url: string, init: { method?: string; body?: string }) => Promise<Response>;
+
+function fakeGithub() {
+  const issues: { title: string; body: string }[] = [];
+  const requests: string[] = [];
+  const state: { status?: number; lost?: boolean; seen?: () => void } = {};
+  const http: GithubHttp = async (address, init) => {
+    const { origin, pathname, searchParams } = new URL(address);
+    const method = init.method ?? 'GET';
+    requests.push(`${method} ${origin}${pathname}`);
+    state.seen?.();
+    const json = (status: number, value: unknown) => new Response(JSON.stringify(value), { status });
+    if (state.status) return json(state.status, { message: 'MARKER-answer' });
+    if (pathname === '/user') return json(200, { login: 'curator-bot' });
+    const at = '2027-01-10T12:00:00Z';
+    const found = issues.map((issue) => ({
+      ...issue,
+      created_at: at,
+      updated_at: at,
+      user: { login: 'curator-bot' },
+    }));
+    if (method === 'GET') return json(200, searchParams.get('page') === '1' ? found : []);
+    issues.push(JSON.parse(init.body!) as { title: string; body: string });
+    if (state.lost) throw new Error('socket hang up');
+    return json(201, {});
+  };
+  const posts = () => requests.filter((request) => request.startsWith('POST ')).length;
+  return { issues, requests, state, http, posts };
+}
+
+// `watch boe --date` of the recorded summary: the run that can open an issue.
+const BY_DATE = ['watch', 'boe', '--date', '2026-07-30'];
+async function dated(start?: string) {
+  const world = await boeCommand(start);
+  world.answers.set(`${API}/boe/sumario/20260730`, recorded('sumario-20260730.xml'));
+  return world;
+}
+
+// `watch links` with the channel, on the official URLs.
+function linksWithChannel(world: Awaited<ReturnType<typeof command>>) {
+  const github = fakeGithub();
+  const next = (env: Record<string, string>) => {
+    world.fakes.advance(48 * HOUR);
+    const deps = { ...world.deps, env, github: github.http };
+    return world.fakes.run(runCli(['watch', 'links'], deps));
+  };
+  return { github, next };
+}
+
+describe('the issue of a watch run on PostgreSQL', () => {
+  let tmp: string;
+
+  beforeEach(async () => {
+    tmp = await mkdtemp(join(tmpdir(), 'ventanilla-issue-'));
+  });
+
+  afterEach(async () => {
+    vi.unstubAllGlobals();
+    await rm(tmp, { recursive: true, force: true });
+  });
+
+  test('#90 AC-3: a run with nothing new makes no request to GitHub', async () => {
+    const world = await command();
+    const { github, next } = linksWithChannel(world);
+    // Only the status is read, so no deadline of the fake clock can pass.
+    github.state.status = 401;
+
+    expect(await next(CHANNEL)).toMatchObject({ exitCode: 0, stderr: '' });
+    world.scenarios['vat-quarterly-return'] = '404';
+    // A first broken reading is pending and nothing new.
+    expect(await next(CHANNEL)).toMatchObject({ exitCode: 0, stderr: '' });
+    expect(github.requests).toEqual([]);
+
+    // The same channel is on: a run with news does ask.
+    expect((await next(CHANNEL)).stdout).toContain('Changed: vat-quarterly-return');
+    expect(github.requests.length).toBeGreaterThan(0);
+  });
+
+  test('#90 AC-4: after a lost answer the next run of the day opens no second issue', async () => {
+    const world = await dated();
+    const github = fakeGithub();
+    github.state.lost = true;
+    const lost = await world.run(BY_DATE, CHANNEL, github.http);
+    expect(lost.exitCode).toBe(0);
+    expect(lost.stderr).toMatch(/not sent.*no network/);
+    github.state.lost = false;
+
+    expect(await world.run(BY_DATE, CHANNEL, github.http)).toMatchObject({ exitCode: 0, stderr: '' });
+    expect(github.issues).toHaveLength(1);
+    expect(github.posts()).toBe(1);
+
+    // It counts as sent: the run after it asks nothing.
+    const asked = github.requests.length;
+    expect(await world.run(BY_DATE, CHANNEL, github.http)).toMatchObject({ exitCode: 0, stderr: '' });
+    expect(github.requests).toHaveLength(asked);
+  });
+
+  test('#90 AC-9: the issue comes last, and a failed one keeps the results and is sent again', async () => {
+    const world = await dated();
+    const env = { ...CHANNEL, WATCH_REPORT_DIR: join(tmp, 'reports') };
+    const github = fakeGithub();
+    github.state.status = 503;
+    const written: number[] = [];
+    github.state.seen = () => written.push(readdirSync(env.WATCH_REPORT_DIR).length);
+
+    const failed = await world.run(BY_DATE, env, github.http);
+
+    expect(failed.exitCode).toBe(0);
+    expect(failed.stdout).toContain(`Changed: ${CHANGED} (`);
+    expect(written).toEqual([2]);
+    expect(failed.stderr).toMatch(/^[^\n]*not sent[^\n]*\b503\b[^\n]*\n$/);
+    expect(failed.stderr).toContain(REPO);
+    expect(failed.stderr).not.toMatch(/MARKER|Bearer|authorization/i);
+    expect(failed.stderr).not.toContain(TOKEN);
+    expect(await world.amendedNodes()).toHaveLength(2);
+
+    github.state.status = undefined;
+    github.state.seen = undefined;
+    const next = await world.run(BY_DATE, env, github.http);
+    expect(next).toMatchObject({ exitCode: 0, stderr: '' });
+    expect(next.stdout).toContain(`Changed: ${CHANGED} (`);
+    expect(github.issues).toHaveLength(1);
+  });
+
+  test('#90 AC-9: a failed issue after a printed summary does not repeat the pending readings', async () => {
+    const world = await command();
+    const { github, next } = linksWithChannel(world);
+    github.state.status = 401;
+    await next(CHANNEL);
+    world.scenarios['vat-quarterly-return'] = '404';
+    await next(CHANNEL);
+    world.scenarios['income-tax-instalment'] = '404';
+
+    const failed = await next(CHANNEL);
+
+    expect(failed.exitCode).toBe(0);
+    expect(failed.stderr).toMatch(/^[^\n]*not sent[^\n]*\b401\b[^\n]*\n$/);
+    expect(failed.stdout.match(/^Pending readings:$/gm)).toHaveLength(1);
+  });
+
+  test('#90 AC-10: watch links --against makes no request to GitHub', async () => {
+    const world = await command();
+    await world.on(0);
+    world.scenarios['vat-quarterly-return'] = '404';
+    await world.on(1);
+    const github = fakeGithub();
+    const argv = ['watch', 'links', '--against', BASE, '--as-of', day(2)];
+    const run = (env: Record<string, string>) =>
+      world.fakes.run(runCli(argv, { ...world.deps, env, github: github.http }));
+
+    // The configuration is still checked there.
+    const refused = await run({ WATCH_GITHUB_TOKEN: TOKEN });
+    expect(refused.exitCode).toBe(1);
+    expect(refused.stderr).toContain('WATCH_GITHUB_REPO');
+
+    const result = await run(CHANNEL);
+    expect(result).toMatchObject({ exitCode: 0, stderr: '' });
+    expect(result.stdout).toContain('Changed: vat-quarterly-return');
+    expect(github.requests).toEqual([]);
+  });
+
+  test('#90 AC-10: watch boe --summary makes no request to GitHub', async () => {
+    const world = await boeCommand();
+    const github = fakeGithub();
+    const argv = ['watch', 'boe', '--summary', SUMMARY];
+
+    const refused = await world.run(argv, { WATCH_GITHUB_TOKEN: TOKEN }, github.http);
+    expect(refused.exitCode).toBe(1);
+    expect(refused.stderr).toContain('WATCH_GITHUB_REPO');
+
+    const result = await world.run(argv, CHANNEL, github.http);
+    expect(result).toMatchObject({ exitCode: 0, stderr: '' });
+    expect(result.stdout).toContain(`Changed: ${CHANGED} (`);
+    expect(github.requests).toEqual([]);
+  });
+
+  test('#90 AC-12: watch boe --date requests one issue with the article and its procedures', async () => {
+    const network: string[] = [];
+    vi.stubGlobal('fetch', async (url: unknown) => {
+      network.push(String(url));
+      throw new Error('no real network in tests');
+    });
+    const world = await dated();
+    const titleOf = (id: string): string =>
+      (world.nodes.find((node) => node.id === id) as unknown as { title: string }).title;
+
+    // With a token and no HTTP function, the command line has no real one to fall back to.
+    const alone = await world.run(BY_DATE, CHANNEL);
+    expect(alone.exitCode).toBe(1);
+    expect(alone.stderr).not.toContain(TOKEN);
+
+    const github = fakeGithub();
+    const result = await world.run(BY_DATE, CHANNEL, github.http);
+
+    expect(result).toMatchObject({ exitCode: 0, stderr: '' });
+    expect(github.posts()).toBe(1);
+    const { title, body } = github.issues[0]!;
+    expect(title).toBe('Watch "boe" 2027-01-10: changes 1, lifted 0');
+    expect(body).toContain(`### Changed: \`${CHANGED}\` (\`${titleOf(CHANGED)}\`)`);
+    expect(body).toContain(`- Affected procedures:\n`);
+    expect(body).toContain(`  - \`${titleOf(DEPENDENT)}\``);
+    expect([...new Set(github.requests.map((request) => new URL(request.split(' ')[1]!).origin))]).toEqual([
+      'https://api.github.com',
+    ]);
+    expect(network).toEqual([]);
+  });
+});
+
 // `watch boe` over the seed, with the recorded answers of the law that the summary of 2026-07-30
 // amends and invented ones for the others.
 const API = 'https://www.boe.es/datosabiertos/api';
@@ -440,10 +653,11 @@ async function boeCommand(start = '2027-01-10T12:00:00.000Z') {
         resolve();
       }),
   };
-  const run = (argv: string[], env: Record<string, string> = {}) =>
+  const run = (argv: string[], env: Record<string, string> = {}, github?: GithubHttp) =>
     runCli(argv, {
       env,
       clock,
+      ...(github ? { github } : {}),
       transport: async (url) => {
         const body = answers.get(url);
         return {

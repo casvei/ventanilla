@@ -283,6 +283,8 @@ describe('#87 the watch image and its service', () => {
     expect([...environment].sort()).toEqual([
       `DATABASE_URL: ${url.href}`,
       'WATCH_DAILY_AT: ${WATCH_DAILY_AT:-01:30}',
+      'WATCH_GITHUB_REPO: ${WATCH_GITHUB_REPO:-}',
+      'WATCH_GITHUB_TOKEN: ${WATCH_GITHUB_TOKEN:-}',
       'WATCH_REPORT_DIR: /reports',
     ]);
     expect(unquoted(service)).not.toMatch(/^ *(env_file|secrets|ports|restart):/m);
@@ -326,5 +328,61 @@ describe('#87 the watch image and its service', () => {
     expect(installs).toHaveLength(1);
     expect(installs[0]).toContain('--frozen-lockfile');
     expect(installs[0]).toMatch(/--prod\b/);
+  });
+});
+
+describe('#90 the notices as issues', () => {
+  const NAMES = ['WATCH_GITHUB_REPO', 'WATCH_GITHUB_TOKEN'];
+
+  test('#90 AC-13: .env.example lists both variables with a comment and no value', () => {
+    const example = read('.env.example');
+    for (const name of NAMES) {
+      expect(example).toMatch(new RegExp(`^#[^\\n]*\\n# ?${name}=$`, 'm'));
+    }
+  });
+
+  test('#90 AC-13: the service watch takes both from the environment, empty by default', () => {
+    const environment = block(watchService(), 'environment').map((line) =>
+      line.trim().replace(/["']/g, ''),
+    );
+    expect(environment).toEqual(
+      expect.arrayContaining(NAMES.map((name) => `${name}: \${${name}:-}`)),
+    );
+  });
+
+  test('#90 AC-13: README.md has a row for each variable', () => {
+    const lines = read('README.md').split('\n');
+    for (const name of NAMES) {
+      expect(lines.filter((line) => line.startsWith(`| \`${name}\``)).length, name).toBe(1);
+    }
+  });
+
+  test('#90 AC-13: docs/watch/README.md has a section on the issues and keeps the rest', () => {
+    const document = read('docs/watch/README.md');
+    expect(document).toMatch(/^## Manual verification$/m);
+    const section = (document.split(/^## Notices as issues$/m)[1] ?? '')
+      .split(/^## /m)[0]!
+      .replace(/\s+/g, ' ');
+    for (const part of [
+      /WATCH_GITHUB_REPO/,
+      /WATCH_GITHUB_TOKEN/,
+      /fine-grained/i,
+      /this repository only|only this repository/i,
+      /read and write/i,
+      /never/i,
+      /public/i,
+      /e-?mail/i,
+      /own activity/i,
+      /expire/i,
+      /every day/i,
+      /another day/i,
+      /second issue/i,
+      /project board/i,
+      /--against/,
+      /--summary/,
+      /separate database/i,
+    ]) {
+      expect(part.test(section), String(part)).toBe(true);
+    }
   });
 });
