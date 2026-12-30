@@ -144,6 +144,16 @@ export const SCHEMA_POLICY: Readonly<Record<string, TablePolicy>> = {
       lifted: 'observed_status',
     },
   },
+  watch_runs: {
+    columns: {
+      id: 'metadata',
+      job: 'metadata',
+      started_at: 'metadata',
+      ended_at: 'metadata',
+      failed: 'metadata',
+      notice_failed: 'metadata',
+    },
+  },
   schema_migrations: {
     columns: { name: 'metadata', checksum: 'fingerprint' },
   },

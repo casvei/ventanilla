@@ -23,6 +23,7 @@ import { createPostgresObservations } from './adapters/postgres/observations.ts'
 import { SCHEMA_POLICY } from './adapters/postgres/schema-policy.ts';
 import { createPostgresSourceCache, purgeExpired } from './adapters/postgres/source-cache.ts';
 import { connectWhenReady } from './adapters/postgres/wait.ts';
+import { endRun, lastRuns, recentErrors, startRun } from './adapters/postgres/watch-runs.ts';
 import { createPostgresWatchStore } from './adapters/postgres/watch-store.ts';
 import { againstUrl, loopbackBase, type Lookup } from './adapters/sources/against.ts';
 import { createBoeChanges, parseSummary } from './adapters/sources/boe-changes.ts';
@@ -35,6 +36,7 @@ import { pendingLines } from './app/summary-text.ts';
 import { watchDaily } from './app/watch-daily.ts';
 import { createWatchBoe, isoDay } from './app/watch-boe.ts';
 import { createWatchLinks } from './app/watch-links.ts';
+import { watchStatusText } from './app/watch-status.ts';
 import { createWatchSummary } from './app/watch-summary.ts';
 import { loadConfig, loadWatchConfig } from './config.ts';
 import type { ClockPort } from './ports/clock.ts';
@@ -79,7 +81,7 @@ type Command = (args: string[], deps: CliDeps) => Promise<string | CommandOutput
 const DEFAULT_GRAPH = fileURLToPath(new URL('../../../graph', import.meta.url));
 const MANUAL_CHECKS = fileURLToPath(new URL('../../../docs/sources/manual-checks.yaml', import.meta.url));
 const USAGE =
-  'Usage: pnpm ventanilla graph load [--graph <dir>] | pnpm ventanilla read-source <node_id> | pnpm ventanilla db:audit | pnpm ventanilla check-pointers --base <dir> --head <dir> | pnpm ventanilla watch links [--against <base URL> [--as-of <ISO time>]] | pnpm ventanilla watch boe [--date <YYYY-MM-DD> | --summary <file>] | pnpm ventanilla watch daily';
+  'Usage: pnpm ventanilla graph load [--graph <dir>] | pnpm ventanilla read-source <node_id> | pnpm ventanilla db:audit | pnpm ventanilla check-pointers --base <dir> --head <dir> | pnpm ventanilla watch links [--against <base URL> [--as-of <ISO time>]] | pnpm ventanilla watch boe [--date <YYYY-MM-DD> | --summary <file>] | pnpm ventanilla watch daily | pnpm ventanilla watch status';
 // The wait before the second reading of an unavailable pointer, for the whole run.
 const RETRY_MS = 30_000;
 const WARNINGS = ['blocked', 'not_checked'];
@@ -114,9 +116,34 @@ async function withDatabase<T>(deps: CliDeps, work: (db: Db, purged: number) => 
   }
 }
 
-// `withDatabase` for a watch job, which runs in one process at a time.
-function withJob<T>(deps: CliDeps, job: Job, work: (db: Db) => Promise<T>): Promise<T> {
-  return withDatabase(deps, (db) => withJobLock(db, job, () => work(db)));
+// What a watch job printed, and why its notice failed, if it did.
+interface JobOutput {
+  exitCode: number;
+  stdout: string;
+  error?: unknown;
+}
+
+// `withDatabase` for a watch job, which runs in one process at a time. The run is recorded with the
+// time of `deps.clock`; a refused one is not.
+function withJob(deps: CliDeps, job: Job, work: (db: Db) => Promise<JobOutput>): Promise<CommandOutput> {
+  return withDatabase(deps, (db) =>
+    withJobLock(db, job, async () => {
+      const id = await startRun(db, job, deps.clock.now());
+      const end = (failed: boolean, noticeFailed: boolean) =>
+        endRun(db, id, { at: deps.clock.now(), failed, noticeFailed });
+      let output: JobOutput;
+      try {
+        output = await work(db);
+      } catch (thrown) {
+        // The database may be what failed: the first error is the one to tell.
+        await end(true, false).catch(() => {});
+        throw thrown;
+      }
+      const { exitCode, stdout, error } = output;
+      await end(exitCode !== 0, error !== undefined);
+      return { exitCode, stdout, stderr: notSent(error) };
+    }),
+  );
 }
 
 async function readGraph(dir: string): Promise<{ graph: PathGraph; directions: Directions }> {
@@ -460,11 +487,7 @@ const watchLinks: Command = async (args, deps) => {
     // A written summary has its pending readings already.
     const summary = written();
     const lines = [`Readings: ${outcomes || 'none'}`, ...(summary ? [] : pendingLines(watch.pending))];
-    return {
-      exitCode: 0,
-      stdout: `${summary}${lines.join('\n')}\n`,
-      stderr: notSent(error),
-    };
+    return { exitCode: 0, stdout: `${summary}${lines.join('\n')}\n`, error };
   });
 };
 
@@ -519,7 +542,27 @@ const watchBoe: Command = async (args, deps) => {
       clock,
     });
     const { text, failed, error } = await watch({ date, summary });
-    return { exitCode: failed ? 1 : 0, stdout: `${written()}${text}`, stderr: notSent(error) };
+    return { exitCode: failed ? 1 : 0, stdout: `${written()}${text}`, error };
+  });
+};
+
+// The aggregates of the watch, from the database only. It takes no job lock, so it answers while a
+// job runs.
+const watchStatus: Command = async (args, deps) => {
+  if (args.length > 0) throw new Error(USAGE);
+  const listed = (await readManualChecks(MANUAL_CHECKS)).length;
+  return withDatabase(deps, async (db) => {
+    const graph = createPostgresGraph(db);
+    const { nodes, links } = await createPostgresWatchStore(db).read();
+    const statuses = [];
+    for (const { id } of nodes) {
+      const status = await graph.statusOf(id);
+      // A load may have removed the node since the nodes were read.
+      if (status) statuses.push(status);
+    }
+    const runs = await lastRuns(db);
+    const errors = await recentErrors(db, deps.clock.now());
+    return watchStatusText({ runs, errors, nodes, links, statuses, listed });
   });
 };
 
@@ -550,6 +593,7 @@ const COMMANDS = new Map<string, Command>([
   ['watch links', watchLinks],
   ['watch boe', watchBoe],
   ['watch daily', watchDailyCommand],
+  ['watch status', watchStatus],
 ]);
 
 export async function runCli(argv: string[], deps: CliDeps): Promise<CliResult> {

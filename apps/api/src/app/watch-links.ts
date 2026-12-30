@@ -49,7 +49,7 @@ const DOWN = ['zone_missing', 'unavailable'];
 const LIFTABLE = [...DOWN, 'gone', 'moved', 'redirected_to_home', 'blocked', 'host_outage'];
 
 const needed = (outcome: string): number => (DOWN.includes(outcome) ? 3 : 2);
-const isBroken = (count: LinkCount | undefined): count is LinkCount =>
+export const isBroken = (count: LinkCount | undefined): count is LinkCount =>
   count !== undefined && count.outcome !== 'ok' && count.times >= needed(count.outcome);
 const counts = (previous: { counted_at: Date } | undefined, at: Date): boolean =>
   !previous || at.getTime() - previous.counted_at.getTime() >= APART_MS;
@@ -67,7 +67,7 @@ const pointerOf = ({ url, locator }: WatchedNode): SourcePointer | undefined =>
 const fallbackOf = ({ fallback_url }: WatchedNode): Link | undefined =>
   typeof fallback_url === 'string' ? { url: fallback_url, locator: '' } : undefined;
 
-const linksOf = (nodes: WatchedNode[]): Map<string, Link> =>
+export const linksOf = (nodes: WatchedNode[]): Map<string, Link> =>
   new Map(
     nodes
       .flatMap((node) => [pointerOf(node), fallbackOf(node)])
