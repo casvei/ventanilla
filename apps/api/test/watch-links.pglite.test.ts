@@ -8,6 +8,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { pgliteDb, type Db } from '../src/adapters/postgres/db.ts';
 import { createPostgresGraph } from '../src/adapters/postgres/graph.ts';
+import { withJobLock } from '../src/adapters/postgres/job-lock.ts';
 import { migrate } from '../src/adapters/postgres/migrate.ts';
 import { createPostgresObservations } from '../src/adapters/postgres/observations.ts';
 import { createPostgresWatchStore } from '../src/adapters/postgres/watch-store.ts';
@@ -960,5 +961,278 @@ describe('the lock of each watch job', () => {
     expect(stdout).toContain('BOE');
     first.release();
     await first.done;
+  });
+});
+
+// The output of `watch status`: each title with its indented `name: value` lines.
+const sectionsOf = (stdout: string): Record<string, Record<string, string>> => {
+  const found: Record<string, Record<string, string>> = {};
+  let title = '';
+  for (const line of stdout.split('\n').filter(Boolean)) {
+    if (!line.startsWith('  ')) found[(title = line)] = {};
+    else {
+      const at = line.indexOf(': ');
+      found[title]![line.slice(2, at)] = line.slice(at + 2);
+    }
+  }
+  return found;
+};
+
+const TITLES = [
+  'Last runs',
+  'Pointers',
+  'Fallback links',
+  'Nodes by effective status',
+  'Errors in the last 7 days',
+  'Manual checks',
+];
+const NO_ERRORS = {
+  'watch links': '0 failed runs, 0 notices not sent',
+  'watch boe': '0 failed runs, 0 notices not sent',
+};
+
+// The distinct pointers and fallback links of the graph.
+const distinctLinks = (nodes: Awaited<ReturnType<typeof seed>>['nodes']) => ({
+  pointers: new Set(
+    nodes.flatMap(({ url, locator }) => (url && locator ? [`${url} ${locator}`] : [])),
+  ).size,
+  fallbacks: new Set(nodes.flatMap(({ fallback_url }) => fallback_url ?? [])).size,
+});
+
+// How many nodes have each effective status, as the output writes it.
+const byStatus = (statuses: Record<string, string>): Record<string, string> => {
+  const found: Record<string, number> = {};
+  for (const status of Object.values(statuses)) found[status] = (found[status] ?? 0) + 1;
+  return Object.fromEntries(Object.entries(found).map(([status, n]) => [status, String(n)]));
+};
+
+const listedChecks = (): number =>
+  [...readFileSync(join(ROOT, 'docs/sources/manual-checks.yaml'), 'utf8').matchAll(/^- node:/gm)]
+    .length;
+
+// The start and the end of a finished run, checked against the time it was started at.
+function expectRun(line: string | undefined, start: string, result: 'ok' | 'failed') {
+  const [, started = '', ended = '', told] = /^(\S+Z) to (\S+Z), (\w+)$/.exec(line ?? '') ?? [];
+  expect(told, line).toBe(result);
+  const past = Date.parse(started) - Date.parse(start);
+  expect(past).toBeGreaterThanOrEqual(0);
+  expect(past).toBeLessThan(HOUR);
+  expect(Date.parse(ended)).toBeGreaterThanOrEqual(Date.parse(started));
+}
+
+// Every row of the tables, as text.
+async function rowsOf(...tables: string[]): Promise<string[]> {
+  const found: string[] = [];
+  for (const name of tables) {
+    const { rows } = await db.query<{ row: string }>(
+      `select to_jsonb(t)::text as row from "${name}" t order by 1`,
+    );
+    found.push(...rows.map(({ row }) => `${name} ${row}`));
+  }
+  return found;
+}
+
+const reply = (status: number) => ({
+  status,
+  headers: new Headers(),
+  body: (async function* () {})(),
+});
+
+describe('watch status on PostgreSQL', () => {
+  let tmp: string;
+
+  beforeEach(async () => {
+    tmp = await mkdtemp(join(tmpdir(), 'ventanilla-status-'));
+  });
+
+  afterEach(async () => {
+    await rm(tmp, { recursive: true, force: true });
+  });
+
+  test('#89 AC-1: prints the last runs, the outcomes, the statuses, the errors and the manual checks', async () => {
+    const world = await command();
+    // The robots.txt of one host disallows everything: it has only a fallback link.
+    const transport = world.deps.transport;
+    world.deps.transport = async (url, options) =>
+      url.endsWith('/www.consorseguros.es/robots.txt')
+        ? {
+            status: 200,
+            headers: new Headers({ 'content-type': 'text/plain' }),
+            body: (async function* () {
+              yield new TextEncoder().encode('User-agent: *\nDisallow: /\n');
+            })(),
+          }
+        : transport(url, options);
+    await world.on(0);
+    world.scenarios['vat-quarterly-return'] = '404';
+    world.scenarios['modelo-036'] = 'disallow';
+    await world.on(1);
+    expect(await world.on(2)).toMatchObject({ exitCode: 0, stderr: '' });
+    world.fakes.advance(144 * HOUR);
+    const boeStart = world.fakes.clock.now().toISOString();
+    expect(await world.run(['watch', 'boe', '--summary', SUMMARY])).toMatchObject({ exitCode: 0 });
+
+    const result = await world.run(['watch', 'status']);
+    expect(result).toMatchObject({ exitCode: 0, stderr: '' });
+    const found = sectionsOf(result.stdout);
+    expect(Object.keys(found)).toEqual(TITLES);
+    expect(Object.keys(found['Last runs']!)).toEqual(['watch links', 'watch boe']);
+    expectRun(found['Last runs']!['watch links'], day(2), 'ok');
+    expectRun(found['Last runs']!['watch boe'], boeStart, 'ok');
+
+    const { pointers, fallbacks } = distinctLinks(world.nodes);
+    expect(pointers + fallbacks).toBe(world.links);
+    expect(found['Pointers']).toEqual({ ok: String(pointers - 2), gone: '1', blocked: '1' });
+    expect(found['Fallback links']).toEqual({ ok: String(fallbacks - 1), blocked: '1' });
+
+    const statuses = await world.statuses();
+    expect(Object.keys(statuses)).toHaveLength(world.nodes.length);
+    expect(statuses['vat-quarterly-return']).toBe('link_degraded');
+    expect(found['Nodes by effective status']).toEqual(byStatus(statuses));
+    expect(found['Errors in the last 7 days']).toEqual(NO_ERRORS);
+    expect(found['Manual checks']).toEqual({
+      'unverifiable nodes': '1',
+      'blocked fallback links': '1',
+      listed: String(listedChecks()),
+    });
+  });
+
+  test('#89 AC-6: with no run recorded each job has never run and no link has a counted reading', async () => {
+    const world = await command();
+    const result = await world.run(['watch', 'status']);
+    expect(result).toMatchObject({ exitCode: 0, stderr: '' });
+    const { pointers, fallbacks } = distinctLinks(world.nodes);
+    expect(sectionsOf(result.stdout)).toEqual({
+      'Last runs': { 'watch links': 'never', 'watch boe': 'never' },
+      Pointers: { 'no counted reading': String(pointers) },
+      'Fallback links': { 'no counted reading': String(fallbacks) },
+      'Nodes by effective status': byStatus(await world.statuses()),
+      'Errors in the last 7 days': NO_ERRORS,
+      'Manual checks': {
+        'unverifiable nodes': '0',
+        'blocked fallback links': '0',
+        listed: String(listedChecks()),
+      },
+    });
+  });
+
+  test('#89 AC-7: counts the failed runs and unsent notices of the last 7 days, per job', async () => {
+    const world = await command();
+    // A file where the report directory should be: the notice cannot be written.
+    const taken = join(tmp, 'taken');
+    await writeFile(taken, '');
+    const transport = world.deps.transport;
+    world.deps.transport = async (url, options) =>
+      url.includes('/boe/sumario/') ? reply(503) : transport(url, options);
+    const at = (hours: number) =>
+      world.fakes.advance(Date.parse(day(0)) + hours * HOUR - world.fakes.clock.now().getTime());
+    const unsent = async () => {
+      const result = await world.run(['watch', 'links'], { WATCH_REPORT_DIR: taken });
+      expect(result.exitCode).toBe(0);
+      expect(result.stderr).toContain('not sent');
+    };
+    // A run whose work throws.
+    const thrown = async () => {
+      await db.exec('alter table link_counts rename to link_counts_away');
+      expect(await world.run(['watch', 'links'])).toMatchObject({ exitCode: 1 });
+      await db.exec('alter table link_counts_away rename to link_counts');
+    };
+    // A run that fails with exit code 1, as no summary can be read, and whose notice is not sent.
+    const unread = async () => {
+      const result = await world.run(['watch', 'boe'], { WATCH_REPORT_DIR: taken });
+      expect(result.exitCode).toBe(1);
+      expect(result.stderr).toContain('not sent');
+    };
+
+    await world.run(['watch', 'links']);
+    world.scenarios['vat-quarterly-return'] = '404';
+    at(48);
+    await world.run(['watch', 'links']);
+    // Eight days before the status is asked.
+    at(96);
+    await unsent();
+    await thrown();
+    await unread();
+    // Six days before.
+    at(144);
+    await unsent();
+    await thrown();
+    await unread();
+    await unread();
+    const recent = day(3);
+    // A run refused because another process holds the job.
+    at(287);
+    await withJobLock(db, 'watch boe', async () => {
+      expect(await world.run(['watch', 'boe'])).toEqual(refusal('watch boe'));
+    });
+    at(288);
+
+    const result = await world.run(['watch', 'status']);
+    expect(result).toMatchObject({ exitCode: 0, stderr: '' });
+    const found = sectionsOf(result.stdout);
+    expect(found['Errors in the last 7 days']).toEqual({
+      'watch links': '1 failed run, 1 notice not sent',
+      'watch boe': '2 failed runs, 2 notices not sent',
+    });
+    expectRun(found['Last runs']!['watch links'], recent, 'failed');
+    expectRun(found['Last runs']!['watch boe'], recent, 'failed');
+  });
+
+  test('#89 AC-8: prints no source text, makes no request and changes nothing, also while a job runs', async () => {
+    const MARKER = 'MARKER-7f3a';
+    const world = await twoProcesses();
+    await world.run(['watch', 'links']);
+    world.advance(48 * HOUR);
+    expect(await world.run(['watch', 'links'])).toMatchObject({ exitCode: 0 });
+    // A job that fails with the marker in its message.
+    const failing = (query: Db['query']): Db['query'] =>
+      <T>(sql: string, params?: unknown[]) =>
+        sql.includes('link_counts') ? Promise.reject(new Error(MARKER)) : query<T>(sql, params);
+    const broken: Db = {
+      query: failing(db.query),
+      exec: (sql) => db.exec(sql),
+      transaction: (run) => db.transaction(run),
+      session: (run) => db.session((query) => run(failing(query))),
+    };
+    const failed = await world.run(['watch', 'links'], broken);
+    expect(failed.exitCode).toBe(1);
+    expect(failed.stderr).toContain(MARKER);
+    await db.query(
+      `insert into source_cache
+         (url, locator, source_url, text, content_hash, fetched_at, expires_at)
+       values ('https://www.boe.es/x', 'page', 'https://www.boe.es/x', $1, 'v1:0',
+         '2027-01-10T00:00:00Z', '2099-01-01T00:00:00Z')`,
+      [MARKER],
+    );
+    await db.query(
+      `update host_access set robots_body = $1, robots_expires_at = '2099-01-01T00:00:00Z'`,
+      [`# ${MARKER}`],
+    );
+
+    const held = await world.hold(['watch', 'links']);
+    const state = () =>
+      rowsOf('observations', 'derived_statuses', 'link_counts', 'link_baselines', 'host_outages', 'notice_keys');
+    const before = await state();
+    expect(before.some((row) => row.startsWith('observations '))).toBe(true);
+    expect(before.some((row) => row.startsWith('notice_keys '))).toBe(true);
+
+    const sent: string[] = [];
+    const result = await world.run(['watch', 'status'], db, sent);
+    expect(result).toMatchObject({ exitCode: 0, stderr: '' });
+    expect(result.stdout).not.toContain(MARKER);
+    expect(sectionsOf(result.stdout)['Last runs']!['watch links']).toMatch(/^\S+Z, not finished$/);
+    expect(sent).toEqual([]);
+    expect(await state()).toEqual(before);
+    expect((await rowsOf('watch_runs')).filter((row) => row.includes(MARKER))).toEqual([]);
+
+    for (const extra of [['now'], ['--as-of', '2027-01-10T12:00:00Z']]) {
+      const refused = await world.run(['watch', 'status', ...extra], db, sent);
+      expect(refused).toMatchObject({ exitCode: 1, stdout: '' });
+      expect(refused.stderr).toContain('Usage: ');
+      expect(refused.stderr).toContain('pnpm ventanilla watch status');
+    }
+    expect(sent).toEqual([]);
+    held.release();
+    await held.done;
   });
 });
