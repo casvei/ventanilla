@@ -39,11 +39,34 @@ function timeOfDay(env: Record<string, string | undefined>, name: string, fallba
   return value;
 }
 
+// The repository and the token of the issue channel; without a token it is off. Both variables are
+// read on every call. The errors name the variables only.
+function githubChannel(env: Record<string, string | undefined>): { repo: string; token: string } | undefined {
+  const repo = env.WATCH_GITHUB_REPO;
+  const token = env.WATCH_GITHUB_TOKEN;
+  if (!token) return undefined;
+  // Anything else cannot go in a header, and the error of the HTTP client would repeat it.
+  if (!/^[\x21-\x7e]+$/.test(token)) {
+    throw new Error('WATCH_GITHUB_TOKEN must be printable ASCII characters with no space');
+  }
+  const name = /^[A-Za-z0-9-]+\/([A-Za-z0-9._-]+)$/.exec(repo ?? '')?.[1];
+  if (!name || name === '.' || name === '..') {
+    throw new Error('WATCH_GITHUB_REPO must be the repository of the issues, as owner/name');
+  }
+  return { repo: repo!, token };
+}
+
 // What only the watch jobs read. Without a directory, the summary goes to standard output only.
 export function loadWatchConfig(env: Record<string, string | undefined>): {
   reportDir?: string;
   dailyAt: string;
+  github?: { repo: string; token: string };
 } {
   const dailyAt = timeOfDay(env, 'WATCH_DAILY_AT', '01:30');
-  return env.WATCH_REPORT_DIR ? { reportDir: env.WATCH_REPORT_DIR, dailyAt } : { dailyAt };
+  const github = githubChannel(env);
+  return {
+    dailyAt,
+    ...(env.WATCH_REPORT_DIR ? { reportDir: env.WATCH_REPORT_DIR } : {}),
+    ...(github ? { github } : {}),
+  };
 }
