@@ -9,6 +9,7 @@ import { loadGraph, parseVocabulary } from '@ventanilla/graph-schema';
 import type { PathGraph } from '@ventanilla/path';
 import { parse } from 'yaml';
 import { createMemoryHostAccess } from './adapters/memory/host-access.ts';
+import { createGithubIssueNotifier, type GithubHttp } from './adapters/notifier/github-issue.ts';
 import { readManualChecks } from './adapters/notifier/manual-checks.ts';
 import { createNotifier } from './adapters/notifier/notifier.ts';
 import { auditDatabase } from './adapters/postgres/audit.ts';
@@ -38,6 +39,7 @@ import { createWatchSummary } from './app/watch-summary.ts';
 import { loadConfig, loadWatchConfig } from './config.ts';
 import type { ClockPort } from './ports/clock.ts';
 import type { CheckLinkResult, CheckResult, LinkCheckerPort } from './ports/link-checker.ts';
+import type { NotifierPort } from './ports/notifier.ts';
 
 export interface Connection {
   db: Db;
@@ -51,6 +53,8 @@ export interface CliDeps {
   transport: Transport;
   // Resolves the name of `--against`.
   lookup?: Lookup;
+  // Reaches the API of GitHub. Only the entry point gives the real one.
+  github?: GithubHttp;
   // What only `watch daily` needs from its process: it prints while it runs and it is stopped.
   service?: {
     print(output: { stdout: string; stderr: string }): void;
@@ -358,15 +362,28 @@ function startingAt(clock: ClockPort, start: number): ClockPort {
 }
 
 // The notifier of a watch job and what it wrote. Building it refuses a report directory inside the
-// clone, so it is built before anything is read.
-function watchNotifier(env: CliDeps['env']) {
+// clone and a bad issue channel, so it is built before anything is read. A trial run opens no issue.
+function watchNotifier({ env, clock, github }: CliDeps, trial = false) {
   let text = '';
-  const notifier = createNotifier({
-    ...loadWatchConfig(env),
+  const { reportDir, github: channel } = loadWatchConfig(env);
+  const files = createNotifier({
+    reportDir,
     write: (written) => {
       text += `${written}\n`;
     },
   });
+  if (channel && !github) {
+    throw new Error('WATCH_GITHUB_TOKEN is set and this process has no way to reach GitHub');
+  }
+  const issue =
+    channel && !trial ? createGithubIssueNotifier({ ...channel, clock, http: github!, reportDir }) : undefined;
+  const notifier: NotifierPort = {
+    async notify(summary) {
+      // The issue comes last: the reports are written even when it fails.
+      await files.notify(summary);
+      await issue?.notify(summary);
+    },
+  };
   return { notifier, written: () => text };
 }
 
@@ -400,7 +417,7 @@ const watchLinks: Command = async (args, deps) => {
     if (against === undefined) throw new Error('--as-of needs --against');
     clock = startingAt(clock, isoTime(asOf));
   }
-  const { notifier, written } = watchNotifier(deps.env);
+  const { notifier, written } = watchNotifier(deps, against !== undefined);
   const config = loadConfig(deps.env);
 
   return withJob({ ...deps, clock }, 'watch links', async (db) => {
@@ -437,14 +454,15 @@ const watchLinks: Command = async (args, deps) => {
     const started_at = clock.now();
     const watch = await createWatchLinks({ graph, store, observations, openChecker, clock })();
     const run = { job: 'link', started_at, ended_at: clock.now(), watch };
-    const { sent, error } = await summarize(run);
+    const { error } = await summarize(run);
 
     const outcomes = [...read].map(([outcome, times]) => `${outcome} ${times}`).join(', ');
-    // A sent summary has its pending readings already.
-    const lines = [`Readings: ${outcomes || 'none'}`, ...(sent ? [] : pendingLines(watch.pending))];
+    // A written summary has its pending readings already.
+    const summary = written();
+    const lines = [`Readings: ${outcomes || 'none'}`, ...(summary ? [] : pendingLines(watch.pending))];
     return {
       exitCode: 0,
-      stdout: `${written()}${lines.join('\n')}\n`,
+      stdout: `${summary}${lines.join('\n')}\n`,
       stderr: notSent(error),
     };
   });
@@ -477,8 +495,8 @@ const watchBoe: Command = async (args, deps) => {
   if (date !== undefined && !(/^\d{4}-\d{2}-\d{2}$/.test(date) && isoDay(date.replaceAll('-', '')))) {
     throw new Error('--date must be a day that exists, as YYYY-MM-DD');
   }
+  const { notifier, written } = watchNotifier(deps, file !== undefined);
   const summary = file === undefined ? undefined : await readSummary(file);
-  const { notifier, written } = watchNotifier(deps.env);
   const config = loadConfig(deps.env);
   const { clock, transport } = deps;
 
@@ -510,7 +528,7 @@ const watchDailyCommand: Command = async (args, deps) => {
   if (args.length > 0) throw new Error(USAGE);
   // A bad value is refused now, with no connection, and not once a day.
   loadConfig(deps.env);
-  watchNotifier(deps.env);
+  watchNotifier(deps);
   const { dailyAt } = loadWatchConfig(deps.env);
   const { print, stopSignal } = deps.service!;
   await watchDaily({

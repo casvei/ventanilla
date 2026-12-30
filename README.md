@@ -80,7 +80,7 @@ Any mistake prints one message on stderr and exits 1.
 
 ## Environment
 
-The `ventanilla` commands and the tests read the process environment and load no `.env` file. Docker Compose reads `.env` in the repository root, for `VENTANILLA_DB_PORT` and `WATCH_DAILY_AT`. Copy [`.env.example`](.env.example) to `.env` to set values for Compose; export variables in the shell to set them for the commands.
+The `ventanilla` commands and the tests read the process environment and load no `.env` file. Docker Compose reads `.env` in the repository root, for `VENTANILLA_DB_PORT`, `WATCH_DAILY_AT`, `WATCH_GITHUB_REPO` and `WATCH_GITHUB_TOKEN`. Copy [`.env.example`](.env.example) to `.env` to set values for Compose; export variables in the shell to set them for the commands.
 
 Changing `VENTANILLA_DB_PORT` means changing `DATABASE_URL` too.
 
@@ -97,6 +97,8 @@ The four `SOURCE_*` variables are read by `pnpm ventanilla read-source` and `mak
 | `SOURCE_MAX_BYTES` | `5242880` | `read-source`, `make smoke` | Largest source response accepted, in bytes. |
 | `WATCH_DAILY_AT` | `01:30` | `watch` commands, Docker Compose | Time of the daily run of `watch daily`, as `HH:MM` GMT. |
 | `WATCH_REPORT_DIR` | unset | `watch` commands | Directory for the reports, outside the repository; unset, the summary goes to standard output only. |
+| `WATCH_GITHUB_REPO` | unset | `watch` commands, Docker Compose | Repository, as `owner/name`, where a run with news opens an issue; read only with a token. |
+| `WATCH_GITHUB_TOKEN` | unset | `watch` commands, Docker Compose | Token that opens the issues; unset, no issue is opened. See [notices as issues](docs/watch/README.md#notices-as-issues). |
 
 ## Licences
 

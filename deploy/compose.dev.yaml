@@ -36,6 +36,8 @@ services:
       DATABASE_URL: postgres://ventanilla:ventanilla@db:5432/ventanilla
       WATCH_DAILY_AT: "${WATCH_DAILY_AT:-01:30}"
       WATCH_REPORT_DIR: /reports
+      WATCH_GITHUB_REPO: "${WATCH_GITHUB_REPO:-}"
+      WATCH_GITHUB_TOKEN: "${WATCH_GITHUB_TOKEN:-}"
     volumes:
       - ventanilla-reports:/reports
 

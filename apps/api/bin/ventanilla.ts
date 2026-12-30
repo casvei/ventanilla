@@ -1,5 +1,6 @@
 // Entry point of `pnpm ventanilla`: gives the command line the real environment, clock and database.
 import pg from 'pg';
+import { githubHttp } from '../src/adapters/github-http.ts';
 import { pgDb } from '../src/adapters/postgres/db.ts';
 import { transport } from '../src/adapters/sources/transport.ts';
 import { systemClock } from '../src/adapters/system-clock.ts';
@@ -27,6 +28,7 @@ const { exitCode, stdout, stderr } = await runCli(process.argv.slice(2), {
   clock: systemClock,
   connect,
   transport,
+  github: githubHttp,
   service: {
     print: (output) => {
       process.stdout.write(output.stdout);
