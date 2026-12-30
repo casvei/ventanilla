@@ -133,3 +133,27 @@ Stop the server, then drop the database:
 docker compose exec db dropdb -U ventanilla ventanilla_watch
 unset DATABASE_URL
 ```
+
+## Notices as issues
+
+With `WATCH_GITHUB_TOKEN` set, a run of `watch links` or `watch boe` with changes or lifted statuses opens one issue in the repository of `WATCH_GITHUB_REPO`, given as `owner/name`. The reports and standard output are written first. Without a token no issue is opened.
+
+### Token
+
+Use a fine-grained personal access token with access to this repository only (the one in `WATCH_GITHUB_REPO`) and the permission Issues set to read and write. Set it in the environment, or in `.env` for Compose. It must never go into the repository.
+
+The issues of a public repository are public.
+
+### E-mail
+
+GitHub does not notify you of your own activity. If the token is your own, turn on the option to include your own updates in the e-mail notification settings of GitHub, and watch the repository.
+
+### Accepted limits
+
+- If the token expires, no issue is opened and the file report repeats the notice every day until the token is renewed.
+- A retry on another day can open a second issue for the same notice.
+- The notice issues are not added to the project board.
+
+### Trial runs
+
+Runs with `--against` or `--summary` open no issue, but they still mark their changes as told. Run them on a separate database.
