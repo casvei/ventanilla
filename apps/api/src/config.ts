@@ -26,7 +26,7 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     sourceCacheTtlSeconds: positiveInteger(env, 'SOURCE_CACHE_TTL_SECONDS', 21600),
     sourceTimeoutMs: positiveInteger(env, 'SOURCE_TIMEOUT_MS', 10000),
     sourceMinIntervalMs: positiveInteger(env, 'SOURCE_MIN_INTERVAL_MS', 1000),
-    sourceMaxBytes: positiveInteger(env, 'SOURCE_MAX_BYTES', 5242880),
+    sourceMaxBytes: positiveInteger(env, 'SOURCE_MAX_BYTES', 16777216),
   };
 }
 
