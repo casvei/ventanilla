@@ -434,7 +434,7 @@ nodes:
     title: "Tráfico: comprar un vehículo de segunda mano"
     description: "Pasos recomendados al comprador."
     url: https://www.dgt.es/nuestros-servicios/tu-vehiculo/vas-a-comprar-o-vender-un-vehiculo-de-segunda-mano/comprar-un-vehiculo-de-segunda-mano/
-    fallback_url: https://www.dgt.es/nuestros-servicios/tu-vehiculo/vas-a-comprar-o-vender-un-vehiculo-de-segunda-mano/vender-un-vehiculo-de-segunda-mano/
+    fallback_url: https://www.boe.es/ventanilla-dead-pointer-check
     locator: "heading:Comprar un vehículo de segunda mano"
     scope: state
     status: ok

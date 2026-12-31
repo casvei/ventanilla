@@ -30,6 +30,7 @@ Every page was fetched on 2026-12-24. Each locator was checked against the downl
 | https://www.boe.es/buscar/act.php?id=BOE-A-2004-4214 | css:h3.documento-tit | 200 | found | 2026-12-24 |
 | https://www.boe.es/buscar/act.php?id=BOE-A-2004-18911 | css:h3.documento-tit | 200 | found | 2026-12-24 |
 | https://www.consorseguros.es/ambitos-de-actividad/seguros-de-automoviles/fiva | heading:Fichero Informativo de Vehículos Asegurados (FIVA) | 200 | found | 2026-12-24 |
+| https://www.boe.es/ventanilla-dead-pointer-check | page | 200 | found | 2026-12-24 |
 
 ## Traffic authority e-office
 
