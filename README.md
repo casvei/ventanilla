@@ -12,6 +12,7 @@ Working name. Guidance on Spanish public-administration procedures: a versioned 
 - [`docs/graph/`](docs/graph/): graph vocabulary, format, and schema.
 - [`docs/path/`](docs/path/README.md): the path contract: functions, notebook, rules, state format and limits.
 - [`docs/sources/`](docs/sources/README.md): the official-source contract: pointer, result, errors, cache, robots.txt and limits. [Measurements](docs/sources/measurements.md) and [changelog](docs/sources/CHANGELOG.md).
+- [`docs/watch/`](docs/watch/README.md): the watch contract: outcomes, when a status changes and clears, and reports. [First real pass](docs/watch/first-pass.md).
 
 ## Setup
 
@@ -55,6 +56,8 @@ docker compose --profile watch down
 
 Adding `--volumes` also removes the database and the reports.
 
+`pnpm ventanilla watch status` shows whether the watch is running and the state of the graph. The link watch compares the fingerprints of its own readings; those that `read-source` stores are only recorded.
+
 ## Commands
 
 - `make test` (alias `make tests`): run the Vitest suite.
@@ -65,6 +68,9 @@ Adding `--volumes` also removes the database and the reports.
 - `pnpm graph validate [--json] <dir|file>...`: validate graphs and print one `OK` line per valid graph, or one line per error (`<file>:<line> <path>: <message>`). A directory is read as one graph, using its own `vocabulary.yaml` if it has one and `graph/vocabulary.yaml` otherwise; a file uses `graph/vocabulary.yaml`. `--json` prints all errors as one JSON array. Exits 1 on any error or missing path.
 - `pnpm ventanilla db:audit`: check the schema of the database at `DATABASE_URL` against the schema policy and the vocabulary. Runs the migrations and deletes the expired cache entries first. Prints one line per table, in name order, with its rows and the classes of its columns (`no class` when the schema policy declares none), then `cache: <n> entries alive, <n> deleted`, then `OK`. Findings (a column without a class, a policy column missing, an expiry column missing or nullable, an undeclared key of `nodes.fields` with its node id and key, never its value) print on one stderr line, separated by `; `, and exit 1 with nothing on stdout. Exits 1 when the server cannot be reached. Any argument prints the usage and exits 1 without connecting.
 
+- `pnpm ventanilla watch links [--against <base URL> [--as-of <ISO time>]]`: read every pointer and `fallback_url` of the loaded graph once and record what repeats. `--against` reads from a local server.
+- `pnpm ventanilla watch boe [--date <YYYY-MM-DD> | --summary <file>]`: cross the BOE daily summaries with the linked laws.
+- `pnpm ventanilla watch status`: print the last runs, the links by outcome, the nodes by effective status, the errors of the last 7 days and the manual checks. See [the contract](docs/watch/README.md#watch-status).
 - `pnpm ventanilla watch daily`: run `watch links` and `watch boe` once a day at `WATCH_DAILY_AT`, until SIGTERM. Each job runs in one process at a time: a second one exits 1 and runs nothing.
 - `pnpm path <procedure> [--answers <variable>=<value>]... [--graph <dir>] [--json]`: print the notebook of a procedure: its pending questions, prerequisites, steps and obligations. Text by default; `--json` prints the notebook. `--answers` is repeatable; a boolean takes `true` or `false`, an enum one of its values. `--graph` defaults to the repo's `graph/`.
 - `pnpm path diff <old-graph> <new-graph> <procedure> [--answers <variable>=<value>]... [--json]`: print the steps of a procedure that changed between two graph directories. `--json` prints the diff (`{"steps": []}` when there are none).

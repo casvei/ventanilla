@@ -99,6 +99,7 @@ describe('#87: the usage', () => {
     expect(result).toMatchObject({ exitCode: 1, stdout: '', connections: 0 });
     expect(lines(result.stderr)).toHaveLength(1);
     expect(result.stderr).toContain('pnpm ventanilla watch daily');
+    expect(result.stderr).toContain('pnpm ventanilla watch status');
   });
 });
 

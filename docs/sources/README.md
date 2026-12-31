@@ -68,7 +68,7 @@ Failure: `ok` is `false`, with `code`, `url` and `detail`. `detail` is a message
 ## Fingerprints
 
 - `content_hash` is the fingerprint of a text: equal texts have equal hashes. The `v1:` prefix names the hash scheme.
-- Each successful read, cache hits included, stores the node, its pointer and the hash in `source_fingerprints`, with the first and last time seen. The last time seen never goes backwards. Errors are not stored. Nothing in the code compares fingerprints yet.
+- Each successful read, cache hits included, stores the node, its pointer and the hash in `source_fingerprints`, with the first and last time seen. The last time seen never goes backwards. Errors are not stored. The link watch compares the fingerprints of its own readings ([contract](../watch/README.md)); those stored by `read-source` are only recorded.
 - The fingerprint changes when the text changes, including changes without a change of content:
   - BOE: the version is chosen by today's date, so the fingerprint changes on the day a version comes into force, with no change to the version's text.
   - A zone that contains a changing value, such as a date or a counter.
