@@ -154,6 +154,16 @@ describe('the report of the first pass', () => {
     ).toEqual([]);
   });
 
+  test('size limit AC-5: keeps the figures and says that the limit was raised afterwards', () => {
+    const text = firstPass();
+    expect(text).toContain('| Total | 60 | 30 | 46 | 1 | 11 | 2 |');
+    expect(says(text, /9,991,168 bytes/, /5,242,880/), 'the figures of the refused page').toBe(true);
+    expect(
+      says(text, /limit|SOURCE_MAX_BYTES/i, /raised/i, /after|later|since/i, /no longer/i, /size|too.large/i),
+      'raised afterwards, so the page is no longer refused for its size',
+    ).toBe(true);
+  });
+
   test('#89 AC-4: the DGT page was not read: its row stays and the report says since when', () => {
     expect(says(firstPass(), /dgt/i, /2026-12-29/, /\b(not|no)\b/i), 'since what date').toBe(true);
     const measurements = read('docs/sources/measurements.md');

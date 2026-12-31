@@ -27,7 +27,7 @@ The pass ran after 06:45 GMT, and administracion.gob.es accepts visits from 01:0
 
 - www.dgt.es: its pages answer, but none of the 10 zones is in them. The 2 `ok` are its fallback links, which ask for no zone. The watch took it as one outage of the host and counted none of its 12 readings, so `watch status` shows them under `no counted reading`, with the 2 of administracion.gob.es: 14 in all.
 - The DGT page whose zone is measured in [the measurements](../sources/measurements.md) was not read: it has not answered with its content since 2026-12-29.
-- www.boe.es, `https://www.boe.es/buscar/act.php?id=BOE-A-2004-18911` with `css:h3.documento-tit`: the link is good. The page answers 200 and has the zone, but it weighs 9,991,168 bytes and the reader accepted 5,242,880 (`SOURCE_MAX_BYTES`) in this pass. It is a limit of the reader, not a broken link. The other pointer to that law, `boe:a2`, is read through the API and is `ok`.
+- www.boe.es, `https://www.boe.es/buscar/act.php?id=BOE-A-2004-18911` with `css:h3.documento-tit`: the link is good. The page answers 200 and has the zone, but it weighs 9,991,168 bytes and the reader accepted 5,242,880 (`SOURCE_MAX_BYTES`) in this pass. It is a limit of the reader, not a broken link. The limit was raised afterwards, to 16 MiB, so that page is no longer refused for its size. The other pointer to that law, `boe:a2`, is read through the API and is `ok`.
 - www.consorseguros.es: its `robots.txt` disallows the page, a fallback link. It has to be checked by hand.
 
 `watch boe` read 13 summaries and found no change to a linked article.

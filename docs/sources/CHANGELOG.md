@@ -2,6 +2,10 @@
 
 Changes of the source contract: the pointer, the result, the errors, the cache and the reading rules. Contract: [README](README.md).
 
+## 1.0.1, 2026-12-31
+
+- Limit: `SOURCE_MAX_BYTES` defaults to 16 MiB (16777216 bytes), up from 5 MiB, so the largest official page measured (9,991,168 bytes) is read whole.
+
 ## 1.0.0, 2026-12-29
 
 First version of the contract.
