@@ -83,7 +83,7 @@ Runs are recorded from the version that has `watch status` on: runs and errors f
 
 - No JavaScript is run, and text outside the zone of a pointer is not compared.
 - Content that differs on every reading never repeats, so it gives no `needs_review`; the summary reports it.
-- A page over `SOURCE_MAX_BYTES` (default 5242880) is `unavailable`.
+- A page over `SOURCE_MAX_BYTES` (default 16777216) is `unavailable`.
 - A host with a single checked page has no outage: its pointers degrade by themselves.
 - `watch boe` matches norms by identifier only. A daily run that has not run for more than 15 days misses what was published before them.
 - `watch boe` fails only when a summary could not be read and none was read. A law or a block that could not be read is a printed line and exit code 0.
