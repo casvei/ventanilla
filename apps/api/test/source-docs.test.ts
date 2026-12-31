@@ -12,6 +12,7 @@ const report = () => read('docs/sources/measurements.md');
 const flat = (text: string) => text.replace(/\s+/g, ' ');
 // Paragraphs, lists and tables: what blank lines and headings separate.
 const blocks = (text: string) => text.split(/\n\s*\n|\n(?=#)/);
+const sections = (text: string) => text.split(/\n(?=#{1,6} )/);
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const word = (value: string | number) => new RegExp(`(?<![\\w-])${escape(String(value))}(?![\\w-])`);
 
@@ -168,6 +169,42 @@ describe('AC-6: the changelog and the README', () => {
     expect(text).toMatch(/\]\((\.\/)?docs\/sources\/measurements\.md(#[^)]*)?\)/);
     expect(text).toMatch(/\]\((\.\/)?docs\/sources\/CHANGELOG\.md(#[^)]*)?\)/);
     expect(text).toMatch(/make smoke/);
+  });
+});
+
+describe('the default size limit', () => {
+  test('size limit AC-4: the documents give 16777216 as the default and say why', () => {
+    const example = read('.env.example');
+    const readme = read('README.md');
+    const text = contract();
+    expect(example).toMatch(/^SOURCE_MAX_BYTES=16777216$/m);
+    for (const [name, document] of [['README.md', readme], ['docs/sources/README.md', text]] as const) {
+      const row = document.split('\n').find((line) => line.startsWith('| `SOURCE_MAX_BYTES` |'));
+      expect(row, name).toContain('`16777216`');
+    }
+    for (const document of [example, readme, text]) {
+      expect(document).not.toMatch(/5[,_]?242[,_]?880|(?<![\d.])5 MiB/);
+    }
+    expect(text).toContain('`over 16777216 bytes`');
+
+    const limits = flat(sections(text).find((section) => section.startsWith('## Redirects and limits')) ?? '');
+    for (const reason of [
+      /default 16777216/,
+      /largest official page.{0,80}9,991,168 bytes|9,991,168 bytes.{0,80}largest official page/i,
+      /2026-12-30/,
+      /room.{0,60}grow/i,
+      /(bounds?|limits?).{0,60}memory|memory.{0,60}(bounded|limited)/i,
+      /peak.{0,60}544 MB|544 MB.{0,60}peak/i,
+      /larger page.{0,60}more/i,
+    ]) {
+      expect(limits).toMatch(reason);
+    }
+
+    const entries = sections(read('docs/sources/CHANGELOG.md')).filter((section) => section.startsWith('## '));
+    expect(entries.map((entry) => /^## (\d+\.\d+\.\d+)/.exec(entry)?.[1]).slice(0, 2)).toEqual(['1.0.1', '1.0.0']);
+    expect(entries[0]).toMatch(/SOURCE_MAX_BYTES|limit/i);
+    expect(entries[0]).toMatch(/16777216|16 MiB/);
+    expect(entries[1]).toContain('5 MiB by default for pages');
   });
 });
 

@@ -139,6 +139,19 @@ describe('AC-2: the reader is reused', () => {
   });
 });
 
+describe('the default size limit', () => {
+  test('size limit AC-2: a page of 9991168 bytes with its zone is ok with a fingerprint', async () => {
+    const size = 9_991_168;
+    const filler = 'x'.repeat(size - Buffer.byteLength(`${HTML}<!---->`));
+    const large = `${HTML}<!--${filler}-->`;
+    expect(Buffer.byteLength(large)).toBe(size);
+    const { check } = harness({ [PAGE]: page(large) });
+    // The filler is outside the zone: the fingerprint is that of the small page.
+    const content_hash = await readerHash(pointer(), page());
+    expect(await check(pointer())).toEqual({ outcome: 'ok', content_hash });
+  });
+});
+
 describe('AC-3: the classification table', () => {
   test.for(['css:#one', 'heading:First', 'page'])(
     'AC-3: 200 with the zone (%s) is ok with the hash of the reader',
