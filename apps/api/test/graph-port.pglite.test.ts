@@ -9,6 +9,7 @@ import {
   parseVocabulary,
   type ModelEdge,
   type ModelNode,
+  type Propagation,
 } from '@ventanilla/graph-schema';
 import { PathError, subgraphFor, type PathGraph } from '@ventanilla/path';
 import { Pool } from 'pg';
@@ -16,20 +17,25 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest'
 import {
   createMemoryGraph,
   createMemoryHostAccess,
+  createMemoryObservations,
   createPostgresGraph,
   createPostgresHostAccess,
+  createPostgresObservations,
   migrate,
   pgDb,
   pgliteDb,
   type Db,
   type GraphPort,
   type HostAccess,
+  type ObservationsPort,
   type SourceText,
   type Transport,
 } from '../src/index.ts';
 import { createMemorySourceCache } from '../src/adapters/memory/source-cache.ts';
 import { createPostgresSourceCache, purgeExpired } from '../src/adapters/postgres/source-cache.ts';
+import { dependentsOf } from '../src/app/propagation.ts';
 import { runCli } from '../src/cli.ts';
+import type { Observation } from '../src/ports/observations.ts';
 import type { SourceCachePort } from '../src/ports/source-cache.ts';
 import { emptySchema, PGLITE_TIMEOUT_MS, startPglite } from './pglite.ts';
 
@@ -39,6 +45,8 @@ const INJECTION = "'); drop table nodes; --";
 
 let pglite: PGlite;
 let seed: PathGraph;
+// The vocabulary of the repo, plus the invented relation types of these tests.
+let directions: Record<string, Propagation>;
 
 beforeAll(async () => {
   pglite = await startPglite();
@@ -46,6 +54,15 @@ beforeAll(async () => {
   const vocabulary = parseVocabulary(readFileSync(new URL('vocabulary.yaml', GRAPH), 'utf8'));
   if (!loaded.ok || !vocabulary.ok) throw new Error('graph/ does not load');
   seed = { ...loaded.model, graph_version: vocabulary.registry.graph_version };
+  directions = {
+    ...Object.fromEntries(vocabulary.registry.relation_types.map((r) => [r.name, r.propagation])),
+    first: 'none',
+    second: 'none',
+    tows: 'none',
+    needs: 'target_to_source',
+    feeds: 'source_to_target',
+    mentions: 'none',
+  };
 }, PGLITE_TIMEOUT_MS);
 
 afterAll(async () => {
@@ -119,6 +136,417 @@ const outcome = (run: () => PathGraph): { graph: PathGraph } | { code: string } 
   }
 };
 
+const OBSERVED_AT = new Date('2026-03-02T12:00:00.000Z');
+
+// An observation about the current pointer of `about`.
+const seen = (about: ModelNode, extra: Partial<Observation> = {}): Observation => ({
+  node: about.id,
+  pointer: { url: about.url as string, locator: about.locator as string },
+  status: 'needs_review',
+  cause: 'source_changed',
+  reason: 'zone_missing',
+  observed_at: OBSERVED_AT,
+  ...extra,
+});
+
+interface Store {
+  graph: GraphPort;
+  observations: ObservationsPort;
+}
+
+const postgresStore = (db: Db): Store => ({
+  graph: createPostgresGraph(db),
+  observations: createPostgresObservations(db),
+});
+
+// `a` needs `b`, which needs `o`; `o` feeds `f`; `m` only mentions `o`; `x` is apart.
+const chain = (extra: Record<string, Record<string, string>> = {}): PathGraph =>
+  graphOf(
+    ['o', 'b', 'a', 'f', 'm', 'x'].map((id) =>
+      node(id, 'Invented', { last_verified: '2026-01-01', ...extra[id] }),
+    ),
+    [edge('b', 'needs', 'o'), edge('a', 'needs', 'b'), edge('o', 'feeds', 'f'), edge('m', 'mentions', 'o')],
+  );
+
+const byId = (graph: PathGraph, id: string): ModelNode => graph.nodes.find((n) => n.id === id)!;
+
+// The status of every node of `graph`, as the port reads it.
+async function statuses(port: GraphPort, graph: PathGraph): Promise<Record<string, unknown>> {
+  const found: Record<string, unknown> = {};
+  for (const { id } of graph.nodes) found[id] = (await port.getNode(id))?.status;
+  return found;
+}
+
+// Every node of `graph` is `ok`, except those named.
+const allOk = (graph: PathGraph, except: Record<string, string> = {}) => ({
+  ...Object.fromEntries(graph.nodes.map((n) => [n.id, 'ok'])),
+  ...except,
+});
+
+const listed = async (observations: ObservationsPort) =>
+  (await observations.list()).sort((p, q) =>
+    `${p.node} ${p.cause}`.localeCompare(`${q.node} ${q.cause}`),
+  );
+
+const about = async (observations: ObservationsPort) =>
+  (await listed(observations)).map((o) => o.node);
+
+const AFFECTED = { o: 'needs_review', b: 'needs_review', a: 'needs_review', f: 'needs_review' };
+
+// What every adapter of the observations port, and of the effective status, shares.
+function observationContract(open: () => Promise<Store>): void {
+  describe('observations', () => {
+    let graph: GraphPort;
+    let observations: ObservationsPort;
+    beforeEach(async () => {
+      ({ graph, observations } = await open());
+    });
+
+    const load = (next: PathGraph) => graph.loadGraph(next, directions);
+
+    test('#81 AC-2: a recorded observation comes back, is read in the status and is lifted', async () => {
+      await load(chain());
+      const recorded = seen(byId(chain(), 'o'), { effective_date: '2026-07-01' });
+      await observations.record(recorded);
+      expect(await observations.list()).toStrictEqual([
+        { ...recorded, last_verified: '2026-01-01' },
+      ]);
+      expect(await graph.statusOf('o')).toMatchObject({
+        curated: 'ok',
+        effective: 'needs_review',
+        causes: [
+          {
+            origin: 'o',
+            status: 'needs_review',
+            reason: 'zone_missing',
+            effective_date: '2026-07-01',
+            observed_at: OBSERVED_AT,
+          },
+        ],
+      });
+      await observations.lift({ node: 'o', pointer: recorded.pointer, cause: recorded.cause });
+      expect(await observations.list()).toEqual([]);
+      expect(await statuses(graph, chain())).toEqual(allOk(chain()));
+      for (const id of ['o', 'b', 'a', 'f']) {
+        expect(await graph.statusOf(id), id).toMatchObject({ effective: 'ok', causes: [] });
+      }
+    });
+
+    test('#81 AC-2: recording again keeps the first date, takes the last values and refuses another status', async () => {
+      await load(chain());
+      const first = seen(byId(chain(), 'o'), {
+        cause: 'moved',
+        reason: '301',
+        target: 'https://example.org/first',
+      });
+      await observations.record(first);
+      // A later curated date that does not settle the observation.
+      await load(chain({ o: { last_verified: '2026-03-01' } }));
+      const second: Observation = {
+        ...first,
+        reason: '308',
+        effective_date: '2026-07-01',
+        target: 'https://example.org/second',
+        observed_at: new Date('2026-03-05T12:00:00.000Z'),
+      };
+      await observations.record(second);
+      const kept = [{ ...second, observed_at: OBSERVED_AT, last_verified: '2026-01-01' }];
+      expect(await observations.list()).toStrictEqual(kept);
+      await expect(
+        observations.record({ ...second, status: 'link_degraded', reason: '404' }),
+      ).rejects.toThrow();
+      expect(await observations.list()).toStrictEqual(kept);
+      // A confirmation of the first day, loaded after the second reading, still settles it.
+      await load(chain({ o: { last_verified: '2026-03-02' } }));
+      expect(await observations.list()).toEqual([]);
+    });
+
+    test('#81 AC-2: causes of one node live side by side and are lifted separately', async () => {
+      await load(chain());
+      const pointed = byId(chain(), 'o');
+      const review = seen(pointed);
+      const link = seen(pointed, { status: 'link_degraded', cause: 'gone', reason: '404' });
+      await observations.record(review);
+      await observations.record(link);
+      expect((await listed(observations)).map((o) => o.cause)).toEqual(['gone', 'source_changed']);
+      await observations.lift({ node: 'o', pointer: review.pointer, cause: review.cause });
+      expect((await listed(observations)).map((o) => o.cause)).toEqual(['gone']);
+      expect(await statuses(graph, chain())).toEqual(allOk(chain(), { o: 'link_degraded' }));
+    });
+
+    test('#81 AC-3: the status follows the directions given with the graph', async () => {
+      const flipped = { ...directions, needs: 'source_to_target', feeds: 'none' } as const;
+      await graph.loadGraph(chain(), flipped);
+      await observations.record(seen(byId(chain(), 'b')));
+      expect(await statuses(graph, chain())).toEqual(
+        allOk(chain(), { b: 'needs_review', o: 'needs_review' }),
+      );
+    });
+
+    test('#81 AC-3: an edge without a direction fails the load by name and keeps the previous graph', async () => {
+      await load(chain());
+      await observations.record(seen(byId(chain(), 'o')));
+      const before = await observations.list();
+      const next = graphOf(
+        [node('o', 'Invented'), node('z', 'Invented')],
+        [edge('z', 'undeclared_relation', 'o')],
+      );
+      await expect(load(next)).rejects.toThrow('undeclared_relation');
+      expect(await graph.getNode('z')).toBeUndefined();
+      expect(await statuses(graph, chain())).toEqual(allOk(chain(), AFFECTED));
+      expect(await observations.list()).toStrictEqual(before);
+    });
+
+    test('#81 AC-4: getNode, neighbors and subgraph give the most severe status and nothing else changes', async () => {
+      const source = graphOf(
+        [
+          node('p', 'Procedure'),
+          node('s', 'Step', { deadline_text: 'soon' }),
+          node('w', 'Step', { status: 'withdrawn' }),
+        ],
+        [edge('p', 'has_step', 's'), edge('p', 'has_step', 'w')],
+      );
+      await load(source);
+      for (const id of ['s', 'w']) {
+        await observations.record(
+          seen(byId(source, id), { status: 'unverifiable', cause: 'blocked', reason: 'blocked' }),
+        );
+        await observations.record(
+          seen(byId(source, id), { status: 'link_degraded', cause: 'gone', reason: '404' }),
+        );
+      }
+      const effective: PathGraph = {
+        ...source,
+        nodes: source.nodes.map((n) => (n.id === 's' ? { ...n, status: 'link_degraded' } : n)),
+      };
+      // `p` has the steps `s` and `w`, but a degraded link stays on its own node.
+      for (const n of effective.nodes) expect(await graph.getNode(n.id)).toStrictEqual(n);
+      expect((await graph.neighbors('p')).map((found) => found.node)).toStrictEqual(
+        effective.nodes.slice(1),
+      );
+      expect((await graph.neighbors('s', undefined, 'in')).map((found) => found.node)).toStrictEqual(
+        [effective.nodes[0]],
+      );
+      expect(await graph.subgraph('p')).toStrictEqual(subgraphFor(effective, 'p'));
+    });
+
+    test('#81 AC-5: needs_review reaches exactly what dependentsOf returns, unless curated is worse', async () => {
+      const curated: Record<string, string> = { d: 'link_degraded', w: 'withdrawn' };
+      const base = chain();
+      const source: PathGraph = {
+        ...base,
+        nodes: [...base.nodes, ...Object.entries(curated).map(([id, status]) => node(id, 'Invented', { status }))],
+        edges: [...base.edges, edge('d', 'needs', 'a'), edge('w', 'needs', 'o')],
+      };
+      await load(source);
+      await observations.record(seen(byId(source, 'o')));
+      const reached = dependentsOf(source.edges, directions, ['o']).get('o')!;
+      expect([...reached].sort()).toEqual(['a', 'b', 'd', 'f', 'w']);
+      expect(await statuses(graph, source)).toEqual(
+        allOk(source, { ...AFFECTED, d: 'needs_review', w: 'withdrawn' }),
+      );
+    });
+
+    test.each(['link_degraded', 'unverifiable'] as const)(
+      '#81 AC-5: %s changes only its own node',
+      async (status) => {
+        await load(chain());
+        await observations.record(seen(byId(chain(), 'o'), { status }));
+        expect(await statuses(graph, chain())).toEqual(allOk(chain(), { o: status }));
+      },
+    );
+
+    test('#81 AC-6: statusOf gives the curated and effective status and one cause each', async () => {
+      await load(chain());
+      const later = new Date('2026-03-04T08:00:00.000Z');
+      await observations.record(seen(byId(chain(), 'o'), { effective_date: '2030-01-01' }));
+      await observations.record(
+        seen(byId(chain(), 'b'), {
+          status: 'link_degraded',
+          cause: 'gone',
+          reason: '410',
+          observed_at: later,
+        }),
+      );
+      const found = await graph.statusOf('b');
+      expect(found).toMatchObject({ curated: 'ok', effective: 'needs_review' });
+      expect([...found!.causes].sort((p, q) => p.origin.localeCompare(q.origin))).toMatchObject([
+        { origin: 'b', status: 'link_degraded', reason: '410', observed_at: later },
+        {
+          origin: 'o',
+          status: 'needs_review',
+          reason: 'zone_missing',
+          effective_date: '2030-01-01',
+          observed_at: OBSERVED_AT,
+        },
+      ]);
+      expect(found!.causes).toHaveLength(2);
+      expect(await graph.statusOf('x')).toStrictEqual({ curated: 'ok', effective: 'ok', causes: [] });
+      expect(await graph.statusOf('nowhere')).toBeUndefined();
+    });
+
+    test('#81 AC-10: needs_review on an article of the seed reaches its procedure only', async () => {
+      await load(seed);
+      await observations.record(seen(byId(seed, 'rd-84-1996-art-32')));
+      const expected = Object.fromEntries(seed.nodes.map((n) => [n.id, n.status]));
+      expected['rd-84-1996-art-32'] = 'needs_review';
+      expected['self-employed-registration'] = 'needs_review';
+      expect(await statuses(graph, seed)).toEqual(expected);
+    });
+
+    test.each(['needs_review', 'link_degraded', 'unverifiable'] as const)(
+      '#81 AC-7: a %s observation is cleared by a confirmation and by nothing else',
+      async (status) => {
+        await load(chain());
+        await observations.record(seen(byId(chain(), 'o'), { status }));
+        const observed = await statuses(graph, chain());
+        expect(observed.o).toBe(status);
+        await load(chain());
+        expect(await statuses(graph, chain())).toEqual(observed);
+        expect(await about(observations)).toEqual(['o']);
+
+        const confirmed = chain({ o: { last_verified: '2026-03-02' } });
+        await load(confirmed);
+        expect(await observations.list()).toEqual([]);
+        expect(await statuses(graph, confirmed)).toEqual(allOk(confirmed));
+        expect(await graph.statusOf('a')).toMatchObject({ causes: [] });
+      },
+    );
+
+    test('#81 AC-7: the day of the observation is the day in Madrid', async () => {
+      await load(chain());
+      const night = new Date('2026-03-02T23:30:00.000Z');
+      await observations.record(seen(byId(chain(), 'o'), { observed_at: night }));
+      await load(chain({ o: { last_verified: '2026-03-02' } }));
+      expect(await about(observations)).toEqual(['o']);
+      await load(chain({ o: { last_verified: '2026-03-03' } }));
+      expect(await observations.list()).toEqual([]);
+    });
+
+    test('#81 AC-11: confirming one dependent clears only that dependent, for good', async () => {
+      await load(chain());
+      await observations.record(seen(byId(chain(), 'o')));
+      const confirmed = chain({ b: { last_verified: '2026-03-02' } });
+      const expected = allOk(confirmed, { o: 'needs_review', a: 'needs_review', f: 'needs_review' });
+      await load(confirmed);
+      expect(await statuses(graph, confirmed)).toEqual(expected);
+      await load(confirmed);
+      expect(await statuses(graph, confirmed)).toEqual(expected);
+      expect(await graph.statusOf('b')).toMatchObject({ effective: 'ok', causes: [] });
+      expect(await about(observations)).toEqual(['o']);
+    });
+
+    test('#81 AC-11: a dependent is settled against the date it had itself', async () => {
+      // `b` was confirmed earlier on the day of the observation, `o` long before.
+      const source = chain({ b: { last_verified: '2026-03-02' } });
+      await load(source);
+      await observations.record(seen(byId(source, 'o')));
+      await load(source);
+      expect(await statuses(graph, source)).toEqual(allOk(source, AFFECTED));
+    });
+
+    test('#81 AC-11: derived statuses follow the edges of each load', async () => {
+      await load(chain());
+      await observations.record(seen(byId(chain(), 'o')));
+      const base = chain();
+      // `b` no longer needs `o`; `d` and `e` start to, and `e` is confirmed that day.
+      const next: PathGraph = {
+        ...base,
+        nodes: [
+          ...base.nodes,
+          node('d', 'Invented', { last_verified: '2026-01-01' }),
+          node('e', 'Invented', { last_verified: '2026-03-02' }),
+        ],
+        edges: [...base.edges.slice(1), edge('d', 'needs', 'o'), edge('e', 'needs', 'o')],
+      };
+      await load(next);
+      expect(await statuses(graph, next)).toEqual(
+        allOk(next, { o: 'needs_review', f: 'needs_review', d: 'needs_review' }),
+      );
+    });
+
+    test.each([
+      ['url', 'https://example.org/elsewhere'],
+      ['locator', 'other'],
+    ])('#81 AC-12: a new %s or a removed node drops their observations only', async (field, value) => {
+      const extra = (id: string) => node(id, 'Invented', { last_verified: '2026-01-01' });
+      const base = chain();
+      const source: PathGraph = { ...base, nodes: [...base.nodes, extra('y')], edges: [...base.edges, edge('a', 'needs', 'y')] };
+      await load(source);
+      for (const id of ['o', 'y', 'x']) await observations.record(seen(byId(source, id)));
+      await load(chain({ o: { [field]: value } }));
+      expect(await about(observations)).toEqual(['x']);
+      expect(await statuses(graph, chain())).toEqual(allOk(chain(), { x: 'needs_review' }));
+      for (const id of ['o', 'b', 'a', 'f']) {
+        expect(await graph.statusOf(id), id).toMatchObject({ causes: [] });
+      }
+    });
+
+    test('#81 AC-12: a load that fails changes no observation', async () => {
+      await load(chain());
+      for (const id of ['o', 'x']) await observations.record(seen(byId(chain(), id)));
+      const before = await listed(observations);
+      const changed = chain({ o: { url: 'https://example.org/elsewhere' }, x: { last_verified: '2026-03-02' } });
+      await expect(
+        load({ ...changed, edges: [...changed.edges, edge('o', 'needs', 'nowhere')] }),
+      ).rejects.toThrow();
+      expect(await listed(observations)).toStrictEqual(before);
+      expect(await statuses(graph, chain())).toEqual(allOk(chain(), { ...AFFECTED, x: 'needs_review' }));
+    });
+
+    test('#81 AC-8: the target of a redirect is kept whole only for a declared host', async () => {
+      const source = graphOf([
+        node('o', 'Invented', { fallback_url: 'https://mirror.example/a' }),
+        node('x', 'Invented', { url: 'https://other.example/x' }),
+      ]);
+      await load(source);
+      const cases = [
+        ['moved', 'https://other.example/new/page?id=1', 'https://other.example/new/page?id=1'],
+        ['redirected_to_home', 'https://mirror.example/b', 'https://mirror.example/b'],
+        ['source_changed', 'https://undeclared.example/some/path?q=1', 'undeclared.example'],
+      ] as const;
+      for (const [cause, target] of cases) {
+        await observations.record(
+          seen(byId(source, 'o'), { status: 'link_degraded', cause, reason: '301', target }),
+        );
+      }
+      expect((await listed(observations)).map((o) => [o.cause, o.target])).toEqual(
+        cases.map(([cause, , stored]) => [cause, stored]).sort(),
+      );
+    });
+
+    test('#81 AC-8: codes, HTTP statuses and BOE identifiers are accepted', async () => {
+      await load(chain());
+      for (const [cause, reason] of [
+        ['gone', '404'],
+        ['source_changed', 'BOE-A-2026-12345'],
+        ['zone_missing', 'zone_missing'],
+      ] as const) {
+        await observations.record(seen(byId(chain(), 'o'), { cause, reason }));
+      }
+      expect((await listed(observations)).map((o) => o.reason)).toEqual(['404', 'BOE-A-2026-12345', 'zone_missing']);
+    });
+
+    const SENTENCE = 'El plazo de presentación es de un mes desde el inicio de la actividad.';
+    test.each([
+      ['a reason that is a sentence', { reason: SENTENCE }],
+      ['a cause that is a sentence', { cause: SENTENCE }],
+      ['the status ok', { status: 'ok' }],
+      ['the status withdrawn', { status: 'withdrawn' }],
+      ['a node that is not in the graph', { node: 'nowhere' }],
+    ])('#81 AC-8: %s is refused and nothing is stored', async (_, wrong) => {
+      await load(chain());
+      // A valid one first: the refusal is not of everything.
+      await observations.record(seen(byId(chain(), 'x')));
+      await expect(
+        observations.record({ ...seen(byId(chain(), 'o')), ...wrong } as Observation),
+      ).rejects.toThrow();
+      expect(await about(observations)).toEqual(['x']);
+      expect(await statuses(graph, chain())).toEqual(allOk(chain(), { x: 'needs_review' }));
+    });
+  });
+}
+
 // The behaviour every adapter shares. `open` gives an empty store.
 function contract(open: () => Promise<GraphPort>): void {
   let port: GraphPort;
@@ -139,7 +567,7 @@ function contract(open: () => Promise<GraphPort>): void {
   });
 
   test('AC-7: getNode gives the node or undefined', async () => {
-    await port.loadGraph(small());
+    await port.loadGraph(small(), directions);
     expect(await port.getNode('b')).toStrictEqual(small().nodes[1]);
     expect(await port.getNode('nowhere')).toBeUndefined();
   });
@@ -148,7 +576,7 @@ function contract(open: () => Promise<GraphPort>): void {
     const graph = small();
     const [a, b, c] = graph.nodes;
     const [ac, bc, ab, ab2] = graph.edges;
-    await port.loadGraph(graph);
+    await port.loadGraph(graph, directions);
     expect(await port.neighbors('a')).toStrictEqual([
       { edge: ac, node: c },
       { edge: ab, node: b },
@@ -173,18 +601,18 @@ function contract(open: () => Promise<GraphPort>): void {
       [node('x', 'Zeppelin', { altitude: 'high' }), node('y', 'Zeppelin', { reviewer: 'r' })],
       [{ from: 'x', type: 'tows', to: 'y', rope: 'long' }],
     );
-    await port.loadGraph(graph);
+    await port.loadGraph(graph, directions);
     expect(await readBack(port, graph)).toStrictEqual(expected(graph));
   });
 
   test('AC-5: a title with SQL in it survives a round trip', async () => {
     const graph = graphOf([node('a', 'Invented', { title: INJECTION })]);
-    await port.loadGraph(graph);
+    await port.loadGraph(graph, directions);
     expect(await port.getNode('a')).toStrictEqual(graph.nodes[0]);
   });
 
   test('AC-6: the seed reads back as it was loaded', async () => {
-    await port.loadGraph(seed);
+    await port.loadGraph(seed, directions);
     expect(await readBack(port, seed)).toStrictEqual(expected(seed));
     const variables = new Map<string, unknown>();
     for (const id of procedures(seed)) {
@@ -197,16 +625,16 @@ function contract(open: () => Promise<GraphPort>): void {
   });
 
   test('AC-6: loading twice changes nothing', async () => {
-    await port.loadGraph(seed);
-    await port.loadGraph(seed);
+    await port.loadGraph(seed, directions);
+    await port.loadGraph(seed, directions);
     expect(await readBack(port, seed)).toStrictEqual(expected(seed));
   });
 
   test('AC-6: loading without a node removes it and its edges', async () => {
     const removed = seed.edges[0].to;
     const smaller = without(seed, removed);
-    await port.loadGraph(seed);
-    await port.loadGraph(smaller);
+    await port.loadGraph(seed, directions);
+    await port.loadGraph(smaller, directions);
     expect(await port.getNode(removed)).toBeUndefined();
     expect(await port.neighbors(removed, undefined, 'in')).toEqual([]);
     expect(await readBack(port, smaller)).toStrictEqual(expected(smaller));
@@ -214,18 +642,18 @@ function contract(open: () => Promise<GraphPort>): void {
 
   test('AC-6: a load that fails half way leaves the previous graph', async () => {
     const previous = small();
-    await port.loadGraph(previous);
+    await port.loadGraph(previous, directions);
     const broken = graphOf(
       [node('a', 'Invented', { title: 'Changed' }), node('d', 'Invented')],
       [edge('a', 'first', 'd'), edge('a', 'first', 'nowhere')],
     );
-    await expect(port.loadGraph(broken)).rejects.toThrow();
+    await expect(port.loadGraph(broken, directions)).rejects.toThrow();
     expect(await port.getNode('d')).toBeUndefined();
     expect(await readBack(port, previous)).toStrictEqual(expected(previous));
   });
 
   test('AC-8: subgraph equals subgraphFor for every procedure of the seed', async () => {
-    await port.loadGraph(seed);
+    await port.loadGraph(seed, directions);
     expect(procedures(seed).length).toBeGreaterThan(0);
     for (const id of procedures(seed)) {
       expect(await port.subgraph(id), id).toStrictEqual(subgraphFor(seed, id));
@@ -242,7 +670,7 @@ function contract(open: () => Promise<GraphPort>): void {
         edge('t', 'precedes', 's'),
       ],
     );
-    await port.loadGraph(graph);
+    await port.loadGraph(graph, directions);
     expect(await port.subgraph('p')).toStrictEqual(subgraphFor(graph, 'p'));
   });
 
@@ -251,7 +679,7 @@ function contract(open: () => Promise<GraphPort>): void {
       [node('p', 'Procedure'), node('q', 'Procedure')],
       [edge('p', 'requires', 'q'), edge('q', 'requires', 'p')],
     );
-    await port.loadGraph(graph);
+    await port.loadGraph(graph, directions);
     const reference = outcome(() => subgraphFor(graph, 'p'));
     if ('graph' in reference) {
       expect(await port.subgraph('p')).toStrictEqual(reference.graph);
@@ -261,7 +689,7 @@ function contract(open: () => Promise<GraphPort>): void {
   });
 
   test('AC-8: an unknown id and a node that is not a procedure are rejected', async () => {
-    await port.loadGraph(seed);
+    await port.loadGraph(seed, directions);
     await rejectsAsUnknown('nowhere');
     await rejectsAsUnknown(seed.nodes.find((n) => n.type !== 'Procedure')!.id);
   });
@@ -292,7 +720,7 @@ async function observe(db: Db, table: string, nodeId: string): Promise<void> {
 
 // What only the PostgreSQL adapter shows. `open` gives an empty, migrated database.
 function postgres(open: () => Promise<Db>): void {
-  const OBSERVED = ['observed_status', 'source_fingerprints'];
+  const OBSERVED = ['source_fingerprints'];
   let db: Db;
   let port: GraphPort;
   beforeEach(async () => {
@@ -320,7 +748,7 @@ function postgres(open: () => Promise<Db>): void {
         { id: 'aa-flag', question: 'Really?', type: 'boolean' },
       ],
     };
-    await port.loadGraph(graph);
+    await port.loadGraph(graph, directions);
     expect((await rows('select id from nodes order by position')).map((r) => r.id)).toEqual(
       graph.nodes.map((n) => n.id),
     );
@@ -334,7 +762,7 @@ function postgres(open: () => Promise<Db>): void {
   });
 
   test('AC-6: loading twice leaves the same row counts', async () => {
-    await port.loadGraph(seed);
+    await port.loadGraph(seed, directions);
     const first = await counts();
     expect(first).toEqual({
       nodes: seed.nodes.length,
@@ -342,32 +770,90 @@ function postgres(open: () => Promise<Db>): void {
       variables: seed.variables.length,
       graph_meta: 1,
     });
-    await port.loadGraph(seed);
+    await port.loadGraph(seed, directions);
     expect(await counts()).toEqual(first);
   });
 
   test('AC-6: observed rows of the nodes that stay are kept', async () => {
     const removed = seed.edges[0].to;
     const kept = seed.edges[0].from;
-    await port.loadGraph(seed);
+    await port.loadGraph(seed, directions);
     const stays: Record<string, string[]> = {};
     for (const table of OBSERVED) {
       await observe(db, table, kept);
       stays[table] = await snapshot(table);
       await observe(db, table, removed);
     }
-    await port.loadGraph(without(seed, removed));
+    const observations = createPostgresObservations(db);
+    const about = (id: string) =>
+      seen(seed.nodes.find((n) => n.id === id)!, { status: 'link_degraded' });
+    await observations.record(about(kept));
+    await observations.record(about(removed));
+    await port.loadGraph(without(seed, removed), directions);
+    expect((await observations.list()).map((o) => o.node)).toEqual([kept]);
     for (const table of OBSERVED) expect(await snapshot(table), table).toEqual(stays[table]);
   });
 
   test('AC-6: a load that fails keeps the observed rows', async () => {
-    await port.loadGraph(small());
+    await port.loadGraph(small(), directions);
     for (const table of OBSERVED) await observe(db, table, 'c');
-    const before = await snapshot('observed_status');
+    const observations = createPostgresObservations(db);
+    await observations.record(seen(small().nodes[2]!));
+    const before = await observations.list();
+    expect(before).toHaveLength(1);
     await expect(
-      port.loadGraph(graphOf([node('a', 'Invented')], [edge('a', 'first', 'nowhere')])),
+      port.loadGraph(
+        graphOf([node('a', 'Invented')], [edge('a', 'first', 'nowhere')]),
+        directions,
+      ),
     ).rejects.toThrow();
-    expect(await snapshot('observed_status')).toEqual(before);
+    expect(await observations.list()).toStrictEqual(before);
+  });
+
+  test('#81 AC-2: lifting leaves no row of the observation or of its derived statuses', async () => {
+    await port.loadGraph(chain(), directions);
+    const all = async () => {
+      const found: Record<string, unknown> = {};
+      const tables = await rows(
+        'select table_name as name from information_schema.tables where table_schema = current_schema()',
+      );
+      for (const { name } of tables) {
+        found[name as string] = (await rows(`select count(*)::int as n from "${name}"`))[0].n;
+      }
+      return found;
+    };
+    const before = await all();
+    const observations = createPostgresObservations(db);
+    const recorded = seen(byId(chain(), 'o'));
+    await observations.record(recorded);
+    expect(await all()).not.toEqual(before);
+    await observations.lift({ node: 'o', pointer: recorded.pointer, cause: recorded.cause });
+    expect(await all()).toEqual(before);
+  });
+
+  test('#81 AC-2: recording is one transaction that locks graph_meta first', async () => {
+    await port.loadGraph(chain(), directions);
+    const outside: string[] = [];
+    const transactions: string[][] = [];
+    const spy = (inner: Db, log: string[]): Db => ({
+      query: <T>(sql: string, params?: unknown[]) => {
+        log.push(sql);
+        return inner.query<T>(sql, params);
+      },
+      exec: (sql) => inner.exec(sql),
+      transaction: (run) =>
+        inner.transaction((tx) => {
+          const sent: string[] = [];
+          transactions.push(sent);
+          return run(spy(tx, sent));
+        }),
+      session: (run) => inner.session(run),
+    });
+    await createPostgresObservations(spy(db, outside)).record(seen(byId(chain(), 'o')));
+    expect(outside).toEqual([]);
+    expect(transactions).toHaveLength(1);
+    expect(transactions[0]![0]).toMatch(/graph_meta/);
+    expect(transactions[0]![0]).toMatch(/\bfor (no key )?update\b|\bdo update\b|^\s*update\b/i);
   });
 
   test('AC-5: no value is written into the SQL text', async () => {
@@ -382,10 +868,11 @@ function postgres(open: () => Promise<Db>): void {
         return inner.exec(sql);
       },
       transaction: (run) => inner.transaction((tx) => run(recording(tx))),
+      session: (run) => inner.session(run),
     });
     const spied = createPostgresGraph(recording(db));
     const id = 'marker-id';
-    await spied.loadGraph(graphOf([node(id, 'Procedure', { title: INJECTION })]));
+    await spied.loadGraph(graphOf([node(id, 'Procedure', { title: INJECTION })]), directions);
     await spied.getNode(id);
     await spied.neighbors(id, 'marker-relation', 'in');
     await spied.subgraph(id);
@@ -465,6 +952,30 @@ function graphLoad(openEmpty: () => Promise<Db>): void {
       }
     });
 
+    test('#81 AC-3: the status follows the directions of the vocabulary in --graph', async () => {
+      const dir = mkdtempSync(join(tmpdir(), 'ventanilla-graph-'));
+      try {
+        cpSync(fileURLToPath(GRAPH), dir, { recursive: true });
+        const vocabulary = join(dir, 'vocabulary.yaml');
+        const text = readFileSync(vocabulary, 'utf8');
+        const flipped = text.replace(
+          /(- name: part_of\n[\s\S]*?propagation: )target_to_source/,
+          '$1source_to_target',
+        );
+        expect(flipped).not.toBe(text);
+        writeFileSync(vocabulary, flipped);
+        expect(await run('--graph', dir)).toMatchObject({ exitCode: 0, stderr: '' });
+        const article = 'rd-84-1996-art-32';
+        const norm = seed.edges.find((e) => e.from === article && e.type === 'part_of')!.to;
+        const { graph, observations } = postgresStore(db);
+        await observations.record(seen(byId(seed, article)));
+        // In the repo, the norm affects its article; here it is the other way round.
+        expect((await graph.getNode(norm))?.status).toBe('needs_review');
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    });
+
     test('AC-1: --graph loads the named directory', async () => {
       const dir = mkdtempSync(join(tmpdir(), 'ventanilla-graph-'));
       try {
@@ -488,6 +999,10 @@ function graphLoad(openEmpty: () => Promise<Db>): void {
 
 describe('AC-10: in-memory adapter', () => {
   contract(async () => createMemoryGraph());
+  observationContract(async () => {
+    const graph = createMemoryGraph();
+    return { graph, observations: createMemoryObservations(graph) };
+  });
 });
 
 describe('AC-10: PostgreSQL adapter on PGlite', () => {
@@ -498,6 +1013,7 @@ describe('AC-10: PostgreSQL adapter on PGlite', () => {
     return db;
   };
   contract(async () => createPostgresGraph(await open()));
+  observationContract(async () => postgresStore(await open()));
   postgres(open);
   graphLoad(async () => {
     await emptySchema(pglite);
@@ -505,7 +1021,7 @@ describe('AC-10: PostgreSQL adapter on PGlite', () => {
   });
   sourceCache(async () => {
     const db = await open();
-    await createPostgresGraph(db).loadGraph(small());
+    await createPostgresGraph(db).loadGraph(small(), directions);
     return createPostgresSourceCache(db);
   });
   sourceRows(open);
@@ -537,10 +1053,11 @@ describe.skipIf(!SERVER)('AC-10: PostgreSQL adapter on a real server', () => {
     return db;
   };
   contract(async () => createPostgresGraph(await open()));
+  observationContract(async () => postgresStore(await open()));
   postgres(open);
   sourceCache(async () => {
     const db = await open();
-    await createPostgresGraph(db).loadGraph(small());
+    await createPostgresGraph(db).loadGraph(small(), directions);
     return createPostgresSourceCache(db);
   });
   sourceRows(open);
@@ -649,6 +1166,9 @@ describe('AC-4: PostgreSQL host access on PGlite', () => {
       },
       transaction: async () => {
         throw new Error('one statement needs no transaction');
+      },
+      session: async () => {
+        throw new Error('one statement needs no session');
       },
     });
     const now = new Date('2026-03-02T12:00:00.000Z');
@@ -816,7 +1336,7 @@ function sourceRows(open: () => Promise<Db>): void {
 
   test('AC-1: a new hash is a new row, a known one moves its last time seen forwards only', async () => {
     const db = await open();
-    await createPostgresGraph(db).loadGraph(small());
+    await createPostgresGraph(db).loadGraph(small(), directions);
     const cache = createPostgresSourceCache(db);
     const seen = async () =>
       (
@@ -938,6 +1458,7 @@ function readSourceCommand(open: () => Promise<Db>): void {
           pointed('moved', 'https://pages.example/moved', 'page'),
           pointed('mirror', HTML, 'page', { fallback_url: 'https://mirror.example/a' }),
         ]),
+        directions,
       );
     });
 
@@ -1005,6 +1526,16 @@ function readSourceCommand(open: () => Promise<Db>): void {
       expect(second).toMatchObject({ exitCode: 0, stderr: '' });
       expect(output(second.stdout)).toEqual({ ...miss, cache: 'cache: hit (0 ms)' });
       expect(requests.length).toBe(sent);
+    });
+
+    test('#81 AC-4: read-source prints the effective status', async () => {
+      await createPostgresObservations(db).record(
+        seen(pointed('guide', HTML, ZONE.locator), { status: 'link_degraded' }),
+      );
+      const result = await run(['read-source', 'guide']);
+      expect(output(result.stdout).verified).toBe(
+        'last_verified: 2026-02-01 · status: link_degraded',
+      );
     });
 
     test('AC-5: a node with no date says never', async () => {
@@ -1130,3 +1661,82 @@ function readSourceCommand(open: () => Promise<Db>): void {
     });
   });
 }
+
+describe.skipIf(!SERVER)('the lock of a watch job on a real server', () => {
+  const schema = `lock_${randomUUID().replaceAll('-', '')}`;
+  const holder = `holder_${schema}`.slice(0, 63);
+  const options = `-c search_path=${schema}`;
+  let pools: Pool[] = [];
+
+  beforeAll(async () => {
+    pools = [holder, 'other'].map((application_name) => {
+      const pool = new Pool({ connectionString: SERVER, options, application_name });
+      pool.on('error', () => {});
+      return pool;
+    });
+    await pools[1]!.query(`create schema ${schema}`);
+  });
+
+  afterAll(async () => {
+    try {
+      await pools[1]?.query(`drop schema if exists ${schema} cascade`);
+    } finally {
+      for (const pool of pools) await pool.end();
+    }
+  });
+
+  test('#87 AC-3: the lock refuses the second pool and ends with the connection that held it', async () => {
+    const [first, second] = pools as [Pool, Pool];
+    let now = Date.parse('2027-01-10T12:00:00.000Z');
+    let held: { reached: () => void; released: Promise<void> } | undefined;
+    const run = (pool: Pool, argv: string[]) =>
+      runCli(argv, {
+        env: {},
+        // The deadline of a request never comes; a shorter wait passes at once, and the time with it.
+        clock: {
+          now: () => new Date(now),
+          sleep: (ms) => {
+            if (ms >= 10_000) return new Promise<void>(() => {});
+            now += ms;
+            return Promise.resolve();
+          },
+        },
+        transport: async () => {
+          const gate = held;
+          held = undefined;
+          if (gate) {
+            gate.reached();
+            await gate.released;
+          }
+          return { status: 404, headers: new Headers(), body: (async function* () {})() };
+        },
+        connect: async () => ({ db: pgDb(pool), close: async () => {} }),
+      });
+    expect(await run(second, ['graph', 'load'])).toMatchObject({ exitCode: 0, stderr: '' });
+
+    let release!: () => void;
+    const released = new Promise<void>((resolve) => (release = resolve));
+    const reached = new Promise<void>((resolve) => (held = { reached: resolve, released }));
+    const holding = run(first, ['watch', 'links']);
+    await reached;
+    expect(await run(second, ['watch', 'links'])).toEqual({
+      exitCode: 1,
+      stdout: '',
+      stderr: 'watch links is already running in another process: nothing was run\n',
+    });
+
+    // The connection dies: nothing unlocks.
+    const { rows } = await second.query(
+      `select pg_terminate_backend(l.pid) as ended from pg_locks l
+         join pg_stat_activity a on a.pid = l.pid
+        where l.locktype = 'advisory' and a.application_name = $1`,
+      [holder],
+    );
+    expect(rows).toEqual([{ ended: true }]);
+    await expect
+      .poll(async () => (await run(second, ['watch', 'links'])).exitCode, { timeout: 10_000 })
+      .toBe(0);
+    release();
+    await holding;
+  });
+});

@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, test } from 'vitest';
+import { loadWatchConfig } from '../src/config.ts';
 import { loadConfig } from '../src/index.ts';
 
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
@@ -29,20 +30,20 @@ function block(lines: string[], key: string): string[] {
   return end < 0 ? rest : rest.slice(0, end);
 }
 
-// The variables that `loadConfig` reads, with the two that only the tools read.
+// The variables that `loadConfig` and `loadWatchConfig` read, with the two that only the tools read.
 function variables(): string[] {
   const names = new Set<string>();
-  loadConfig(
-    new Proxy<Record<string, string | undefined>>(
-      {},
-      {
-        get: (_, name) => {
-          names.add(String(name));
-          return undefined;
-        },
+  const env = new Proxy<Record<string, string | undefined>>(
+    {},
+    {
+      get: (_, name) => {
+        names.add(String(name));
+        return undefined;
       },
-    ),
+    },
   );
+  loadConfig(env);
+  loadWatchConfig(env);
   return [...names, 'VENTANILLA_DB_PORT', 'TEST_DATABASE_URL'];
 }
 
@@ -98,7 +99,9 @@ describe('AC-5: .env.example', () => {
       expect(value !== '' || (lines[at - 1] ?? '').startsWith('#'), name).toBe(true);
       // A value given for a variable of the configuration is its default.
       if (value !== '' && !['VENTANILLA_DB_PORT', 'TEST_DATABASE_URL'].includes(name)) {
-        expect(loadConfig({ [name]: value.split(/\s+#/)[0] }), name).toEqual(config);
+        const given = { [name]: value.split(/\s+#/)[0] };
+        expect(loadConfig(given), name).toEqual(config);
+        expect(loadWatchConfig(given), name).toEqual(loadWatchConfig({}));
       }
     }
     for (const [, password] of read('.env.example').matchAll(/postgres(?:ql)?:\/\/[^:\s]+:([^@\s]+)@/g)) {
@@ -211,5 +214,175 @@ describe('AC-8: README.md documents read-source', () => {
       .filter((line) => line.startsWith('| `SOURCE_'));
     expect(rows).toHaveLength(4);
     for (const row of rows) expect(row.split('|')[3]).toContain('read-source');
+  });
+});
+
+const DOCKERFILE = 'deploy/watch.Dockerfile';
+
+// The instructions of the Dockerfile, without comments and with continued lines joined.
+const instructions = (): string[] =>
+  read(DOCKERFILE)
+    .replace(/^\s*#.*$/gm, '')
+    .replace(/\\\n/g, ' ')
+    .split('\n')
+    .map((line) => line.trim().replace(/\s+/g, ' '))
+    .filter((line) => line !== '');
+
+// The source paths of every COPY, without `./` and a final slash.
+const copied = (): string[] =>
+  instructions()
+    .filter((line) => line.startsWith('COPY '))
+    .flatMap((line) =>
+      line
+        .split(' ')
+        .slice(1)
+        .filter((word) => !word.startsWith('--'))
+        .slice(0, -1),
+    )
+    .map((path) => path.replace(/^\.\//, '').replace(/\/$/, ''));
+
+const watchService = (): string[] => block(yaml('deploy/compose.dev.yaml'), 'watch');
+const unquoted = (lines: string[]): string => lines.join('\n').replace(/["']/g, '');
+
+describe('#87 the watch image and its service', () => {
+  test('#87 AC-5: the image is pinned, is not root and gets the stop signal itself', () => {
+    const lines = instructions();
+    expect(lines.filter((line) => line.startsWith('FROM '))).toEqual([
+      'FROM node:24.24.0-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f',
+    ]);
+    expect(lines.filter((line) => line.startsWith('USER ')).at(-1)).toBe('USER node');
+    const command = lines.filter((line) => line.startsWith('CMD ')).at(-1) ?? 'CMD []';
+    expect(JSON.parse(command.slice(4))).toEqual(['node', 'apps/api/bin/ventanilla.ts', 'watch', 'daily']);
+    expect(lines.filter((line) => line.startsWith('ENTRYPOINT '))).toEqual([]);
+  });
+
+  test('#87 AC-5: the service watch is behind its profile and runs after a healthy db', () => {
+    const lines = yaml('deploy/compose.dev.yaml');
+    const service = watchService();
+    const text = unquoted(service);
+    expect(lines.findIndex((line) => line === '  watch:')).toBeGreaterThan(
+      lines.findIndex((line) => line === '  db:'),
+    );
+    expect(text).toMatch(/^ *image: ventanilla-watch$/m);
+    expect(text).toMatch(/^ *container_name: ventanilla-watch$/m);
+    expect(text).toMatch(/^ *profiles: (\[watch\]|\n *- watch)$/m);
+    expect(unquoted(block(service, 'build'))).toMatch(/context: \.\.$/m);
+    expect(unquoted(block(service, 'build'))).toMatch(/dockerfile: deploy\/watch\.Dockerfile$/m);
+    expect(unquoted(block(block(service, 'depends_on'), 'db'))).toContain('condition: service_healthy');
+    expect(text).toContain(
+      'node apps/api/bin/ventanilla.ts graph load && exec node apps/api/bin/ventanilla.ts watch daily',
+    );
+    expect(unquoted(block(lines, 'db'))).not.toContain('profiles');
+  });
+
+  test('#87 AC-5: the service holds only the development credentials', () => {
+    const service = watchService();
+    const environment = block(service, 'environment').map((line) => line.trim().replace(/["']/g, ''));
+    const url = new URL(DEFAULT_URL.href);
+    url.host = 'db:5432';
+    expect([...environment].sort()).toEqual([
+      `DATABASE_URL: ${url.href}`,
+      'WATCH_DAILY_AT: ${WATCH_DAILY_AT:-01:30}',
+      'WATCH_GITHUB_REPO: ${WATCH_GITHUB_REPO:-}',
+      'WATCH_GITHUB_TOKEN: ${WATCH_GITHUB_TOKEN:-}',
+      'WATCH_REPORT_DIR: /reports',
+    ]);
+    expect(unquoted(service)).not.toMatch(/^ *(env_file|secrets|ports|restart):/m);
+  });
+
+  test('#87 AC-6: the reports go to a named volume that the user of the image can write', () => {
+    expect(unquoted(block(watchService(), 'volumes'))).toMatch(/^ *- ventanilla-reports:\/reports$/m);
+    const lines = yaml('deploy/compose.dev.yaml');
+    const top = lines.slice(lines.indexOf('volumes:'));
+    expect(block(top, 'ventanilla-reports').map((line) => line.trim())).toContain(
+      'name: ventanilla-reports',
+    );
+    const docker = instructions();
+    expect(docker).toContain('WORKDIR /app');
+    const owned = docker.findIndex((line) => /^RUN .*\/reports.*chown .*node:node \/reports/.test(line));
+    expect(owned).toBeGreaterThanOrEqual(0);
+    expect(owned).toBeLessThan(docker.indexOf('USER node'));
+  });
+
+  test('#87 AC-6: .env.example lists the variables of the watch jobs', () => {
+    expect(variables()).toEqual(expect.arrayContaining(['WATCH_DAILY_AT', 'WATCH_REPORT_DIR']));
+    const example = read('.env.example');
+    expect(example).toMatch(/^WATCH_DAILY_AT=01:30$/m);
+    expect(example).toMatch(/^#[^\n]*\n# ?WATCH_REPORT_DIR=$/m);
+  });
+
+  test('#87 AC-6: the image has the code, the graph, the manual checks and the migrations', () => {
+    // The migrations are under apps/api.
+    expect(copied()).toEqual(
+      expect.arrayContaining(['apps', 'packages', 'graph', 'docs/sources/manual-checks.yaml']),
+    );
+  });
+
+  test('#87 AC-8: the build leaves out the files of the host and installs for production', () => {
+    const ignored = read('.dockerignore')
+      .split('\n')
+      .map((line) => line.trim());
+    expect(ignored).toEqual(expect.arrayContaining(['.git', '**/node_modules', '**/.env*']));
+    expect(ignored.filter((line) => line.startsWith('!'))).toEqual([]);
+    const installs = instructions().filter((line) => line.includes('pnpm install'));
+    expect(installs).toHaveLength(1);
+    expect(installs[0]).toContain('--frozen-lockfile');
+    expect(installs[0]).toMatch(/--prod\b/);
+  });
+});
+
+describe('#90 the notices as issues', () => {
+  const NAMES = ['WATCH_GITHUB_REPO', 'WATCH_GITHUB_TOKEN'];
+
+  test('#90 AC-13: .env.example lists both variables with a comment and no value', () => {
+    const example = read('.env.example');
+    for (const name of NAMES) {
+      expect(example).toMatch(new RegExp(`^#[^\\n]*\\n# ?${name}=$`, 'm'));
+    }
+  });
+
+  test('#90 AC-13: the service watch takes both from the environment, empty by default', () => {
+    const environment = block(watchService(), 'environment').map((line) =>
+      line.trim().replace(/["']/g, ''),
+    );
+    expect(environment).toEqual(
+      expect.arrayContaining(NAMES.map((name) => `${name}: \${${name}:-}`)),
+    );
+  });
+
+  test('#90 AC-13: README.md has a row for each variable', () => {
+    const lines = read('README.md').split('\n');
+    for (const name of NAMES) {
+      expect(lines.filter((line) => line.startsWith(`| \`${name}\``)).length, name).toBe(1);
+    }
+  });
+
+  test('#90 AC-13: docs/watch/README.md has a section on the issues and keeps the rest', () => {
+    const document = read('docs/watch/README.md');
+    expect(document).toMatch(/^## Manual verification$/m);
+    const section = (document.split(/^## Notices as issues$/m)[1] ?? '')
+      .split(/^## /m)[0]!
+      .replace(/\s+/g, ' ');
+    for (const part of [
+      /WATCH_GITHUB_REPO/,
+      /WATCH_GITHUB_TOKEN/,
+      /fine-grained/i,
+      /this repository only|only this repository/i,
+      /read and write/i,
+      /never/i,
+      /public/i,
+      /e-?mail/i,
+      /own activity/i,
+      /expire/i,
+      /every day/i,
+      /another day/i,
+      /second issue/i,
+      /project board/i,
+      /--against/,
+      /--summary/,
+      /separate database/i,
+    ]) {
+      expect(part.test(section), String(part)).toBe(true);
+    }
   });
 });

@@ -50,13 +50,31 @@ export const SCHEMA_POLICY: Readonly<Record<string, TablePolicy>> = {
   variables: {
     columns: { id: 'metadata', position: 'metadata', fields: 'metadata' },
   },
-  observed_status: {
+  observations: {
     columns: {
+      id: 'metadata',
       node: 'metadata',
+      url: 'pointer',
+      locator: 'pointer',
       status: 'observed_status',
+      cause: 'observed_status',
       reason: 'observed_status',
+      effective_date: 'observed_status',
       observed_at: 'observed_status',
+      last_verified: 'metadata',
+      target: 'pointer',
     },
+  },
+  derived_statuses: {
+    columns: {
+      observation: 'metadata',
+      node: 'metadata',
+      last_verified: 'metadata',
+      settled: 'observed_status',
+    },
+  },
+  propagation: {
+    columns: { relation: 'metadata', direction: 'metadata' },
   },
   source_fingerprints: {
     columns: {
@@ -88,6 +106,53 @@ export const SCHEMA_POLICY: Readonly<Record<string, TablePolicy>> = {
       robots_expires_at: 'metadata',
     },
     expiry: 'robots_expires_at',
+  },
+  link_counts: {
+    columns: {
+      url: 'pointer',
+      locator: 'pointer',
+      outcome: 'metadata',
+      times: 'metadata',
+      counted_at: 'fingerprint',
+      content_hash: 'fingerprint',
+      same_hash: 'metadata',
+      hash_since: 'fingerprint',
+    },
+  },
+  link_baselines: {
+    columns: {
+      node: 'metadata',
+      url: 'pointer',
+      locator: 'pointer',
+      content_hash: 'fingerprint',
+      last_verified: 'metadata',
+      varying: 'metadata',
+    },
+  },
+  host_outages: {
+    columns: { host: 'metadata', times: 'metadata', counted_at: 'metadata' },
+  },
+  notice_keys: {
+    columns: {
+      node: 'metadata',
+      url: 'pointer',
+      locator: 'pointer',
+      status: 'observed_status',
+      cause: 'observed_status',
+      observed_at: 'observed_status',
+      last_verified: 'metadata',
+      lifted: 'observed_status',
+    },
+  },
+  watch_runs: {
+    columns: {
+      id: 'metadata',
+      job: 'metadata',
+      started_at: 'metadata',
+      ended_at: 'metadata',
+      failed: 'metadata',
+      notice_failed: 'metadata',
+    },
   },
   schema_migrations: {
     columns: { name: 'metadata', checksum: 'fingerprint' },

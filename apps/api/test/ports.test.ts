@@ -1,4 +1,4 @@
-import type { ModelEdge, ModelNode } from '@ventanilla/graph-schema';
+import type { ModelEdge, ModelNode, Propagation } from '@ventanilla/graph-schema';
 import type { PathGraph } from '@ventanilla/path';
 import { expect, test } from 'vitest';
 import {
@@ -7,6 +7,7 @@ import {
   type Direction,
   type GraphPort,
   type Neighbor,
+  type ObservationsPort,
   type SourceError,
   type SourcePointer,
   type SourceReaderPort,
@@ -28,8 +29,15 @@ same<
   >
 >(true);
 same<Equals<GraphPort['subgraph'], (procedureId: string) => Promise<PathGraph>>>(true);
-same<Equals<GraphPort['loadGraph'], (graph: PathGraph) => Promise<void>>>(true);
-same<Equals<keyof GraphPort, 'getNode' | 'neighbors' | 'subgraph' | 'loadGraph'>>(true);
+same<
+  Equals<
+    Parameters<GraphPort['loadGraph']>,
+    [graph: PathGraph, directions: Readonly<Record<string, Propagation>>]
+  >
+>(true);
+same<Equals<ReturnType<GraphPort['loadGraph']>, Promise<void>>>(true);
+same<Equals<keyof GraphPort, 'getNode' | 'neighbors' | 'subgraph' | 'loadGraph' | 'statusOf'>>(true);
+same<Equals<keyof ObservationsPort, 'record' | 'lift' | 'list'>>(true);
 same<Equals<SourcePointer, { url: string; locator: string }>>(true);
 same<
   Equals<
@@ -58,6 +66,7 @@ const graph: GraphPort = {
   neighbors: async () => [],
   subgraph: async () => ({ nodes: [], edges: [], variables: [], graph_version: 'v0' }),
   loadGraph: async () => {},
+  statusOf: async () => undefined,
 };
 
 const reader: SourceReaderPort = {

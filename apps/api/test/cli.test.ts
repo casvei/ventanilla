@@ -89,13 +89,27 @@ describe('AC-2: refusals', () => {
   });
 });
 
+describe('#87: the usage', () => {
+  test.each([
+    ['#87 AC-9: a bare watch', ['watch']],
+    ['#87 AC-9: watch daily with an argument', ['watch', 'daily', 'now']],
+    ['#87 AC-9: watch daily with an option', ['watch', 'daily', '--date', '2027-01-10']],
+  ])('%s prints the usage, which lists watch daily', async (_, argv) => {
+    const result = await run(argv);
+    expect(result).toMatchObject({ exitCode: 1, stdout: '', connections: 0 });
+    expect(lines(result.stderr)).toHaveLength(1);
+    expect(result.stderr).toContain('pnpm ventanilla watch daily');
+    expect(result.stderr).toContain('pnpm ventanilla watch status');
+  });
+});
+
 describe('AC-1: what was opened is closed', () => {
   test('also when the migration fails', async () => {
     let closed = 0;
     const fail = async (): Promise<never> => {
       throw new Error('permission denied for schema public');
     };
-    const db: Db = { query: fail, exec: fail, transaction: fail };
+    const db: Db = { query: fail, exec: fail, transaction: fail, session: fail };
     const result = await runCli(['graph', 'load'], {
       transport: noTransport,
       env: {},

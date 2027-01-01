@@ -34,6 +34,7 @@ const emptyDb = (): Db => {
     query: async () => ({ rows: [] }),
     exec: async () => {},
     transaction: (run) => run(db),
+    session: (run) => run(db.query),
   };
   return db;
 };

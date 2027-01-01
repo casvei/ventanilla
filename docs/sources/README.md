@@ -51,7 +51,7 @@ Failure: `ok` is `false`, with `code`, `url` and `detail`. `detail` is a message
 | `timeout` | No answer within `SOURCE_TIMEOUT_MS`, or the next slot is after the deadline | `no answer within 10000 ms`; `the next slot is after the deadline` |
 | `blocked_by_robots` | robots.txt disallows the URL, or the request falls outside the Visit-time hours | `disallowed by robots.txt`; `outside the Visit-time window 0100-0645 GMT` |
 | `zone_not_found` | The locator or the zone is not there | `the pointer names no law and no block`; `the law or the block does not exist`; `the first version comes into force on 2028-03-15`; `the locator is not page, css: or heading:`; `no heading matches the text`; `nothing follows the heading`; `the heading is empty`; `the selector is empty`; `the selector cannot be parsed`; `no element matches the selector`; `the matched element has no text` |
-| `too_large` | The body is over `SOURCE_MAX_BYTES` | `over 5242880 bytes` |
+| `too_large` | The body is over `SOURCE_MAX_BYTES` | `over 16777216 bytes` |
 
 ## Cache
 
@@ -68,7 +68,7 @@ Failure: `ok` is `false`, with `code`, `url` and `detail`. `detail` is a message
 ## Fingerprints
 
 - `content_hash` is the fingerprint of a text: equal texts have equal hashes. The `v1:` prefix names the hash scheme.
-- Each successful read, cache hits included, stores the node, its pointer and the hash in `source_fingerprints`, with the first and last time seen. The last time seen never goes backwards. Errors are not stored. Nothing in the code compares fingerprints yet.
+- Each successful read, cache hits included, stores the node, its pointer and the hash in `source_fingerprints`, with the first and last time seen. The last time seen never goes backwards. Errors are not stored. The link watch compares the fingerprints of its own readings ([contract](../watch/README.md)); those stored by `read-source` are only recorded.
 - The fingerprint changes when the text changes, including changes without a change of content:
   - BOE: the version is chosen by today's date, so the fingerprint changes on the day a version comes into force, with no change to the version's text.
   - A zone that contains a changing value, such as a date or a counter.
@@ -93,7 +93,7 @@ Every request, the BOE API included, follows these rules for its host.
 - Redirects: 301, 302, 303, 307 and 308 with a `Location` are followed by the reader. More than five gives `unavailable`.
 - Each hop must be `https`, without credentials or a port, on a declared host: the host of a node's `url` or `fallback_url`. Each hop has its own robots.txt check and pace slot.
 - `SOURCE_TIMEOUT_MS` (default 10000) limits each source request: the robots.txt request, the redirects and the wait for the slot, together.
-- `SOURCE_MAX_BYTES` (default 5242880, that is 5 MiB) is the largest page or API body. A larger one is `too_large`. robots.txt is limited to 2 MiB, and larger gives `unavailable`.
+- `SOURCE_MAX_BYTES` (default 16777216, that is 16 MiB) is the largest page or API body. A larger one is `too_large`. The largest official page measured weighs 9,991,168 bytes (2026-12-30); the limit leaves room for it to grow, and it still bounds the memory of one read: reading that page took the process to a peak of 544 MB, and a larger page needs more. robots.txt is limited to 2 MiB, and larger gives `unavailable`.
 - Only status 200 is read from a page. Pages must be `text/html` or `application/xhtml+xml`, or have no content type. The BOE API body is parsed as XML.
 - Charset: the `Content-Type` charset; else the page's own declaration; else UTF-8.
 
@@ -121,4 +121,4 @@ Every request, the BOE API included, follows these rules for its host.
 | `SOURCE_CACHE_TTL_SECONDS` | `21600` | Seconds an entry stays cached (six hours). |
 | `SOURCE_TIMEOUT_MS` | `10000` | Milliseconds per source request, see [limits](#redirects-and-limits). |
 | `SOURCE_MIN_INTERVAL_MS` | `1000` | Minimum milliseconds between two requests to one host. |
-| `SOURCE_MAX_BYTES` | `5242880` | Largest page or API body accepted, in bytes. |
+| `SOURCE_MAX_BYTES` | `16777216` | Largest page or API body accepted, in bytes. |

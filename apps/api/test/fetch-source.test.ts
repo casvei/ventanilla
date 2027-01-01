@@ -355,6 +355,26 @@ describe('AC-6: size limit', () => {
     expect(pages()[0]?.chunks).toBe(3);
     expect(pages()[0]?.released).toBe(true);
   });
+
+  // The default limit, 16 MiB, in chunks of 1 MiB that share one buffer.
+  const chunk = bytes(MiB);
+  const sixteen = Array.from({ length: 16 }, () => chunk);
+
+  test('size limit AC-3: by default a page of exactly 16777216 bytes is read whole', async () => {
+    const { read } = setup({ [PAGE]: { body: sixteen } });
+    const result = await read(PAGE);
+    expect(result.ok ? result.body.length : result.detail).toBe(16_777_216);
+  });
+
+  test('size limit AC-3: by default one byte more is too_large', async () => {
+    const { read } = setup({ [PAGE]: { body: [...sixteen, chunk.subarray(0, 1)] } });
+    const result = await read(PAGE);
+    // Primitives only: a wrong success would carry 16 MiB into the failure message.
+    expect(result.ok ? 'read' : [result.code, result.detail]).toEqual([
+      'too_large',
+      'over 16777216 bytes',
+    ]);
+  });
 });
 
 describe('AC-7: unavailable', () => {

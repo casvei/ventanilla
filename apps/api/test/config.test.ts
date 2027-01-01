@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
+import { loadWatchConfig } from '../src/config.ts';
 import { loadConfig, type Config } from '../src/index.ts';
 
 const DATABASE_URL = 'postgres://ventanilla:ventanilla@localhost:55432/ventanilla';
@@ -6,7 +7,7 @@ const DEFAULTS = {
   SOURCE_CACHE_TTL_SECONDS: 21600,
   SOURCE_TIMEOUT_MS: 10000,
   SOURCE_MIN_INTERVAL_MS: 1000,
-  SOURCE_MAX_BYTES: 5242880,
+  SOURCE_MAX_BYTES: 16777216,
 };
 const NUMBERS = Object.keys(DEFAULTS) as (keyof typeof DEFAULTS)[];
 
@@ -74,5 +75,70 @@ describe('AC-5: loadConfig', () => {
       expect(message).toContain(name);
       expect(message).not.toContain(value);
     });
+  });
+});
+
+describe('the issue channel of loadWatchConfig', () => {
+  const TOKEN = 'invented-token-for-tests';
+  const REPO = 'example-owner/example.repo_1';
+  const github = (env: Record<string, string>): unknown =>
+    (loadWatchConfig(env) as { github?: unknown }).github;
+  const messageOf = (env: Record<string, string>): string => {
+    try {
+      loadWatchConfig(env);
+      return '';
+    } catch (error) {
+      return (error as Error).message;
+    }
+  };
+
+  test('#90 AC-2: the repository and the token are returned', () => {
+    expect(github({ WATCH_GITHUB_REPO: REPO, WATCH_GITHUB_TOKEN: TOKEN })).toEqual({
+      repo: REPO,
+      token: TOKEN,
+    });
+  });
+
+  test('#90 AC-2: without a token the channel is off, and both variables are still read', () => {
+    const off: Record<string, string>[] = [{}, { WATCH_GITHUB_TOKEN: '' }, { WATCH_GITHUB_REPO: 'malformed' }];
+    for (const env of off) {
+      const read = new Set<string>();
+      const config = loadWatchConfig(
+        new Proxy<Record<string, string>>(env, {
+          get: (target, name) => {
+            read.add(String(name));
+            return target[String(name)];
+          },
+        }),
+      );
+      expect(config).not.toHaveProperty('github');
+      expect([...read]).toEqual(expect.arrayContaining(['WATCH_GITHUB_REPO', 'WATCH_GITHUB_TOKEN']));
+    }
+  });
+
+  test.each(['', 'zq7-only', 'zq7/b/c', '/zq7', 'zq7/', 'zq_7/name', 'zq7/.', 'zq7/..', 'zq7/na me', 'zq7/name?x'])(
+    '#90 AC-2: with a token the repository "%s" is refused by name, without values',
+    (repo) => {
+      const message = messageOf({ WATCH_GITHUB_REPO: repo, WATCH_GITHUB_TOKEN: TOKEN });
+      expect(message).toContain('WATCH_GITHUB_REPO');
+      expect(message).not.toContain(TOKEN);
+      if (repo !== '') expect(message).not.toContain(repo);
+    },
+  );
+
+  test.each(['zq7 x', 'zq7\nx', 'zq7\u00e9x', 'zq7x\t'])(
+    '#90 AC-2: the token %j is refused naming its variable only',
+    (token) => {
+      const message = messageOf({ WATCH_GITHUB_REPO: REPO, WATCH_GITHUB_TOKEN: token });
+      expect(message).toContain('WATCH_GITHUB_TOKEN');
+      expect(message).not.toContain('zq7');
+      expect(message).not.toContain(REPO);
+    },
+  );
+
+  test('#90 AC-2: loadConfig reads neither variable', () => {
+    const env = { WATCH_GITHUB_REPO: 'malformed', WATCH_GITHUB_TOKEN: TOKEN };
+    expect(loadConfig(env)).toEqual(loadConfig({}));
+    expect(github({ WATCH_GITHUB_REPO: REPO, WATCH_GITHUB_TOKEN: TOKEN })).toBeDefined();
   });
 });

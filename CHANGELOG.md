@@ -4,6 +4,30 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.3.0] - 2027-01-01
+
+### Added
+- feat: link checker, one classified reading of a pointer
+- feat: propagation and effective status as pure functions
+- feat: observation store and effective status in GraphPort
+- feat: link watch job with confirmation, host outages and recovery
+- feat: watch run summary and notifier (file, standard output)
+- feat: ventanilla watch links and the simulated server
+- feat: ventanilla watch boe, daily summary against the linked articles
+- feat: daily watch schedule and compose service
+- feat: watch notices as a repository issue
+- feat: ventanilla watch status, first real pass and watch docs
+
+### Fixed
+- fix: accept official pages of up to 16 MiB
+
+### Changed
+- ci: check the pointers a pull request adds or changes
+- test: do not depend on the text of the release files
+
+### Contract changes
+- contract changes: unavailable (the API was not analysed for this release)
+
 ## [0.2.1] - 2026-12-29
 
 ### Changed

@@ -14,7 +14,8 @@
     "@ventanilla/path": "workspace:*",
     "cheerio": "^1.2.0",
     "pg": "^8.23.1",
-    "robots-parser": "^3.1.2"
+    "robots-parser": "^3.1.2",
+    "yaml": "^2.9.1"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.4",

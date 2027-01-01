@@ -1,7 +1,10 @@
 import type { ModelEdge, ModelNode } from '@ventanilla/graph-schema';
 import { subgraphFor, type PathGraph } from '@ventanilla/path';
-import type { GraphPort } from '../../ports/graph.ts';
+import { reloaded, statusFrom, withStatus, type Directions } from '../../app/observations.ts';
+import { dependentsOf } from '../../app/propagation.ts';
+import type { Cause, GraphPort } from '../../ports/graph.ts';
 import type { Db } from './db.ts';
+import { readTracked, saveReloaded, toCause, type CauseRow } from './observation-rows.ts';
 
 type Row = Record<string, unknown> & { fields: Record<string, unknown> };
 type Variable = PathGraph['variables'][number];
@@ -50,12 +53,27 @@ const toNode = (row: Row): ModelNode =>
     ),
   }) as ModelNode;
 
+// The observations that reach the node `n`, read in the same statement as the node.
+const WITH_CAUSES = `to_jsonb(n) || jsonb_build_object('causes', (
+  select coalesce(jsonb_agg(to_jsonb(o) order by o.id), '[]')
+    from observations o
+   where o.node = n.id
+      or exists (select 1 from derived_statuses d
+                  where d.observation = o.id and d.node = n.id and not d.settled)))`;
+
+type ReadRow = Row & { causes: CauseRow[] };
+
+const causesOf = (row: ReadRow): Cause[] => row.causes.map(toCause);
+const readNode = (row: ReadRow): ModelNode => withStatus(toNode(row), causesOf(row));
+
 const toEdge = (row: Row): ModelEdge =>
   ({ ...row.fields, from: row.source, type: row.type, to: row.target }) as ModelEdge;
 
 const toVariable = (row: Row): Variable => ({ id: row.id, ...row.fields }) as Variable;
 
-async function loadGraph(db: Db, graph: PathGraph): Promise<void> {
+async function loadGraph(db: Db, graph: PathGraph, directions: Directions): Promise<void> {
+  // Refuses an edge without a direction, also when nothing is observed.
+  dependentsOf(graph.edges, directions, []);
   const nodes = JSON.stringify(graph.nodes.map(nodeRow));
   const edges = JSON.stringify(
     graph.edges.map(({ from, type, to, ...fields }, position) => ({
@@ -78,6 +96,15 @@ async function loadGraph(db: Db, graph: PathGraph): Promise<void> {
        set graph_version = excluded.graph_version, loaded_at = now()`,
       [graph.graph_version],
     );
+    // Before the nodes change: what was observed goes with a deleted node.
+    const observations = await readTracked(tx);
+    const { rows: previous } = await tx.query<Row>('select * from nodes');
+    await tx.query('delete from propagation');
+    await tx.query(
+      `insert into propagation (relation, direction)
+       select key, value from jsonb_each_text($1::jsonb)`,
+      [JSON.stringify(directions)],
+    );
     await tx.query('delete from edges');
     // Nodes that stay are updated, not replaced: deleting one would delete what was observed.
     await tx.query(
@@ -99,6 +126,7 @@ async function loadGraph(db: Db, graph: PathGraph): Promise<void> {
          from jsonb_to_recordset($1::jsonb) as r(id text, position integer, fields jsonb)`,
       [variables],
     );
+    await saveReloaded(tx, reloaded(observations, previous.map(toNode), graph, directions));
   });
 }
 
@@ -111,32 +139,45 @@ export async function sourceHosts(db: Db): Promise<Set<string>> {
   return new Set(hosts.filter((host) => host !== undefined));
 }
 
+async function readRow(db: Db, id: string): Promise<ReadRow | undefined> {
+  const { rows } = await db.query<{ node: ReadRow }>(
+    `select ${WITH_CAUSES} as node from nodes n where n.id = $1`,
+    [id],
+  );
+  return rows[0]?.node;
+}
+
 export function createPostgresGraph(db: Db): GraphPort {
   return {
-    loadGraph: (graph) => loadGraph(db, graph),
+    loadGraph: (graph, directions) => loadGraph(db, graph, directions),
 
     async getNode(id) {
-      const { rows } = await db.query<Row>('select * from nodes where id = $1', [id]);
-      return rows[0] && toNode(rows[0]);
+      const row = await readRow(db, id);
+      return row && readNode(row);
+    },
+
+    async statusOf(id) {
+      const row = await readRow(db, id);
+      return row && statusFrom(toNode(row), causesOf(row));
     },
 
     async neighbors(id, relation, direction = 'out') {
       const [near, far] = direction === 'out' ? ['source', 'target'] : ['target', 'source'];
-      const { rows } = await db.query<{ edge: Row; node: Row }>(
-        `select to_jsonb(e) as edge, to_jsonb(n) as node
+      const { rows } = await db.query<{ edge: Row; node: ReadRow }>(
+        `select to_jsonb(e) as edge, ${WITH_CAUSES} as node
            from edges e join nodes n on n.id = e.${far}
           where e.${near} = $1 and ($2::text is null or e.type = $2)
           order by e.position`,
         [id, relation ?? null],
       );
-      return rows.map((row) => ({ edge: toEdge(row.edge), node: toNode(row.node) }));
+      return rows.map((row) => ({ edge: toEdge(row.edge), node: readNode(row.node) }));
     },
 
     async subgraph(procedureId) {
       // One statement, so a load running at the same time cannot mix two graphs.
       const { rows } = await db.query<{
         graph_version: string | null;
-        nodes: Row[];
+        nodes: ReadRow[];
         edges: Row[];
         variables: Row[];
       }>(
@@ -147,7 +188,7 @@ export function createPostgresGraph(db: Db): GraphPort {
          )
          select
            (select graph_version from graph_meta) as graph_version,
-           (select coalesce(jsonb_agg(to_jsonb(n) order by n.position), '[]')
+           (select coalesce(jsonb_agg(${WITH_CAUSES} order by n.position), '[]')
               from nodes n join reached r on r.id = n.id) as nodes,
            (select coalesce(jsonb_agg(to_jsonb(e) order by e.position), '[]')
               from edges e join reached r on r.id = e.source) as edges,
@@ -159,7 +200,7 @@ export function createPostgresGraph(db: Db): GraphPort {
       return subgraphFor(
         {
           graph_version: found.graph_version ?? '',
-          nodes: found.nodes.map(toNode),
+          nodes: found.nodes.map(readNode),
           edges: found.edges.map(toEdge),
           variables: found.variables.map(toVariable),
         },
