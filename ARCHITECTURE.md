@@ -1,70 +1,58 @@
-# apps/api: graph store, official source reader and database audit
+# apps/api: the watch over the official sources
 
 ## What changed
 
-The release adds the workspace package under apps/api. It has a command line and no HTTP server.
+Before this release the command line could load the graph, read one source and audit the database. It now also checks whether the sources the graph points at still answer and still say the same.
 
-- **graph load** stores the graph in PostgreSQL.
-- **read-source** prints the text of the official source of a node.
-- **db:audit** checks what the database holds.
-- **check-pointers** reads the pointers that a graph change adds or modifies, without a database.
-- **watch links** and **watch boe** observe whether the sources still answer and whether the linked laws changed.
-- **watch daily** runs both once a day.
-- **watch status** prints the aggregates of the watch from the database.
-
-Around it: a development database (`deploy/compose.dev.yaml`), a CI job that runs the graph port tests on a real PostgreSQL (`.github/workflows/ci.yml`), the make smoke run against the official sources (`apps/api/smoke/sources.ts`), a cache latency bench (`apps/api/bench/cache.ts`) and the source documents (`docs/sources/README.md`, `docs/sources/measurements.md`). The release also adds two release pages under docs/releases/epics and raises the Vitest time limits.
+- **check-pointers** reads the pointers that a graph change adds or edits, without a database. A CI job (`.github/workflows/graph-pointers.yml`) runs it on pull requests that touch the graph.
+- **watch links** reads every pointer and fallback link of the loaded graph.
+- **watch boe** crosses the BOE daily summaries with the linked laws.
+- **watch daily** runs both once a day; `deploy/compose.dev.yaml` adds a service for it, built from `deploy/watch.Dockerfile`.
+- **watch status** prints the last runs, link outcomes, nodes by effective status, recent errors and manual checks.
+- A run with news writes a summary and, with a GitHub token set, opens an issue.
+- The default page size limit goes from 5 MiB to 16 MiB, because an official page of the seed graph was refused.
 
 ## Why
 
-- The graph points at official content (a url and a locator) and does not copy it. Reading a node means fetching that zone when asked.
-- Official text is kept only until it expires. What stays is a hash of each text and when it was seen.
-- The sources are third-party sites, so requests follow their robots.txt, pace and visiting hours.
-- The audit makes the no-copies rule checkable against the database itself.
+The graph points at official content and does not copy it, so a page that disappears, moves or changes makes a node wrong without anyone editing it. The watch finds this and marks the node. The curator still decides what the graph says.
 
 ## How the pieces fit
 
-### Ports, use case, adapters
+### Observed and effective status
 
-- The ports (`apps/api/src/ports/graph.ts`, `apps/api/src/ports/source-cache.ts`, `apps/api/src/ports/source-reader.ts`, `apps/api/src/ports/clock.ts`) define what the application needs.
-- The use case, `createReadSource`, depends on those ports.
-- The adapters implement them: PostgreSQL, in-memory twins, and the source readers.
-- `apps/api/test/architecture.test.ts` fails if ports or the use case import an adapter, pg, cheerio, robots-parser or a Node module, or read the system time, set a timer or call fetch directly.
-- One exception to the layout: the interface for per-host state lives in `apps/api/src/adapters/memory/host-access.ts`, not among the ports.
+- The curated status comes from the graph files. The watch only records observations: needs_review, link_degraded or unverifiable.
+- `effectiveStatus` takes the most severe of the curated and observed statuses.
+- `dependentsOf` carries needs_review to dependent nodes. The other two statuses stay on their node.
+- `GraphPort` now returns nodes with their effective status and can explain its causes. Loading a graph also takes the propagation direction of each relation type.
+- A load drops the observations that a newer verification date clears, and all observations of a node that is removed or gets another url or locator.
 
-### A read, end to end
+### The two jobs
 
-1. `createReadSource` gets the node from the graph and asks the cache.
-2. On a miss, `createSourceReader` picks a reader by the locator: `createBoeReader` for boe: locators, `createHtmlReader` for the rest.
-3. Both fetch through `createFetcher`, which keeps robots.txt and request slots per host in the database, so processes share them.
-4. The BOE reader takes the version of the block in force today in Madrid. The HTML reader takes the whole page, a CSS match or a heading section.
-5. `toText` normalises the text and `contentHash` fingerprints it. The result is marked untrusted: it is data, never instructions.
+- `createWatchLinks` reads through `LinkCheckerPort`, implemented by `createLinkChecker`. It changes a status only after repeated readings, treats a whole host being down as an outage, and lifts link failures after two good readings.
+- `createWatchBoe` reads the BOE through `createBoeChanges`. One run is enough: a repealed or annulled law, or a new version of a linked block, gives needs_review.
+- Neither job lifts needs_review. A curator does, with a newer verification date and a graph load.
 
-### The watch
+### Telling the news
 
-- The jobs (`createWatchLinks`, `createWatchBoe`) read sources through ports, and record observed statuses beside the curated ones. `createWatchSummary` tells each change once, to the reports and, with a token, to a GitHub issue.
-- `cli.ts` runs each job under a database lock, one process per job, and records each run in `watch_runs`: the job, its times and whether it or its notice failed.
-- `watch status` turns the database into counts (`app/watch-status.ts`). It takes no lock and requests nothing.
-- The link watch compares the fingerprints of its own readings. Those that `read-source` stores are only recorded.
-- The rules are in [docs/watch/README.md](docs/watch/README.md).
+- `createWatchSummary` compares observations with the notices already told, so a change is told once.
+- `createNotifier` writes to standard output and, if a report directory is set, to files. `createGithubIssueNotifier` runs after it, so the reports exist even when GitHub fails.
+- A notice that fails is sent by the next run.
+- Trial runs against a local server or a saved summary open no issue.
 
-### Storage
+### Running and storage
 
-- `apps/api/migrations/0001_initial.sql` creates the tables for the graph, observed statuses, fingerprints, the cache and per-host state.
-- `apps/api/migrations/0002_source_cache_source_url.sql` empties the cache and adds the url of the result to it.
-- `0003_observations.sql` to `0006_watch_runs.sql` add the observations, the memory of the link watch, the told notices and the runs.
-- `migrate` applies pending files and refuses one whose content changed after it was applied.
-- Expired rows are removed by `purgeExpired` whenever a command connects.
+- `apps/api/src/cli.ts` wires the adapters. Each watch job holds a database lock (`withJobLock`), so it runs in one process at a time.
+- `watchDaily` waits for the configured GMT time. It does not run on start and does not catch up on a missed day.
+- New migrations: `apps/api/migrations/0003_observations.sql` (observations), `apps/api/migrations/0004_watch_links.sql` (memory of the link watch), `apps/api/migrations/0005_notice_keys.sql` (told notices) and `apps/api/migrations/0006_watch_runs.sql` (runs).
 
-### Settings
-
-`loadConfig` reads the database URL, the cache lifetime (six hours by default), the request timeout, the minimum interval per host and the maximum body size. The file .env.example lists them; the commands do not load a .env file.
+The full rules are in `docs/watch/README.md`, and `docs/watch/first-pass.md` records how the official sites answered the first real pass.
 
 ## Limits to know
 
-- No JavaScript is run, so values that a page fills in by script are missing from the text.
-- The fingerprints that `read-source` stores are not compared.
-- `migrate` takes no lock: if two processes migrate at once, one fails and rolls back.
-- The smoke run uses the network and is not part of make harness.
+- No JavaScript is run, and text outside the zone of a pointer is not compared.
+- Content that differs on every reading never gives needs_review; the summary reports it instead.
+- The link watch compares only its own readings, not the fingerprints stored by read-source.
+- watch boe matches norms by identifier only, and the daily run looks back 15 days.
 
 <!-- generated:codemap:start -->
 
