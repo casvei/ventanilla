@@ -54,17 +54,17 @@ const toNode = (row: Row): ModelNode =>
   }) as ModelNode;
 
 // The observations that reach the node `n`, read in the same statement as the node.
-const WITH_CAUSES = `to_jsonb(n) || jsonb_build_object('causes', (
+export const WITH_CAUSES = `to_jsonb(n) || jsonb_build_object('causes', (
   select coalesce(jsonb_agg(to_jsonb(o) order by o.id), '[]')
     from observations o
    where o.node = n.id
       or exists (select 1 from derived_statuses d
                   where d.observation = o.id and d.node = n.id and not d.settled)))`;
 
-type ReadRow = Row & { causes: CauseRow[] };
+export type ReadRow = Row & { causes: CauseRow[] };
 
 const causesOf = (row: ReadRow): Cause[] => row.causes.map(toCause);
-const readNode = (row: ReadRow): ModelNode => withStatus(toNode(row), causesOf(row));
+export const readNode = (row: ReadRow): ModelNode => withStatus(toNode(row), causesOf(row));
 
 const toEdge = (row: Row): ModelEdge =>
   ({ ...row.fields, from: row.source, type: row.type, to: row.target }) as ModelEdge;
