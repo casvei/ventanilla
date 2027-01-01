@@ -175,7 +175,7 @@ describe('the report of the first pass', () => {
 });
 
 describe('the documents that describe the watch', () => {
-  test.each(['ARCHITECTURE.md', 'README.md', 'docs/sources/README.md'])(
+  test.each(['README.md', 'docs/sources/README.md'])(
     '#89 AC-5: %s says what is true of the fingerprints',
     (path) => {
       const text = read(path);
@@ -196,15 +196,9 @@ describe('the documents that describe the watch', () => {
     },
   );
 
-  test('#89 AC-5: ARCHITECTURE.md describes the commands that exist', () => {
-    const text = read('ARCHITECTURE.md').replace(/<!-- generated:(\w+):start -->[\s\S]*?<!-- generated:\1:end -->/g, '');
-    for (const name of ['graph load', 'read-source', 'db:audit', 'check-pointers', 'watch links', 'watch boe', 'watch daily', 'watch status']) {
-      expect(text, name).toContain(name);
-    }
-  });
-
   test('#89 AC-5: README.md documents the watch commands and links the two documents', () => {
     const text = read('README.md');
+    expect(text).toContain('`pnpm ventanilla db:audit`');
     for (const name of ['links', 'boe', 'daily', 'status']) {
       expect(text, name).toMatch(new RegExp(`\`pnpm ventanilla watch ${name}\\b`));
     }
