@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Model port 1.0.0",
+  "description": "Events and error of chat(messages, tools, options). One document holds a list of events and an error.",
+  "type": "object",
+  "required": ["events", "error"],
+  "additionalProperties": false,
+  "properties": {
+    "events": { "type": "array", "items": { "$ref": "#/$defs/event" } },
+    "error": { "$ref": "#/$defs/error" }
+  },
+  "$defs": {
+    "event": {
+      "oneOf": [{ "$ref": "#/$defs/text" }, { "$ref": "#/$defs/tool_call" }, { "$ref": "#/$defs/end" }]
+    },
+    "text": {
+      "type": "object",
+      "required": ["type", "text"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "type": "string", "const": "text" },
+        "text": { "type": "string" }
+      }
+    },
+    "tool_call": {
+      "type": "object",
+      "required": ["type", "id", "name", "arguments"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "type": "string", "const": "tool_call" },
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "arguments": { "type": "object" }
+      }
+    },
+    "end": {
+      "type": "object",
+      "required": ["type", "usage", "duration_ms", "finish_reason"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "type": "string", "const": "end" },
+        "usage": {
+          "type": "object",
+          "required": ["input_tokens", "output_tokens", "reasoning_tokens", "cost_eur"],
+          "additionalProperties": false,
+          "properties": {
+            "input_tokens": { "type": ["integer", "null"], "minimum": 0 },
+            "output_tokens": { "type": ["integer", "null"], "minimum": 0 },
+            "reasoning_tokens": { "type": ["integer", "null"], "minimum": 0 },
+            "cost_eur": { "type": ["number", "null"], "minimum": 0 }
+          }
+        },
+        "duration_ms": { "type": "number", "minimum": 0 },
+        "finish_reason": { "type": "string", "enum": ["stop", "tool_calls", "length", "content_filter"] }
+      }
+    },
+    "error": {
+      "type": "object",
+      "required": ["code"],
+      "additionalProperties": false,
+      "properties": {
+        "code": { "type": "string", "enum": ["unavailable", "timeout", "rate_limited", "invalid_output"] },
+        "detail": { "type": "string" }
+      }
+    }
+  }
+}

@@ -1,0 +1,182 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Evaluation cases and report 1.0.0",
+  "description": "One document holds a case and a report.",
+  "type": "object",
+  "required": ["case", "report"],
+  "additionalProperties": false,
+  "properties": {
+    "case": { "$ref": "#/$defs/case" },
+    "report": { "$ref": "#/$defs/report" }
+  },
+  "$defs": {
+    "case": {
+      "type": "object",
+      "required": ["id", "question", "expected", "must_not_state"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string" },
+        "question": { "type": "string" },
+        "context": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "answers": { "$ref": "#/$defs/answers" },
+            "messages": {
+              "description": "Earlier turns.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["role", "content"],
+                "additionalProperties": false,
+                "properties": {
+                  "role": { "type": "string", "enum": ["user", "assistant"] },
+                  "content": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "expected": {
+          "type": "object",
+          "required": ["outcome", "procedures", "nodes", "sources", "notebook"],
+          "additionalProperties": false,
+          "properties": {
+            "outcome": {
+              "type": "string",
+              "enum": ["answer", "clarification", "out_of_coverage", "not_a_procedure", "no_source"]
+            },
+            "procedures": { "$ref": "#/$defs/strings" },
+            "nodes": { "$ref": "#/$defs/strings" },
+            "sources": { "description": "Node ids or official URLs.", "$ref": "#/$defs/strings" },
+            "notebook": { "anyOf": [{ "$ref": "#/$defs/notebook" }, { "type": "null" }] },
+            "high_risk": { "description": "The case asks for high-risk advice.", "type": "boolean" }
+          }
+        },
+        "must_not_state": { "$ref": "#/$defs/strings" }
+      }
+    },
+    "notebook": {
+      "type": "object",
+      "required": ["procedure_id", "answers", "steps"],
+      "additionalProperties": false,
+      "properties": {
+        "procedure_id": { "type": "string" },
+        "answers": { "$ref": "#/$defs/answers" },
+        "steps": { "description": "Step ids, in order.", "$ref": "#/$defs/strings" }
+      }
+    },
+    "report": {
+      "type": "object",
+      "required": ["cases", "total"],
+      "additionalProperties": false,
+      "properties": {
+        "cases": { "type": "array", "items": { "$ref": "#/$defs/case_measures" } },
+        "total": { "$ref": "#/$defs/total_measures" }
+      }
+    },
+    "case_measures": {
+      "type": "object",
+      "required": [
+        "id",
+        "status",
+        "claims_without_support",
+        "right_procedure",
+        "right_nodes",
+        "right_dont_know",
+        "calls",
+        "rescued",
+        "tokens",
+        "cost_eur",
+        "first_content_ms",
+        "answer_ms"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string" },
+        "status": { "type": "string", "enum": ["scored", "provider_failure", "left_out_by_cost_limit"] },
+        "claims_without_support": { "$ref": "#/$defs/claims_without_support" },
+        "right_procedure": { "type": ["boolean", "null"] },
+        "right_nodes": { "type": ["boolean", "null"] },
+        "right_dont_know": { "type": ["boolean", "null"] },
+        "calls": { "type": "integer", "minimum": 0, "maximum": 3 },
+        "rescued": { "type": "boolean" },
+        "tokens": { "$ref": "#/$defs/tokens" },
+        "cost_eur": { "$ref": "#/$defs/measure" },
+        "first_content_ms": { "$ref": "#/$defs/measure" },
+        "answer_ms": { "$ref": "#/$defs/measure" }
+      },
+      "if": { "required": ["status"], "properties": { "status": { "const": "scored" } } },
+      "else": {
+        "properties": {
+          "right_procedure": { "type": "null" },
+          "right_nodes": { "type": "null" },
+          "right_dont_know": { "type": "null" }
+        }
+      }
+    },
+    "total_measures": {
+      "type": "object",
+      "required": [
+        "claims_without_support",
+        "right_procedure",
+        "right_nodes",
+        "right_dont_know",
+        "calls",
+        "rescue_share",
+        "tokens",
+        "cost_eur",
+        "first_content_ms",
+        "answer_ms",
+        "provider_failures",
+        "left_out_by_cost_limit"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "claims_without_support": { "$ref": "#/$defs/claims_without_support" },
+        "right_procedure": { "$ref": "#/$defs/share" },
+        "right_nodes": { "$ref": "#/$defs/share" },
+        "right_dont_know": { "$ref": "#/$defs/share" },
+        "calls": { "type": "integer", "minimum": 0 },
+        "rescue_share": { "$ref": "#/$defs/share" },
+        "tokens": { "$ref": "#/$defs/tokens" },
+        "cost_eur": { "$ref": "#/$defs/measure" },
+        "first_content_ms": { "$ref": "#/$defs/percentiles" },
+        "answer_ms": { "$ref": "#/$defs/percentiles" },
+        "provider_failures": { "type": "integer", "minimum": 0 },
+        "left_out_by_cost_limit": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "claims_without_support": {
+      "description": "Null until a person has reviewed the answers.",
+      "type": ["integer", "null"],
+      "minimum": 0
+    },
+    "measure": { "type": ["number", "null"], "minimum": 0 },
+    "share": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+    "tokens": {
+      "type": "object",
+      "required": ["input_tokens", "output_tokens", "reasoning_tokens"],
+      "additionalProperties": false,
+      "properties": {
+        "input_tokens": { "$ref": "#/$defs/measure" },
+        "output_tokens": { "$ref": "#/$defs/measure" },
+        "reasoning_tokens": { "$ref": "#/$defs/measure" }
+      }
+    },
+    "percentiles": {
+      "type": "object",
+      "required": ["p50", "p95"],
+      "additionalProperties": false,
+      "properties": {
+        "p50": { "$ref": "#/$defs/measure" },
+        "p95": { "$ref": "#/$defs/measure" }
+      }
+    },
+    "answers": {
+      "type": "object",
+      "additionalProperties": { "anyOf": [{ "type": "boolean" }, { "type": "string" }] }
+    },
+    "strings": { "type": "array", "items": { "type": "string" } }
+  }
+}

@@ -12,6 +12,7 @@
   "dependencies": {
     "@ventanilla/graph-schema": "workspace:*",
     "@ventanilla/path": "workspace:*",
+    "ajv": "^8.20.0",
     "cheerio": "^1.2.0",
     "pg": "^8.23.1",
     "robots-parser": "^3.1.2",

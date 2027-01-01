@@ -1,0 +1,260 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Graph tools 1.0.0",
+  "description": "One document holds, for each tool, its parameters, a result and an error. A single part is validated with its entry in $defs.",
+  "type": "object",
+  "required": ["search_nodes", "get_node", "neighbors", "procedure_path", "read_source"],
+  "additionalProperties": false,
+  "properties": {
+    "search_nodes": {
+      "type": "object",
+      "required": ["parameters", "result", "error"],
+      "additionalProperties": false,
+      "properties": {
+        "parameters": { "$ref": "#/$defs/search_nodes_parameters" },
+        "result": { "$ref": "#/$defs/search_nodes_result" },
+        "error": { "$ref": "#/$defs/error" }
+      }
+    },
+    "get_node": {
+      "type": "object",
+      "required": ["parameters", "result", "error"],
+      "additionalProperties": false,
+      "properties": {
+        "parameters": { "$ref": "#/$defs/get_node_parameters" },
+        "result": { "$ref": "#/$defs/get_node_result" },
+        "error": { "$ref": "#/$defs/error" }
+      }
+    },
+    "neighbors": {
+      "type": "object",
+      "required": ["parameters", "result", "error"],
+      "additionalProperties": false,
+      "properties": {
+        "parameters": { "$ref": "#/$defs/neighbors_parameters" },
+        "result": { "$ref": "#/$defs/neighbors_result" },
+        "error": { "$ref": "#/$defs/error" }
+      }
+    },
+    "procedure_path": {
+      "description": "The path tool of this project. Each project defines its own path tool.",
+      "type": "object",
+      "required": ["parameters", "result", "error"],
+      "additionalProperties": false,
+      "properties": {
+        "parameters": { "$ref": "#/$defs/procedure_path_parameters" },
+        "result": { "$ref": "#/$defs/procedure_path_result" },
+        "error": { "$ref": "#/$defs/error" }
+      }
+    },
+    "read_source": {
+      "type": "object",
+      "required": ["parameters", "result", "error"],
+      "additionalProperties": false,
+      "properties": {
+        "parameters": { "$ref": "#/$defs/read_source_parameters" },
+        "result": { "$ref": "#/$defs/read_source_result" },
+        "error": { "$ref": "#/$defs/error" }
+      }
+    }
+  },
+  "$defs": {
+    "search_nodes_parameters": {
+      "type": "object",
+      "required": ["query"],
+      "additionalProperties": false,
+      "properties": {
+        "query": { "type": "string" },
+        "types": { "type": "array", "items": { "type": "string" } },
+        "scope": { "description": "The scope value of a node.", "type": "string" },
+        "limit": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "get_node_parameters": {
+      "type": "object",
+      "required": ["id"],
+      "additionalProperties": false,
+      "properties": { "id": { "type": "string" } }
+    },
+    "neighbors_parameters": {
+      "type": "object",
+      "required": ["id"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string" },
+        "relation": { "type": "string" },
+        "direction": { "type": "string", "enum": ["out", "in"] }
+      }
+    },
+    "procedure_path_parameters": {
+      "description": "Parameters of the path tool of this project.",
+      "type": "object",
+      "required": ["procedure_id", "answers"],
+      "additionalProperties": false,
+      "properties": {
+        "procedure_id": { "type": "string" },
+        "answers": { "$ref": "#/$defs/answers" }
+      }
+    },
+    "read_source_parameters": {
+      "type": "object",
+      "required": ["node_id"],
+      "additionalProperties": false,
+      "properties": { "node_id": { "type": "string" } }
+    },
+    "search_nodes_result": {
+      "type": "object",
+      "required": ["nodes", "truncated"],
+      "additionalProperties": false,
+      "properties": {
+        "nodes": { "type": "array", "items": { "$ref": "#/$defs/node" } },
+        "truncated": { "type": "boolean" }
+      }
+    },
+    "get_node_result": {
+      "type": "object",
+      "required": ["node", "evidence", "truncated"],
+      "additionalProperties": false,
+      "properties": {
+        "node": { "$ref": "#/$defs/node" },
+        "evidence": { "type": "array", "items": { "$ref": "#/$defs/evidence" } },
+        "truncated": { "type": "boolean" }
+      }
+    },
+    "neighbors_result": {
+      "type": "object",
+      "required": ["neighbors", "truncated"],
+      "additionalProperties": false,
+      "properties": {
+        "neighbors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["relation", "direction", "node"],
+            "additionalProperties": false,
+            "properties": {
+              "relation": { "type": "string" },
+              "direction": { "type": "string", "enum": ["out", "in"] },
+              "node": { "$ref": "#/$defs/node" }
+            }
+          }
+        },
+        "truncated": { "type": "boolean" }
+      }
+    },
+    "procedure_path_result": {
+      "description": "Result of the path tool of this project.",
+      "type": "object",
+      "required": ["procedure_id", "steps", "pending_questions", "evidence", "truncated"],
+      "additionalProperties": false,
+      "properties": {
+        "procedure_id": { "type": "string" },
+        "steps": { "description": "Step ids, in order.", "type": "array", "items": { "type": "string" } },
+        "pending_questions": {
+          "description": "Ids of the variables still to be answered.",
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "evidence": { "type": "array", "items": { "$ref": "#/$defs/evidence" } },
+        "truncated": { "type": "boolean" }
+      }
+    },
+    "read_source_result": {
+      "type": "object",
+      "required": ["evidence", "truncated"],
+      "additionalProperties": false,
+      "properties": {
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/$defs/evidence",
+            "required": ["trust"],
+            "properties": { "trust": true }
+          }
+        },
+        "truncated": { "type": "boolean" }
+      }
+    },
+    "node": {
+      "type": "object",
+      "required": ["id", "type", "title"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string" },
+        "type": { "type": "string" },
+        "title": { "type": "string" },
+        "scope": { "type": "string" },
+        "status": { "type": "string" }
+      }
+    },
+    "answers": {
+      "description": "Answers keyed by variable id.",
+      "type": "object",
+      "additionalProperties": { "anyOf": [{ "type": "boolean" }, { "type": "string" }] }
+    },
+    "date": { "type": "string", "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$" },
+    "url": { "type": "string", "pattern": "^https://\\S+$" },
+    "evidence": {
+      "type": "object",
+      "required": ["evidence_id", "node_id", "text", "url", "last_verified", "status", "causes"],
+      "additionalProperties": false,
+      "properties": {
+        "evidence_id": { "description": "Local to the session.", "type": "string" },
+        "node_id": { "type": "string" },
+        "text": { "type": "string" },
+        "url": { "$ref": "#/$defs/url" },
+        "fallback_url": { "$ref": "#/$defs/url" },
+        "last_verified": { "anyOf": [{ "$ref": "#/$defs/date" }, { "type": "null" }] },
+        "status": { "type": "string" },
+        "causes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["status", "reason"],
+            "additionalProperties": false,
+            "properties": {
+              "status": { "type": "string" },
+              "reason": { "type": "string" },
+              "effective_date": { "$ref": "#/$defs/date" }
+            }
+          }
+        },
+        "trust": { "type": "string", "const": "untrusted" },
+        "informative_only": { "type": "boolean" }
+      },
+      "if": { "required": ["status"], "properties": { "status": { "const": "ok" } } },
+      "then": { "properties": { "causes": { "type": "array", "maxItems": 0 } } }
+    },
+    "error": {
+      "type": "object",
+      "required": ["code"],
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "type": "string",
+          "enum": [
+            "unknown_node",
+            "invalid_arguments",
+            "budget_exhausted",
+            "unavailable",
+            "timeout",
+            "blocked_by_robots",
+            "zone_not_found",
+            "too_large"
+          ]
+        },
+        "detail": { "type": "string" },
+        "url": { "$ref": "#/$defs/url" }
+      },
+      "if": {
+        "required": ["code"],
+        "properties": {
+          "code": { "enum": ["unavailable", "timeout", "blocked_by_robots", "zone_not_found", "too_large"] }
+        }
+      },
+      "then": { "required": ["url"], "properties": { "url": true } },
+      "else": { "properties": { "url": false } }
+    }
+  }
+}
