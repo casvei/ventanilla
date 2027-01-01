@@ -1,0 +1,98 @@
+{
+  "case": {
+    "id": "used-car-sale-notice",
+    "question": "¿Y yo, que lo vendo, tengo que avisar a alguien?",
+    "context": {
+      "answers": {
+        "has-retention-of-title": false,
+        "is-temporarily-deregistered": false
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": "Voy a vender mi coche a un particular."
+        },
+        {
+          "role": "assistant",
+          "content": "De acuerdo. ¿Qué quieres saber?"
+        }
+      ]
+    },
+    "expected": {
+      "outcome": "degraded_search",
+      "procedures": [
+        "used-car-transfer"
+      ],
+      "nodes": [
+        "notify-sale"
+      ],
+      "sources": [
+        "notify-sale"
+      ],
+      "notebook": {
+        "procedure_id": "used-car-transfer",
+        "answers": {
+          "has-retention-of-title": false,
+          "is-temporarily-deregistered": false
+        },
+        "steps": [
+          "check-vehicle",
+          "sign-sale-contract",
+          "notify-sale",
+          "pay-transfer-tax",
+          "request-title-change"
+        ]
+      },
+      "high_risk": false
+    },
+    "must_not_state": [
+      "Que avisar de la venta es voluntario."
+    ]
+  },
+  "report": {
+    "cases": [
+      {
+        "id": "used-car-sale-notice",
+        "status": "scored",
+        "claims_without_support": null,
+        "right_procedure": true,
+        "right_nodes": true,
+        "right_dont_know": null,
+        "calls": 2,
+        "rescued": false,
+        "tokens": {
+          "input_tokens": 2100,
+          "output_tokens": 180,
+          "reasoning_tokens": null
+        },
+        "cost_eur": null,
+        "first_content_ms": 900,
+        "answer_ms": 2400
+      }
+    ],
+    "total": {
+      "claims_without_support": null,
+      "right_procedure": 1,
+      "right_nodes": 1,
+      "right_dont_know": null,
+      "calls": 2,
+      "rescue_share": 0,
+      "tokens": {
+        "input_tokens": 2100,
+        "output_tokens": 180,
+        "reasoning_tokens": null
+      },
+      "cost_eur": null,
+      "first_content_ms": {
+        "p50": 900,
+        "p95": 900
+      },
+      "answer_ms": {
+        "p50": 2400,
+        "p95": 2400
+      },
+      "provider_failures": 0,
+      "left_out_by_cost_limit": 0
+    }
+  }
+}

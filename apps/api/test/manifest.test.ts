@@ -36,6 +36,7 @@ test('AC-2: the dependencies are exactly the approved ones', () => {
   expect(Object.keys(pkg.dependencies ?? {}).sort()).toEqual([
     '@ventanilla/graph-schema',
     '@ventanilla/path',
+    'ajv',
     'cheerio',
     'pg',
     'robots-parser',
@@ -44,6 +45,8 @@ test('AC-2: the dependencies are exactly the approved ones', () => {
   // The parser and version range that packages/graph-schema already uses.
   const schema = JSON.parse(read('packages/graph-schema/package.json')) as Manifest;
   expect(pkg.dependencies?.yaml).toBe(schema.dependencies?.yaml);
+  // The validator that packages/graph-schema uses in its tests, with the same range.
+  expect(pkg.dependencies?.ajv).toBe(schema.devDependencies?.ajv);
   expect(Object.keys(pkg.devDependencies ?? {}).sort()).toEqual([
     '@electric-sql/pglite',
     '@types/node',
