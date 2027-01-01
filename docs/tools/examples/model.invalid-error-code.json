@@ -1,0 +1,30 @@
+{
+  "events": [
+    {
+      "type": "text",
+      "text": "El vendedor "
+    },
+    {
+      "type": "tool_call",
+      "id": "call-1",
+      "name": "get_node",
+      "arguments": {
+        "id": "notify-sale"
+      }
+    },
+    {
+      "type": "end",
+      "usage": {
+        "input_tokens": 2100,
+        "output_tokens": 180,
+        "reasoning_tokens": null,
+        "cost_eur": null
+      },
+      "duration_ms": 840,
+      "finish_reason": "tool_calls"
+    }
+  ],
+  "error": {
+    "code": "refused"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "select": {
+    "outcome": "answer",
+    "ids": [
+      "used-car-transfer"
+    ],
+    "answers": {
+      "has-retention-of-title": false,
+      "is-temporarily-deregistered": false
+    },
+    "needs_source": false,
+    "needs_clarification": false,
+    "high_risk": false
+  },
+  "write": [
+    {
+      "claims": [
+        {
+          "text": "El vendedor debe comunicar la venta a Tráfico.",
+          "evidence_id": "e1",
+          "quote": "El vendedor comunica a Tráfico que ha transmitido el coche."
+        }
+      ]
+    },
+    {
+      "insufficient": true
+    }
+  ]
+}

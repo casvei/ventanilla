@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Answers with citations 1.0.0",
+  "description": "Outputs of the select call and of the write call. One document holds a select output and a list of write outputs.",
+  "type": "object",
+  "required": ["select", "write"],
+  "additionalProperties": false,
+  "properties": {
+    "select": { "$ref": "#/$defs/select_output" },
+    "write": { "type": "array", "items": { "$ref": "#/$defs/write_output" } }
+  },
+  "$defs": {
+    "select_output": {
+      "type": "object",
+      "required": ["outcome", "ids", "answers", "needs_source", "needs_clarification", "high_risk"],
+      "additionalProperties": false,
+      "properties": {
+        "outcome": { "type": "string", "enum": ["answer", "out_of_coverage", "not_a_procedure"] },
+        "ids": { "type": "array", "items": { "type": "string" } },
+        "answers": {
+          "type": "object",
+          "additionalProperties": { "anyOf": [{ "type": "boolean" }, { "type": "string" }] }
+        },
+        "needs_source": { "type": "boolean" },
+        "needs_clarification": { "type": "boolean" },
+        "high_risk": { "type": "boolean" }
+      },
+      "if": { "required": ["outcome"], "properties": { "outcome": { "const": "answer" } } },
+      "then": { "properties": { "ids": { "type": "array", "minItems": 1, "maxItems": 3 } } },
+      "else": { "properties": { "ids": { "type": "array", "maxItems": 0 } } }
+    },
+    "write_output": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["claims"],
+          "additionalProperties": false,
+          "properties": { "claims": { "type": "array", "items": { "$ref": "#/$defs/claim" } } }
+        },
+        {
+          "type": "object",
+          "required": ["insufficient"],
+          "additionalProperties": false,
+          "properties": { "insufficient": { "type": "boolean", "const": true } }
+        }
+      ]
+    },
+    "claim": {
+      "type": "object",
+      "required": ["text", "evidence_id", "quote"],
+      "additionalProperties": false,
+      "properties": {
+        "text": { "type": "string" },
+        "evidence_id": { "type": "string" },
+        "quote": { "type": "string" }
+      }
+    }
+  }
+}

@@ -1,0 +1,142 @@
+{
+  "search_nodes": {
+    "parameters": {
+      "query": "notificar la venta",
+      "types": [
+        "Step"
+      ],
+      "scope": "state",
+      "limit": 5
+    },
+    "result": {
+      "nodes": [
+        {
+          "id": "notify-sale",
+          "type": "Step",
+          "title": "Notificar la venta a Tráfico",
+          "scope": "state",
+          "status": "ok"
+        }
+      ],
+      "truncated": false
+    },
+    "error": {
+      "code": "invalid_arguments",
+      "detail": "query is missing"
+    }
+  },
+  "get_node": {
+    "parameters": {
+      "id": "notify-sale"
+    },
+    "result": {
+      "node": {
+        "id": "notify-sale",
+        "type": "Step",
+        "title": "Notificar la venta a Tráfico",
+        "scope": "state",
+        "status": "ok"
+      },
+      "evidence": [
+        {
+          "node_id": "notify-sale",
+          "text": "El vendedor comunica a Tráfico que ha transmitido el coche.",
+          "url": "https://www.dgt.es/nuestros-servicios/tu-vehiculo/vas-a-comprar-o-vender-un-vehiculo-de-segunda-mano/vender-un-vehiculo-de-segunda-mano/",
+          "last_verified": "2026-12-25",
+          "status": "ok",
+          "causes": []
+        }
+      ],
+      "truncated": false
+    },
+    "error": {
+      "code": "unknown_node"
+    }
+  },
+  "neighbors": {
+    "parameters": {
+      "id": "used-car-transfer",
+      "relation": "has_step",
+      "direction": "out"
+    },
+    "result": {
+      "neighbors": [
+        {
+          "relation": "has_step",
+          "direction": "out",
+          "node": {
+            "id": "notify-sale",
+            "type": "Step",
+            "title": "Notificar la venta a Tráfico",
+            "scope": "state",
+            "status": "ok"
+          }
+        }
+      ],
+      "truncated": true
+    },
+    "error": {
+      "code": "budget_exhausted"
+    }
+  },
+  "procedure_path": {
+    "parameters": {
+      "procedure_id": "used-car-transfer",
+      "answers": {
+        "has-retention-of-title": false,
+        "is-temporarily-deregistered": false
+      }
+    },
+    "result": {
+      "procedure_id": "used-car-transfer",
+      "steps": [
+        "check-vehicle",
+        "sign-sale-contract",
+        "notify-sale",
+        "pay-transfer-tax",
+        "request-title-change"
+      ],
+      "pending_questions": [],
+      "evidence": [
+        {
+          "evidence_id": "e2",
+          "node_id": "notify-sale",
+          "text": "El vendedor comunica a Tráfico que ha transmitido el coche.",
+          "url": "https://www.dgt.es/nuestros-servicios/tu-vehiculo/vas-a-comprar-o-vender-un-vehiculo-de-segunda-mano/vender-un-vehiculo-de-segunda-mano/",
+          "last_verified": "2026-12-25",
+          "status": "ok",
+          "causes": []
+        }
+      ],
+      "truncated": false
+    },
+    "error": {
+      "code": "unknown_node"
+    }
+  },
+  "read_source": {
+    "parameters": {
+      "node_id": "notify-sale"
+    },
+    "result": {
+      "evidence": [
+        {
+          "evidence_id": "e3",
+          "node_id": "notify-sale",
+          "text": "El vendedor comunica a Tráfico que ha transmitido el coche.",
+          "url": "https://www.dgt.es/nuestros-servicios/tu-vehiculo/vas-a-comprar-o-vender-un-vehiculo-de-segunda-mano/vender-un-vehiculo-de-segunda-mano/",
+          "last_verified": "2026-12-25",
+          "status": "ok",
+          "causes": [],
+          "trust": "untrusted"
+        }
+      ],
+      "truncated": false
+    },
+    "error": {
+      "code": "timeout",
+      "detail": "no answer within 10000 ms",
+      "url": "https://www.dgt.es/nuestros-servicios/tu-vehiculo/vas-a-comprar-o-vender-un-vehiculo-de-segunda-mano/vender-un-vehiculo-de-segunda-mano/"
+    }
+  }
+}
