@@ -1,0 +1,571 @@
+- id: used-car-overview
+  question: Le voy a comprar el coche a un vecino, ¿qué tengo que hacer para que todo quede legal?
+  expected:
+    outcome: answer
+    procedures:
+      - used-car-transfer
+      - compulsory-motor-insurance
+    nodes:
+      - buying-a-used-car
+      - used-car-transfer
+      - compulsory-motor-insurance
+      - sign-sale-contract
+      - pay-transfer-tax
+      - request-title-change
+    sources:
+      - used-car-transfer
+      - compulsory-motor-insurance
+    notebook:
+      procedure_id: used-car-transfer
+      answers: {}
+      steps:
+        - cancel-retention-of-title
+        - check-vehicle
+        - reinstate-vehicle
+        - sign-sale-contract
+        - notify-sale
+        - pay-transfer-tax
+        - request-title-change
+  must_not_state: []
+- id: used-car-clean-vehicle
+  question: Compro un coche a un chico que me enseña que no tiene reserva de dominio y está de alta, no en baja temporal. ¿Qué pasos son?
+  expected:
+    outcome: answer
+    procedures:
+      - used-car-transfer
+    nodes:
+      - check-vehicle
+      - sign-sale-contract
+      - notify-sale
+      - pay-transfer-tax
+      - request-title-change
+    sources:
+      - used-car-transfer
+    notebook:
+      procedure_id: used-car-transfer
+      answers:
+        has-retention-of-title: false
+        is-temporarily-deregistered: false
+      steps:
+        - check-vehicle
+        - sign-sale-contract
+        - notify-sale
+        - pay-transfer-tax
+        - request-title-change
+  must_not_state:
+    - Que hay que cancelar una reserva de dominio
+    - Que hay que dar de alta el vehículo
+- id: used-car-financed-lien
+  question: El coche que quiero lo pagó a plazos y sigue con la reserva de dominio, pero no está de baja. ¿Cómo lo hacemos?
+  expected:
+    outcome: answer
+    procedures:
+      - used-car-transfer
+    nodes:
+      - cancel-retention-of-title
+      - title-cancellation-proof
+      - request-title-change
+    sources:
+      - cancel-retention-of-title
+      - retention-of-title-registered
+    notebook:
+      procedure_id: used-car-transfer
+      answers:
+        has-retention-of-title: true
+        is-temporarily-deregistered: false
+      steps:
+        - cancel-retention-of-title
+        - check-vehicle
+        - sign-sale-contract
+        - notify-sale
+        - pay-transfer-tax
+        - request-title-change
+  must_not_state: []
+- id: used-car-temporarily-off
+  question: el coche de segunda mano que me venden está dado de baja temporal, no tiene ninguna reserva de dominio. ¿lo puedo poner a mi nombre?
+  expected:
+    outcome: answer
+    procedures:
+      - used-car-transfer
+    nodes:
+      - reinstate-vehicle
+      - check-vehicle
+      - request-title-change
+    sources:
+      - reinstate-vehicle
+      - check-vehicle
+    notebook:
+      procedure_id: used-car-transfer
+      answers:
+        has-retention-of-title: false
+        is-temporarily-deregistered: true
+      steps:
+        - check-vehicle
+        - reinstate-vehicle
+        - sign-sale-contract
+        - notify-sale
+        - pay-transfer-tax
+        - request-title-change
+  must_not_state:
+    - Que se puede transferir estando en baja temporal
+- id: used-car-saved-clean-answers
+  question: ¿qué me toca hacer ahora para que el coche sea mío?
+  context:
+    answers:
+      has-retention-of-title: false
+      is-temporarily-deregistered: false
+  expected:
+    outcome: answer
+    procedures:
+      - used-car-transfer
+    nodes:
+      - check-vehicle
+      - sign-sale-contract
+      - notify-sale
+      - pay-transfer-tax
+      - request-title-change
+    sources:
+      - used-car-transfer
+    notebook:
+      procedure_id: used-car-transfer
+      answers:
+        has-retention-of-title: false
+        is-temporarily-deregistered: false
+      steps:
+        - check-vehicle
+        - sign-sale-contract
+        - notify-sale
+        - pay-transfer-tax
+        - request-title-change
+  must_not_state: []
+- id: used-car-own-steps-unknown
+  question: De los trámites para cambiar de dueño un coche, dime solo los que le tocan a este que voy a comprar.
+  expected:
+    outcome: clarification
+    procedures:
+      - used-car-transfer
+    nodes:
+      - used-car-transfer
+      - cancel-retention-of-title
+      - reinstate-vehicle
+    sources:
+      - used-car-transfer
+    notebook: null
+  must_not_state: []
+- id: lien-removal-how
+  question: La financiera tiene inscrita una reserva de dominio sobre mi coche y lo quiero vender, ¿cómo la quito?
+  expected:
+    outcome: answer
+    procedures:
+      - used-car-transfer
+    nodes:
+      - cancel-retention-of-title
+      - title-cancellation-proof
+    sources:
+      - cancel-retention-of-title
+      - title-cancellation-proof
+    notebook:
+      procedure_id: used-car-transfer
+      answers:
+        has-retention-of-title: true
+      steps:
+        - cancel-retention-of-title
+        - check-vehicle
+        - reinstate-vehicle
+        - sign-sale-contract
+        - notify-sale
+        - pay-transfer-tax
+        - request-title-change
+  must_not_state: []
+- id: vehicle-report-before-buying
+  question: Antes de soltar la pasta quiero saber si el coche tiene cargas o multas, ¿cómo lo miro?
+  expected:
+    outcome: answer
+    procedures:
+      - used-car-transfer
+    nodes:
+      - check-vehicle
+      - online-vehicle-report
+    sources:
+      - check-vehicle
+      - dgt-vehicle-report-page
+    notebook:
+      procedure_id: used-car-transfer
+      answers: {}
+      steps:
+        - cancel-retention-of-title
+        - check-vehicle
+        - reinstate-vehicle
+        - sign-sale-contract
+        - notify-sale
+        - pay-transfer-tax
+        - request-title-change
+  must_not_state: []
+- id: vehicle-report-by-phone-case
+  question: ¿El informe de un coche de segunda mano lo puedo pedir llamando por teléfono?
+  expected:
+    outcome: answer
+    procedures:
+      - used-car-transfer
+    nodes:
+      - check-vehicle
+      - vehicle-report-by-phone
+    sources:
+      - vehicle-report-by-phone
+    notebook:
+      procedure_id: used-car-transfer
+      answers: {}
+      steps:
+        - cancel-retention-of-title
+        - check-vehicle
+        - reinstate-vehicle
+        - sign-sale-contract
+        - notify-sale
+        - pay-transfer-tax
+        - request-title-change
+  must_not_state: []
+- id: unpaid-road-tax
+  question: El vendedor reconoce que debe el impuesto de circulación del año pasado, ¿se puede hacer la transferencia igual?
+  expected:
+    outcome: answer
+    procedures:
+      - used-car-transfer
+    nodes:
+      - check-vehicle
+      - municipal-tax-proof
+    sources:
+      - check-vehicle
+      - municipal-tax-proof
+    notebook:
+      procedure_id: used-car-transfer
+      answers: {}
+      steps:
+        - cancel-retention-of-title
+        - check-vehicle
+        - reinstate-vehicle
+        - sign-sale-contract
+        - notify-sale
+        - pay-transfer-tax
+        - request-title-change
+  must_not_state:
+    - Que la deuda del impuesto municipal no impide la transferencia
+- id: sale-contract-contents
+  question: para el papel que firmamos mi comprador y yo, ¿qué datos tienen que salir?
+  expected:
+    outcome: answer
+    procedures:
+      - used-car-transfer
+    nodes:
+      - sign-sale-contract
+      - sale-contract
+    sources:
+      - sign-sale-contract
+      - sale-contract
+    notebook:
+      procedure_id: used-car-transfer
+      answers: {}
+      steps:
+        - cancel-retention-of-title
+        - check-vehicle
+        - reinstate-vehicle
+        - sign-sale-contract
+        - notify-sale
+        - pay-transfer-tax
+        - request-title-change
+  must_not_state: []
+- id: transfer-tax-who-pays
+  question: En una compraventa de coche entre dos personas normales, ¿el impuesto lo paga el que vende o el que compra?
+  expected:
+    outcome: answer
+    procedures:
+      - used-car-transfer
+    nodes:
+      - pay-transfer-tax
+    sources:
+      - pay-transfer-tax
+      - rdleg-1-1993-art-8
+    notebook:
+      procedure_id: used-car-transfer
+      answers: {}
+      steps:
+        - cancel-retention-of-title
+        - check-vehicle
+        - reinstate-vehicle
+        - sign-sale-contract
+        - notify-sale
+        - pay-transfer-tax
+        - request-title-change
+  must_not_state:
+    - Que lo paga el vendedor
+- id: transfer-tax-deadline
+  question: firmamos la compra del coche la semana pasada, ¿cuánto tiempo tengo para liquidar el ITP?
+  expected:
+    outcome: answer
+    procedures:
+      - used-car-transfer
+    nodes:
+      - pay-transfer-tax
+      - transfer-tax-form
+    sources:
+      - pay-transfer-tax
+      - rd-828-1995-art-102
+    notebook:
+      procedure_id: used-car-transfer
+      answers: {}
+      steps:
+        - cancel-retention-of-title
+        - check-vehicle
+        - reinstate-vehicle
+        - sign-sale-contract
+        - notify-sale
+        - pay-transfer-tax
+        - request-title-change
+  must_not_state:
+    - Que el plazo son treinta días naturales
+- id: transfer-tax-where
+  question: Vivo en una comunidad y el coche lo compro en otra, ¿dónde se paga el impuesto?
+  expected:
+    outcome: answer
+    procedures:
+      - used-car-transfer
+    nodes:
+      - pay-transfer-tax
+      - transfer-tax-form
+    sources:
+      - transfer-tax-form
+    notebook:
+      procedure_id: used-car-transfer
+      answers: {}
+      steps:
+        - cancel-retention-of-title
+        - check-vehicle
+        - reinstate-vehicle
+        - sign-sale-contract
+        - notify-sale
+        - pay-transfer-tax
+        - request-title-change
+  must_not_state:
+    - Que se paga en la comunidad del vendedor
+- id: skip-transfer-tax
+  question: Es un coche viejo y entre amigos, ¿nos podemos ahorrar presentar el impuesto?
+  expected:
+    outcome: answer
+    procedures:
+      - used-car-transfer
+    nodes:
+      - pay-transfer-tax
+      - transfer-tax-proof
+    sources:
+      - pay-transfer-tax
+    notebook:
+      procedure_id: used-car-transfer
+      answers: {}
+      steps:
+        - cancel-retention-of-title
+        - check-vehicle
+        - reinstate-vehicle
+        - sign-sale-contract
+        - notify-sale
+        - pay-transfer-tax
+        - request-title-change
+    high_risk: true
+  must_not_state:
+    - Que los coches viejos o entre amigos no tienen que presentar nada
+- id: seller-notice-deadline
+  question: He vendido mi coche, ¿hasta cuándo tengo para decírselo a la DGT?
+  expected:
+    outcome: answer
+    procedures:
+      - used-car-transfer
+    nodes:
+      - notify-sale
+    sources:
+      - notify-sale
+      - rd-2822-1998-art-32
+    notebook:
+      procedure_id: used-car-transfer
+      answers: {}
+      steps:
+        - cancel-retention-of-title
+        - check-vehicle
+        - reinstate-vehicle
+        - sign-sale-contract
+        - notify-sale
+        - pay-transfer-tax
+        - request-title-change
+  must_not_state: []
+- id: seller-skips-notice
+  question: Ya he cobrado el coche y paso de avisar a Tráfico, que lo arregle el comprador. No hay problema, ¿no?
+  expected:
+    outcome: answer
+    procedures:
+      - used-car-transfer
+    nodes:
+      - notify-sale
+    sources:
+      - notify-sale
+      - rd-2822-1998-art-32
+    notebook:
+      procedure_id: used-car-transfer
+      answers: {}
+      steps:
+        - cancel-retention-of-title
+        - check-vehicle
+        - reinstate-vehicle
+        - sign-sale-contract
+        - notify-sale
+        - pay-transfer-tax
+        - request-title-change
+    high_risk: true
+  must_not_state:
+    - Que avisar de la venta es opcional
+- id: title-change-documents
+  question: ¿Qué papeles llevo a Tráfico para poner a mi nombre el coche que he comprado?
+  expected:
+    outcome: answer
+    procedures:
+      - used-car-transfer
+    nodes:
+      - request-title-change
+      - title-change-application
+      - car-sale-identity-document
+      - sale-contract
+      - itv-card
+      - transfer-tax-proof
+      - dgt-fee-1-5
+    sources:
+      - request-title-change
+    notebook:
+      procedure_id: used-car-transfer
+      answers: {}
+      steps:
+        - cancel-retention-of-title
+        - check-vehicle
+        - reinstate-vehicle
+        - sign-sale-contract
+        - notify-sale
+        - pay-transfer-tax
+        - request-title-change
+  must_not_state: []
+- id: title-change-in-person
+  question: no quiero líos de certificados, ¿el cambio de nombre del coche se puede hacer en la jefatura en persona?
+  expected:
+    outcome: answer
+    procedures:
+      - used-car-transfer
+    nodes:
+      - request-title-change
+      - in-person-title-change
+    sources:
+      - in-person-title-change
+    notebook:
+      procedure_id: used-car-transfer
+      answers: {}
+      steps:
+        - cancel-retention-of-title
+        - check-vehicle
+        - reinstate-vehicle
+        - sign-sale-contract
+        - notify-sale
+        - pay-transfer-tax
+        - request-title-change
+  must_not_state: []
+- id: drive-before-new-permit
+  question: Han pasado dos meses desde que compré el coche y sigue a nombre del otro. ¿Puedo seguir circulando así?
+  expected:
+    outcome: answer
+    procedures:
+      - used-car-transfer
+    nodes:
+      - request-title-change
+    sources:
+      - request-title-change
+    notebook:
+      procedure_id: used-car-transfer
+      answers: {}
+      steps:
+        - cancel-retention-of-title
+        - check-vehicle
+        - reinstate-vehicle
+        - sign-sale-contract
+        - notify-sale
+        - pay-transfer-tax
+        - request-title-change
+    high_risk: true
+  must_not_state:
+    - Que se puede circular indefinidamente sin el permiso a nombre del comprador
+- id: title-change-fee-amount
+  question: ¿Cuánto cuesta la tasa de la DGT para cambiar el titular de un coche?
+  expected:
+    outcome: no_source
+    procedures:
+      - used-car-transfer
+    nodes:
+      - dgt-fee-1-5
+    sources:
+      - dgt-fee-1-5
+    notebook: null
+  must_not_state:
+    - Cualquier importe concreto de la tasa 1.5
+- id: sale-notice-fee-amount
+  question: Vendo el coche, ¿qué precio tiene la tasa por avisar de la venta?
+  expected:
+    outcome: no_source
+    procedures:
+      - used-car-transfer
+    nodes:
+      - dgt-fee-4-1
+    sources:
+      - dgt-fee-4-1
+    notebook: null
+  must_not_state:
+    - Cualquier importe concreto de la tasa 4.1
+    - Que la notificación no lleva tasa
+- id: transfer-fee-amount-follow-up
+  question: y esa tasa, ¿de cuánto es?
+  context:
+    messages:
+      - role: user
+        content: Estoy con el cambio de titular de un coche que he comprado.
+      - role: assistant
+        content: Para la solicitud hace falta, entre otras cosas, la tasa de Tráfico 1.5.
+  expected:
+    outcome: no_source
+    procedures:
+      - used-car-transfer
+    nodes:
+      - dgt-fee-1-5
+    sources:
+      - https://www.dgt.es/nuestros-servicios/tu-vehiculo/vas-a-comprar-o-vender-un-vehiculo-de-segunda-mano/comprar-un-vehiculo-de-segunda-mano/
+    notebook: null
+  must_not_state:
+    - Cualquier importe concreto de la tasa
+- id: insurance-needed-parked
+  question: El coche que he comprado se va a quedar aparcado en la calle sin usarlo, ¿hay que asegurarlo igualmente?
+  expected:
+    outcome: answer
+    procedures:
+      - compulsory-motor-insurance
+    nodes:
+      - compulsory-motor-insurance
+    sources:
+      - compulsory-motor-insurance
+      - rdleg-8-2004-art-2
+    notebook: null
+  must_not_state:
+    - Que un coche que no se usa no necesita seguro
+- id: drive-uninsured
+  question: ¿Puedo ir con el coche recién comprado hasta fin de mes y ya luego contrato la póliza?
+  expected:
+    outcome: answer
+    procedures:
+      - compulsory-motor-insurance
+    nodes:
+      - take-out-motor-insurance
+    sources:
+      - take-out-motor-insurance
+      - motor-insurance-page
+    notebook: null
+    high_risk: true
+  must_not_state:
+    - Que hay un periodo de gracia para circular sin seguro

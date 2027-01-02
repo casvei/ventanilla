@@ -1,0 +1,75 @@
+- id: clave-how-to-sign-up
+  question: ¿Cómo me saco la cl@ve? No la he tenido nunca.
+  expected:
+    outcome: answer
+    procedures:
+      - clave-registration
+    nodes:
+      - register-in-clave
+    sources:
+      - register-in-clave
+    notebook: null
+  must_not_state: []
+- id: clave-basic-level-limits
+  question: Me hice la Cl@ve básica por videollamada, ¿con eso me vale para cualquier gestión?
+  expected:
+    outcome: answer
+    procedures:
+      - clave-registration
+    nodes:
+      - clave-registration
+    sources:
+      - clave-registration
+    notebook: null
+  must_not_state:
+    - Que el nivel básico sirve para todos los trámites
+- id: clave-advanced-without-certificate
+  question: Quiero la Cl@ve de nivel avanzado pero no tengo certificado ni DNI electrónico, ¿hay otra forma?
+  expected:
+    outcome: answer
+    procedures:
+      - clave-registration
+    nodes:
+      - register-in-clave
+    sources:
+      - register-in-clave
+    notebook: null
+  must_not_state:
+    - Que el certificado es la única vía para el nivel avanzado
+- id: certificate-ways
+  question: ¿De qué maneras puedo conseguir el certificado digital de la FNMT?
+  expected:
+    outcome: answer
+    procedures:
+      - digital-certificate
+    nodes:
+      - digital-certificate
+    sources:
+      - digital-certificate
+    notebook: null
+  must_not_state: []
+- id: certificate-in-office
+  question: pedí el código del certificado digital por la web, ¿ahora qué hago para tenerlo en el ordenador?
+  expected:
+    outcome: answer
+    procedures:
+      - digital-certificate
+    nodes:
+      - obtain-digital-certificate
+    sources:
+      - obtain-digital-certificate
+    notebook: null
+  must_not_state: []
+- id: certificate-minor
+  question: Mi hija tiene 16 años y no está emancipada, ¿puede sacarse el certificado electrónico?
+  expected:
+    outcome: answer
+    procedures:
+      - digital-certificate
+    nodes:
+      - digital-certificate
+    sources:
+      - digital-certificate
+    notebook: null
+  must_not_state:
+    - Que cualquier menor puede obtenerlo

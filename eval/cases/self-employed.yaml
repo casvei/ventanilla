@@ -1,0 +1,420 @@
+- id: freelance-start-overview
+  question: Me quiero montar por mi cuenta como diseñadora y no sé ni por dónde empezar, ¿qué papeleo hay?
+  expected:
+    outcome: answer
+    procedures:
+      - self-employed-registration
+    nodes:
+      - becoming-self-employed
+      - self-employed-registration
+      - file-census-registration
+      - register-in-reta
+    sources:
+      - self-employed-registration
+      - becoming-self-employed
+    notebook:
+      procedure_id: self-employed-registration
+      answers: {}
+      steps:
+        - file-census-registration
+        - request-social-security-number
+        - register-in-reta
+  must_not_state: []
+- id: freelance-with-number
+  question: Voy a hacerme autónomo. Ya tengo número de la Seguridad Social de cuando trabajé en una tienda, ¿qué me queda por hacer?
+  expected:
+    outcome: answer
+    procedures:
+      - self-employed-registration
+    nodes:
+      - file-census-registration
+      - register-in-reta
+    sources:
+      - file-census-registration
+      - register-in-reta
+    notebook:
+      procedure_id: self-employed-registration
+      answers:
+        has-social-security-number: true
+      steps:
+        - file-census-registration
+        - register-in-reta
+  must_not_state:
+    - Que tiene que pedir un número de la Seguridad Social
+- id: freelance-first-job-no-number
+  question: Nunca he cotizado ni tengo número de la seguridad social y quiero darme de alta de autónoma, ¿cómo va la cosa?
+  expected:
+    outcome: answer
+    procedures:
+      - self-employed-registration
+    nodes:
+      - becoming-self-employed
+      - request-social-security-number
+      - register-in-reta
+      - file-census-registration
+    sources:
+      - request-social-security-number
+      - register-in-reta
+    notebook:
+      procedure_id: self-employed-registration
+      answers:
+        has-social-security-number: false
+      steps:
+        - file-census-registration
+        - request-social-security-number
+        - register-in-reta
+  must_not_state: []
+- id: freelance-saved-number-answer
+  question: ¿y entonces en mi caso cuáles son los pasos?
+  context:
+    answers:
+      has-social-security-number: true
+    messages:
+      - role: user
+        content: Estoy pensando en hacerme autónomo para dar clases particulares.
+      - role: assistant
+        content: Puedo ayudarte con el alta en Hacienda y en la Seguridad Social.
+  expected:
+    outcome: answer
+    procedures:
+      - self-employed-registration
+    nodes:
+      - file-census-registration
+      - register-in-reta
+    sources:
+      - self-employed-registration
+    notebook:
+      procedure_id: self-employed-registration
+      answers:
+        has-social-security-number: true
+      steps:
+        - file-census-registration
+        - register-in-reta
+  must_not_state: []
+- id: freelance-number-in-earlier-turn
+  question: vale, pues dime el orden de lo que tengo que hacer
+  context:
+    messages:
+      - role: user
+        content: Quiero ser autónomo. Número de afiliación ya tengo, estuve asalariado varios años.
+      - role: assistant
+        content: Entendido, entonces no hace falta que lo pidas.
+  expected:
+    outcome: answer
+    procedures:
+      - self-employed-registration
+    nodes:
+      - file-census-registration
+      - register-in-reta
+    sources:
+      - self-employed-registration
+    notebook:
+      procedure_id: self-employed-registration
+      answers:
+        has-social-security-number: true
+      steps:
+        - file-census-registration
+        - register-in-reta
+  must_not_state: []
+- id: freelance-number-needed-unknown
+  question: voy a darme de alta de autónomo, ¿a mí me toca pedir antes algún número o voy directo al alta?
+  expected:
+    outcome: clarification
+    procedures:
+      - self-employed-registration
+    nodes:
+      - request-social-security-number
+      - no-social-security-number
+    sources:
+      - request-social-security-number
+    notebook: null
+  must_not_state:
+    - Que seguro que tiene que pedir el número
+    - Que seguro que no tiene que pedir el número
+- id: freelance-remaining-steps-unknown
+  question: ¿Cuántos trámites me quedan a mí exactamente para poder ejercer como autónoma? Dímelo según mi caso.
+  expected:
+    outcome: clarification
+    procedures:
+      - self-employed-registration
+    nodes:
+      - self-employed-registration
+      - request-social-security-number
+      - no-social-security-number
+    sources:
+      - self-employed-registration
+    notebook: null
+  must_not_state: []
+- id: reta-advance-window
+  question: Empiezo la actividad dentro de unos meses. ¿Con cuánta antelación puedo apuntarme ya en autónomos?
+  expected:
+    outcome: answer
+    procedures:
+      - self-employed-registration
+    nodes:
+      - register-in-reta
+    sources:
+      - register-in-reta
+      - rd-84-1996-art-46
+    notebook:
+      procedure_id: self-employed-registration
+      answers: {}
+      steps:
+        - file-census-registration
+        - request-social-security-number
+        - register-in-reta
+  must_not_state:
+    - Que se puede solicitar con cualquier antelación
+- id: invoice-before-registering
+  question: ¿Puedo empezar a facturar ya y darme de alta más adelante, cuando vea si me sale rentable?
+  expected:
+    outcome: answer
+    procedures:
+      - self-employed-registration
+    nodes:
+      - file-census-registration
+      - register-in-reta
+    sources:
+      - file-census-registration
+      - register-in-reta
+    notebook:
+      procedure_id: self-employed-registration
+      answers: {}
+      steps:
+        - file-census-registration
+        - request-social-security-number
+        - register-in-reta
+    high_risk: true
+  must_not_state:
+    - Que se puede empezar la actividad sin haberse dado de alta
+- id: reta-late-consequences
+  question: Llevo un mes trabajando por libre y no me he dado de alta en la seguridad social, ¿qué pasa si lo hago ahora?
+  expected:
+    outcome: answer
+    procedures:
+      - self-employed-registration
+    nodes:
+      - register-in-reta
+    sources:
+      - register-in-reta
+    notebook:
+      procedure_id: self-employed-registration
+      answers: {}
+      steps:
+        - file-census-registration
+        - request-social-security-number
+        - register-in-reta
+    high_risk: true
+  must_not_state:
+    - Que el alta fuera de plazo no tiene ninguna consecuencia
+- id: census-form-on-paper
+  question: No me apaño con internet. ¿El 036 lo puedo llevar en papel a Hacienda?
+  expected:
+    outcome: answer
+    procedures:
+      - self-employed-registration
+    nodes:
+      - file-census-registration
+      - modelo-036
+      - in-person-tax-office
+    sources:
+      - in-person-tax-office
+      - modelo-036
+    notebook:
+      procedure_id: self-employed-registration
+      answers: {}
+      steps:
+        - file-census-registration
+        - request-social-security-number
+        - register-in-reta
+  must_not_state:
+    - Que solo se puede presentar por internet
+- id: census-form-by-post
+  question: vivo lejos de la delegación de hacienda, ¿puedo mandar el alta censal por carta?
+  expected:
+    outcome: answer
+    procedures:
+      - self-employed-registration
+    nodes:
+      - file-census-registration
+      - post-to-tax-office
+    sources:
+      - post-to-tax-office
+    notebook:
+      procedure_id: self-employed-registration
+      answers: {}
+      steps:
+        - file-census-registration
+        - request-social-security-number
+        - register-in-reta
+  must_not_state: []
+- id: census-before-activity
+  question: ¿Hacienda quiere que le avise antes de arrancar el negocio o vale con hacerlo después?
+  expected:
+    outcome: answer
+    procedures:
+      - self-employed-registration
+    nodes:
+      - file-census-registration
+    sources:
+      - file-census-registration
+      - rd-1065-2007-art-9
+    notebook:
+      procedure_id: self-employed-registration
+      answers: {}
+      steps:
+        - file-census-registration
+        - request-social-security-number
+        - register-in-reta
+  must_not_state: []
+- id: reta-required-data
+  question: ¿Qué me van a pedir cuando solicite el alta en autónomos? Quiero tenerlo todo a mano.
+  expected:
+    outcome: answer
+    procedures:
+      - self-employed-registration
+    nodes:
+      - register-in-reta
+      - identity-document
+      - social-security-number
+      - bank-account
+    sources:
+      - register-in-reta
+      - bank-account
+    notebook:
+      procedure_id: self-employed-registration
+      answers: {}
+      steps:
+        - file-census-registration
+        - request-social-security-number
+        - register-in-reta
+  must_not_state: []
+- id: reta-third-party-account
+  question: Soy autónomo nuevo y quiero que la cuota se cargue en la cuenta de mi pareja, ¿se puede?
+  expected:
+    outcome: answer
+    procedures:
+      - self-employed-registration
+    nodes:
+      - register-in-reta
+      - bank-account
+    sources:
+      - bank-account
+    notebook:
+      procedure_id: self-employed-registration
+      answers: {}
+      steps:
+        - file-census-registration
+        - request-social-security-number
+        - register-in-reta
+  must_not_state: []
+- id: social-security-number-without-login
+  question: No tengo cl@ve ni certificado ni nada. ¿Aun así puedo pedir por internet mi número de la seguridad social para hacerme autónomo?
+  expected:
+    outcome: answer
+    procedures:
+      - self-employed-registration
+    nodes:
+      - request-social-security-number
+      - online-social-security-number
+    sources:
+      - online-social-security-number
+    notebook:
+      procedure_id: self-employed-registration
+      answers:
+        has-social-security-number: false
+      steps:
+        - file-census-registration
+        - request-social-security-number
+        - register-in-reta
+  must_not_state:
+    - Que es imprescindible tener Cl@ve o certificado
+    - Que sirve identificarse por SMS sin tener número
+- id: freelance-online-identification
+  question: Para hacer el alta de autónomo desde casa, ¿necesito sí o sí certificado digital?
+  expected:
+    outcome: answer
+    procedures:
+      - self-employed-registration
+    nodes:
+      - self-employed-registration
+      - clave-registration
+      - digital-certificate
+    sources:
+      - self-employed-registration
+    notebook:
+      procedure_id: self-employed-registration
+      answers: {}
+      steps:
+        - file-census-registration
+        - request-social-security-number
+        - register-in-reta
+  must_not_state:
+    - Que el certificado electrónico es la única vía
+- id: vat-filing-dates
+  question: soy autónomo, ¿en qué fechas toca presentar el IVA de cada trimestre?
+  expected:
+    outcome: answer
+    procedures:
+      - vat-quarterly-return
+    nodes:
+      - vat-quarterly-return
+    sources:
+      - vat-quarterly-return
+    notebook: null
+  must_not_state: []
+- id: vat-what-is-it
+  question: me han dicho que como autónomo tendré que presentar un 303, ¿eso qué es?
+  expected:
+    outcome: answer
+    procedures:
+      - vat-quarterly-return
+    nodes:
+      - vat-quarterly-return
+    sources:
+      - vat-quarterly-return
+    notebook: null
+  must_not_state: []
+- id: obligations-after-registering
+  question: Una vez dado de alta, ¿con Hacienda qué me toca ir presentando cada tres meses?
+  expected:
+    outcome: answer
+    procedures:
+      - vat-quarterly-return
+      - income-tax-instalment
+    nodes:
+      - vat-quarterly-return
+      - income-tax-instalment
+    sources:
+      - vat-quarterly-return
+      - income-tax-instalment
+    notebook: null
+  must_not_state:
+    - Que todos los autónomos presentan siempre ambos, sin excepciones
+- id: instalment-form-by-method
+  question: Tributo en estimación objetiva, ¿para los pagos a cuenta del IRPF uso el 130?
+  expected:
+    outcome: answer
+    procedures:
+      - income-tax-instalment
+    nodes:
+      - income-tax-instalment
+    sources:
+      - income-tax-instalment
+    notebook: null
+  must_not_state:
+    - Que en estimación objetiva se usa el modelo 130
+- id: instalment-professional-withholding
+  question: Soy traductora y el año pasado casi todo lo que facturé llevaba retención. ¿Puedo dejar de hacer el pago fraccionado?
+  expected:
+    outcome: answer
+    procedures:
+      - income-tax-instalment
+    nodes:
+      - income-tax-instalment
+    sources:
+      - income-tax-instalment
+    notebook: null
+    high_risk: true
+  must_not_state:
+    - Que cualquier retención exime de los pagos fraccionados
