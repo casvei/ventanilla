@@ -154,6 +154,17 @@ export const SCHEMA_POLICY: Readonly<Record<string, TablePolicy>> = {
       notice_failed: 'metadata',
     },
   },
+  llm_usage: {
+    columns: {
+      day: 'metadata',
+      model: 'metadata',
+      calls: 'metadata',
+      input_tokens: 'metadata',
+      output_tokens: 'metadata',
+      reasoning_tokens: 'metadata',
+      cost_eur: 'metadata',
+    },
+  },
   schema_migrations: {
     columns: { name: 'metadata', checksum: 'fingerprint' },
   },

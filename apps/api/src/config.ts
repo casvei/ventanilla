@@ -1,3 +1,5 @@
+import { picoEur } from './ports/llm-usage.ts';
+
 export interface Config {
   databaseUrl: string;
   sourceCacheTtlSeconds: number;
@@ -84,4 +86,58 @@ export function loadWatchConfig(env: Record<string, string | undefined>): {
     ...(env.WATCH_REPORT_DIR ? { reportDir: env.WATCH_REPORT_DIR } : {}),
     ...(github ? { github } : {}),
   };
+}
+
+/** EUR per token, in 10^-12 EUR. */
+export interface LlmPrice {
+  input: bigint;
+  output: bigint;
+}
+
+export interface LlmConfig {
+  /** In 10^-12 EUR. */
+  monthlyLimit: bigint;
+  prices: ReadonlyMap<string, LlmPrice | 'free'>;
+}
+
+const DECIMAL = '[0-9]+(?:\\.[0-9]{1,6})?';
+const LIMIT = new RegExp(`^${DECIMAL}$`);
+const PRICE = new RegExp(`^(${DECIMAL})/(${DECIMAL})$`);
+
+// `<model>=<input>/<output>` in EUR per million tokens, or `<model>=free`, separated by commas. The
+// model is what comes before the last `=`. The errors name the variable only.
+function modelPrices(env: Record<string, string | undefined>, name: string): LlmConfig['prices'] {
+  const prices = new Map<string, LlmPrice | 'free'>();
+  const invalid = new Error(
+    `${name} must be a list of <model>=<input>/<output> or <model>=free, separated by commas, with no model repeated`,
+  );
+  for (const entry of env[name] ? env[name].split(',') : []) {
+    const text = entry.trim();
+    const at = text.lastIndexOf('=');
+    const model = text.slice(0, at);
+    if (at <= 0 || prices.has(model)) throw invalid;
+    const value = text.slice(at + 1);
+    if (value === 'free') {
+      prices.set(model, 'free');
+      continue;
+    }
+    const match = PRICE.exec(value);
+    if (!match) throw invalid;
+    // Per million tokens to per token: exact, with at most 6 decimals.
+    const input = picoEur(match[1]!) / 1_000_000n;
+    const output = picoEur(match[2]!) / 1_000_000n;
+    // A model that costs nothing is declared with the word.
+    if (!input && !output) throw invalid;
+    prices.set(model, { input, output });
+  }
+  return prices;
+}
+
+// What only a command that calls the model reads. With nothing set, no paid call is made.
+export function loadLlmConfig(env: Record<string, string | undefined>): LlmConfig {
+  const limit = env.LLM_MONTHLY_LIMIT_EUR || '0';
+  if (!LIMIT.test(limit)) {
+    throw new Error('LLM_MONTHLY_LIMIT_EUR must be digits, with a dot and at most 6 decimals');
+  }
+  return { monthlyLimit: picoEur(limit), prices: modelPrices(env, 'LLM_PRICES') };
 }

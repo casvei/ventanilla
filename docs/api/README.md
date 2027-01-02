@@ -11,6 +11,19 @@ Like the other commands that connect to the database, `serve` waits for it, appl
 | `API_HOST` | `127.0.0.1` | Address to listen on. An unusable one makes `serve` exit 1. |
 | `API_PORT` | `8080` | Port, a whole number from 1 to 65535. Any other value is an error. |
 
+## Model spend
+
+No command or route calls a model yet. These two settings are for the code that does, and `serve` does not read them.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `LLM_MONTHLY_LIMIT_EUR` | `0` | Limit of each GMT month in euros, over all models. At `0` no paid call is made. Digits, with a dot and at most 6 decimals. |
+| `LLM_PRICES` | empty | Entries separated by commas: `<model>=<input>/<output>` in EUR per million tokens, or `<model>=free`. Example: `some-model=0.10/0.45,other-model=free`. |
+
+Before a paid call, its worst case (from the size of the input and `max_output_tokens`) is added to the month; a call that could pass the limit, a model without a price and a paid call without `max_output_tokens` are refused with the code `spend_limit`. A free model is not stopped by the limit. When the answer ends, the worst case is replaced with the reported cost, or with the tokens by price. A call that fails, is cancelled or never ends keeps its worst case until the month ends. A cost reported above the worst case is stored as reported, so the month can pass the limit.
+
+The table `llm_usage` has one row per GMT day and model: calls, input, output and reasoning tokens, and cost in euros. The token columns add up only what the provider reported, so they are a minimum. No text of a question or answer and no client data is stored. Read it from the database.
+
 ## Routes
 
 Every route takes `GET` only. A body of up to 16 KiB (16384 bytes) is ignored.
