@@ -1,0 +1,9 @@
+[
+  { "events": [], "error": { "code": "unavailable" } },
+  { "events": [{ "type": "text", "text": "Partial " }], "error": { "code": "timeout" } },
+  { "events": [], "error": { "code": "rate_limited" } },
+  {
+    "events": [{ "type": "tool_call", "id": "call-1", "name": "search", "arguments": {} }],
+    "error": { "code": "invalid_output" }
+  }
+]

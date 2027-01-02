@@ -1,0 +1,15 @@
+[
+  { "events": [{ "type": "text", "text": "Thinking" }], "waits": true },
+  { "events": [], "waits": true },
+  {
+    "events": [
+      { "type": "text", "text": "Done." },
+      {
+        "type": "end",
+        "usage": { "input_tokens": 10, "output_tokens": 2, "reasoning_tokens": 0, "cost_eur": 0 },
+        "duration_ms": 12.5,
+        "finish_reason": "length"
+      }
+    ]
+  }
+]
