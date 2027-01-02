@@ -463,12 +463,15 @@ describe('errors', () => {
         const { then } = scenario;
         if (typeof then !== 'object') return fakeAdapter(scenario);
         return {
-          chat: () =>
-            (async function* (): AsyncGenerator<LlmEvent> {
-              const error = (await llmError(then.fail)) as LlmError;
-              error.message = then.providerBody;
-              throw error;
-            })(),
+          chat: () => ({
+            [Symbol.asyncIterator]: (): AsyncIterator<LlmEvent> => ({
+              next: async () => {
+                const error = (await llmError(then.fail)) as LlmError;
+                error.message = then.providerBody;
+                throw error;
+              },
+            }),
+          }),
         };
       },
     ],
