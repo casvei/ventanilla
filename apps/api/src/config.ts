@@ -4,6 +4,7 @@ export interface Config {
   sourceTimeoutMs: number;
   sourceMinIntervalMs: number;
   sourceMaxBytes: number;
+  askSourceTimeoutMs: number;
 }
 
 const DEFAULT_DATABASE_URL = 'postgres://ventanilla:ventanilla@localhost:55432/ventanilla';
@@ -27,6 +28,7 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     sourceTimeoutMs: positiveInteger(env, 'SOURCE_TIMEOUT_MS', 10000),
     sourceMinIntervalMs: positiveInteger(env, 'SOURCE_MIN_INTERVAL_MS', 1000),
     sourceMaxBytes: positiveInteger(env, 'SOURCE_MAX_BYTES', 16777216),
+    askSourceTimeoutMs: positiveInteger(env, 'ASK_SOURCE_TIMEOUT_MS', 3000),
   };
 }
 

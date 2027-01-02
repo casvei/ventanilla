@@ -101,6 +101,7 @@ The four `SOURCE_*` variables are read by `pnpm ventanilla read-source` and `mak
 | `SOURCE_TIMEOUT_MS` | `10000` | `read-source`, `make smoke` | Milliseconds before a source request times out. |
 | `SOURCE_MIN_INTERVAL_MS` | `1000` | `read-source`, `make smoke` | Minimum milliseconds between two source requests. |
 | `SOURCE_MAX_BYTES` | `16777216` | `read-source`, `make smoke` | Largest source response accepted, in bytes. |
+| `ASK_SOURCE_TIMEOUT_MS` | `3000` | `read_source` tool | Milliseconds the tool waits for a source, waiting for its turn included. It is the tool's limit: the `read-source` command keeps `SOURCE_TIMEOUT_MS`. |
 | `WATCH_DAILY_AT` | `01:30` | `watch` commands, Docker Compose | Time of the daily run of `watch daily`, as `HH:MM` GMT. |
 | `WATCH_REPORT_DIR` | unset | `watch` commands | Directory for the reports, outside the repository; unset, the summary goes to standard output only. |
 | `WATCH_GITHUB_REPO` | unset | `watch` commands, Docker Compose | Repository, as `owner/name`, where a run with news opens an issue; read only with a token. |
