@@ -1,3 +1,4 @@
+export { createFakeLlm } from './adapters/llm/fake.ts';
 export { createMemoryGraph } from './adapters/memory/graph.ts';
 export { createMemoryHostAccess, type HostAccess } from './adapters/memory/host-access.ts';
 export { createMemoryObservations } from './adapters/memory/observations.ts';
@@ -25,6 +26,15 @@ export type { Config } from './config.ts';
 export { loadConfig } from './config.ts';
 export type { ClockPort } from './ports/clock.ts';
 export type { Cause, Direction, GraphPort, Neighbor, NodeStatus } from './ports/graph.ts';
+export type {
+  LlmErrorCode,
+  LlmEvent,
+  LlmMessage,
+  LlmOptions,
+  LlmPort,
+  LlmTool,
+} from './ports/llm.ts';
+export { LLM_ERROR_CODES, LlmError } from './ports/llm.ts';
 export type {
   Observation,
   ObservationsPort,
