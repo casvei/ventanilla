@@ -122,3 +122,4 @@ Every request, the BOE API included, follows these rules for its host.
 | `SOURCE_TIMEOUT_MS` | `10000` | Milliseconds per source request, see [limits](#redirects-and-limits). |
 | `SOURCE_MIN_INTERVAL_MS` | `1000` | Minimum milliseconds between two requests to one host. |
 | `SOURCE_MAX_BYTES` | `16777216` | Largest page or API body accepted, in bytes. |
+| `ASK_SOURCE_TIMEOUT_MS` | `3000` | Milliseconds the `read_source` tool waits for a source, waiting for its turn included. It is the tool's limit: the `read-source` command keeps `SOURCE_TIMEOUT_MS`. |

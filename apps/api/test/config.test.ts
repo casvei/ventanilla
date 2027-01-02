@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { loadWatchConfig } from '../src/config.ts';
 import { loadConfig, type Config } from '../src/index.ts';
@@ -8,6 +9,7 @@ const DEFAULTS = {
   SOURCE_TIMEOUT_MS: 10000,
   SOURCE_MIN_INTERVAL_MS: 1000,
   SOURCE_MAX_BYTES: 16777216,
+  ASK_SOURCE_TIMEOUT_MS: 3000,
 };
 const NUMBERS = Object.keys(DEFAULTS) as (keyof typeof DEFAULTS)[];
 
@@ -22,25 +24,26 @@ afterEach(() => {
 });
 
 describe('AC-5: loadConfig', () => {
-  test('returns the five defaults for missing variables', () => {
+  test('returns the six defaults for missing variables', () => {
     expect(values(loadConfig({}))).toEqual(defaults);
   });
 
-  test('returns the five defaults for empty variables', () => {
+  test('returns the six defaults for empty variables', () => {
     const env = Object.fromEntries(['DATABASE_URL', ...NUMBERS].map((name) => [name, '']));
     expect(values(loadConfig(env))).toEqual(defaults);
   });
 
-  test('returns the five values of the object', () => {
+  test('returns the six values of the object', () => {
     const config = loadConfig({
       DATABASE_URL: 'postgres://u:p@db:5432/other',
       SOURCE_CACHE_TTL_SECONDS: '11',
       SOURCE_TIMEOUT_MS: '22',
       SOURCE_MIN_INTERVAL_MS: '33',
       SOURCE_MAX_BYTES: String(Number.MAX_SAFE_INTEGER),
+      ASK_SOURCE_TIMEOUT_MS: '44',
     });
     expect(values(config)).toEqual(
-      expected('postgres://u:p@db:5432/other', [11, 22, 33, Number.MAX_SAFE_INTEGER]),
+      expected('postgres://u:p@db:5432/other', [11, 22, 33, Number.MAX_SAFE_INTEGER, 44]),
     );
   });
 
@@ -75,6 +78,29 @@ describe('AC-5: loadConfig', () => {
       expect(message).toContain(name);
       expect(message).not.toContain(value);
     });
+  });
+});
+
+describe('ASK_SOURCE_TIMEOUT_MS', () => {
+  test('#113 AC-5: loadConfig gives 3000 without the variable', () => {
+    expect(Object.values(loadConfig({}))).toContain(3000);
+  });
+
+  test('#113 AC-5: loadConfig refuses 0 naming only the variable', () => {
+    let message = '';
+    try {
+      loadConfig({ ASK_SOURCE_TIMEOUT_MS: '0' });
+    } catch (error) {
+      message = (error as Error).message;
+    }
+    expect(message).toContain('ASK_SOURCE_TIMEOUT_MS');
+    const rest = message.replaceAll('ASK_SOURCE_TIMEOUT_MS', '');
+    for (const name of ['DATABASE_URL', ...NUMBERS]) expect(rest).not.toContain(name);
+  });
+
+  test('#113 AC-5: .env.example lists the variable with its default', () => {
+    const example = readFileSync(new URL('../../../.env.example', import.meta.url), 'utf8');
+    expect(example.split('\n')).toContain('ASK_SOURCE_TIMEOUT_MS=3000');
   });
 });
 

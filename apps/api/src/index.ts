@@ -20,6 +20,15 @@ export { createHtmlReader } from './adapters/sources/html.ts';
 export { transport } from './adapters/sources/transport.ts';
 export { contentHash, toText } from './adapters/sources/text.ts';
 export { createReadSource } from './app/read-source.ts';
+export {
+  createTools,
+  type ToolError,
+  type ToolErrorCode,
+  type ToolOutcome,
+  type ToolSession,
+  type TraceEntry,
+} from './app/tools/index.ts';
+export type { Evidence } from './app/tools/evidence.ts';
 export { createWatchLinks, type Change, type WatchResult } from './app/watch-links.ts';
 export type { Config } from './config.ts';
 export { loadConfig } from './config.ts';
