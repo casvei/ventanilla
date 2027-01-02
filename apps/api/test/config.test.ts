@@ -10,13 +10,15 @@ const DEFAULTS = {
   SOURCE_MIN_INTERVAL_MS: 1000,
   SOURCE_MAX_BYTES: 16777216,
   ASK_SOURCE_TIMEOUT_MS: 3000,
+  API_PORT: 8080,
 };
+const API_HOST = '127.0.0.1';
 const NUMBERS = Object.keys(DEFAULTS) as (keyof typeof DEFAULTS)[];
 
 // The Specification names the variables but not the fields of Config, so values are compared.
 const values = (config: Config): string[] => Object.values(config).map((v) => JSON.stringify(v)).sort();
-const expected = (url: string, numbers: number[]): string[] =>
-  [url, ...numbers].map((v) => JSON.stringify(v)).sort();
+const expected = (url: string, numbers: number[], host = API_HOST): string[] =>
+  [url, host, ...numbers].map((v) => JSON.stringify(v)).sort();
 const defaults = expected(DATABASE_URL, Object.values(DEFAULTS));
 
 afterEach(() => {
@@ -24,16 +26,16 @@ afterEach(() => {
 });
 
 describe('AC-5: loadConfig', () => {
-  test('returns the six defaults for missing variables', () => {
+  test('returns the defaults for missing variables', () => {
     expect(values(loadConfig({}))).toEqual(defaults);
   });
 
-  test('returns the six defaults for empty variables', () => {
+  test('returns the defaults for empty variables', () => {
     const env = Object.fromEntries(['DATABASE_URL', ...NUMBERS].map((name) => [name, '']));
     expect(values(loadConfig(env))).toEqual(defaults);
   });
 
-  test('returns the six values of the object', () => {
+  test('returns the values of the object', () => {
     const config = loadConfig({
       DATABASE_URL: 'postgres://u:p@db:5432/other',
       SOURCE_CACHE_TTL_SECONDS: '11',
@@ -41,9 +43,11 @@ describe('AC-5: loadConfig', () => {
       SOURCE_MIN_INTERVAL_MS: '33',
       SOURCE_MAX_BYTES: String(Number.MAX_SAFE_INTEGER),
       ASK_SOURCE_TIMEOUT_MS: '44',
+      API_HOST: '0.0.0.0',
+      API_PORT: '55',
     });
     expect(values(config)).toEqual(
-      expected('postgres://u:p@db:5432/other', [11, 22, 33, Number.MAX_SAFE_INTEGER, 44]),
+      expected('postgres://u:p@db:5432/other', [11, 22, 33, Number.MAX_SAFE_INTEGER, 44, 55], '0.0.0.0'),
     );
   });
 
@@ -167,4 +171,37 @@ describe('the issue channel of loadWatchConfig', () => {
     expect(loadConfig(env)).toEqual(loadConfig({}));
     expect(github({ WATCH_GITHUB_REPO: REPO, WATCH_GITHUB_TOKEN: TOKEN })).toBeDefined();
   });
+});
+
+describe('the API settings', () => {
+  test('#112 AC-1: without API_HOST and API_PORT they are 127.0.0.1 and 8080', () => {
+    for (const env of [{}, { API_HOST: '', API_PORT: '' }]) {
+      expect(Object.values(loadConfig(env))).toEqual(expect.arrayContaining([API_HOST, 8080]));
+    }
+  });
+
+  test.each([
+    ['0.0.0.0', 1],
+    ['::1', 65535],
+    // The host is not checked here: `serve` fails when it cannot listen.
+    ['not a host', 8081],
+  ])('#112 AC-1: the host "%s" and the port %i are used', (host, port) => {
+    const config = loadConfig({ API_HOST: host, API_PORT: String(port) });
+    expect(Object.values(config)).toEqual(expect.arrayContaining([host, port]));
+  });
+
+  test.each(['0', '65536', '70000', '-7391', '73.91', '739e1', 'zq7x', ' 80'])(
+    '#112 AC-1: the port "%s" is refused naming the variable and not the value',
+    (value) => {
+      let message = '';
+      try {
+        loadConfig({ API_PORT: value });
+      } catch (error) {
+        message = (error as Error).message;
+      }
+      expect(message).toContain('API_PORT');
+      // The range of the message has digits of its own.
+      if (value !== '0') expect(message).not.toContain(value);
+    },
+  );
 });

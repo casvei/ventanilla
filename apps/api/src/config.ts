@@ -5,6 +5,8 @@ export interface Config {
   sourceMinIntervalMs: number;
   sourceMaxBytes: number;
   askSourceTimeoutMs: number;
+  apiHost: string;
+  apiPort: number;
 }
 
 const DEFAULT_DATABASE_URL = 'postgres://ventanilla:ventanilla@localhost:55432/ventanilla';
@@ -21,6 +23,14 @@ function positiveInteger(env: Record<string, string | undefined>, name: string, 
   return value;
 }
 
+// The port of `serve`. The error names the variable only.
+function portNumber(env: Record<string, string | undefined>, name: string, fallback: number): number {
+  const raw = env[name] || String(fallback);
+  const value = /^[0-9]+$/.test(raw) ? Number(raw) : NaN;
+  if (!(value >= 1 && value <= 65535)) throw new Error(`${name} must be a whole number from 1 to 65535`);
+  return value;
+}
+
 export function loadConfig(env: Record<string, string | undefined>): Config {
   return {
     databaseUrl: env.DATABASE_URL || DEFAULT_DATABASE_URL,
@@ -29,6 +39,9 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     sourceMinIntervalMs: positiveInteger(env, 'SOURCE_MIN_INTERVAL_MS', 1000),
     sourceMaxBytes: positiveInteger(env, 'SOURCE_MAX_BYTES', 16777216),
     askSourceTimeoutMs: positiveInteger(env, 'ASK_SOURCE_TIMEOUT_MS', 3000),
+    // Not checked here: `serve` fails when it cannot listen.
+    apiHost: env.API_HOST || '127.0.0.1',
+    apiPort: portNumber(env, 'API_PORT', 8080),
   };
 }
 

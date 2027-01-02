@@ -21,6 +21,7 @@ import { migrate } from './adapters/postgres/migrate.ts';
 import { createPostgresNoticeStore } from './adapters/postgres/notice-store.ts';
 import { createPostgresObservations } from './adapters/postgres/observations.ts';
 import { SCHEMA_POLICY } from './adapters/postgres/schema-policy.ts';
+import { createPostgresSearch } from './adapters/postgres/search.ts';
 import { createPostgresSourceCache, purgeExpired } from './adapters/postgres/source-cache.ts';
 import { connectWhenReady } from './adapters/postgres/wait.ts';
 import { endRun, lastRuns, recentErrors, startRun } from './adapters/postgres/watch-runs.ts';
@@ -39,6 +40,7 @@ import { createWatchLinks } from './app/watch-links.ts';
 import { watchStatusText } from './app/watch-status.ts';
 import { createWatchSummary } from './app/watch-summary.ts';
 import { loadConfig, loadWatchConfig } from './config.ts';
+import { startServer } from './http/server.ts';
 import type { ClockPort } from './ports/clock.ts';
 import type { CheckLinkResult, CheckResult, LinkCheckerPort } from './ports/link-checker.ts';
 import type { NotifierPort } from './ports/notifier.ts';
@@ -57,7 +59,8 @@ export interface CliDeps {
   lookup?: Lookup;
   // Reaches the API of GitHub. Only the entry point gives the real one.
   github?: GithubHttp;
-  // What only `watch daily` needs from its process: it prints while it runs and it is stopped.
+  // What only `watch daily` and `serve` need from their process: they print while they run and
+  // they are stopped.
   service?: {
     print(output: { stdout: string; stderr: string }): void;
     stopSignal(): AbortSignal;
@@ -81,7 +84,7 @@ type Command = (args: string[], deps: CliDeps) => Promise<string | CommandOutput
 const DEFAULT_GRAPH = fileURLToPath(new URL('../../../graph', import.meta.url));
 const MANUAL_CHECKS = fileURLToPath(new URL('../../../docs/sources/manual-checks.yaml', import.meta.url));
 const USAGE =
-  'Usage: pnpm ventanilla graph load [--graph <dir>] | pnpm ventanilla read-source <node_id> | pnpm ventanilla db:audit | pnpm ventanilla check-pointers --base <dir> --head <dir> | pnpm ventanilla watch links [--against <base URL> [--as-of <ISO time>]] | pnpm ventanilla watch boe [--date <YYYY-MM-DD> | --summary <file>] | pnpm ventanilla watch daily | pnpm ventanilla watch status';
+  'Usage: pnpm ventanilla graph load [--graph <dir>] | pnpm ventanilla read-source <node_id> | pnpm ventanilla db:audit | pnpm ventanilla check-pointers --base <dir> --head <dir> | pnpm ventanilla watch links [--against <base URL> [--as-of <ISO time>]] | pnpm ventanilla watch boe [--date <YYYY-MM-DD> | --summary <file>] | pnpm ventanilla watch daily | pnpm ventanilla watch status | pnpm ventanilla serve';
 // The wait before the second reading of an unavailable pointer, for the whole run.
 const RETRY_MS = 30_000;
 const WARNINGS = ['blocked', 'not_checked'];
@@ -585,6 +588,30 @@ const watchDailyCommand: Command = async (args, deps) => {
   return '';
 };
 
+// The HTTP API, until it is stopped.
+const serve: Command = async (args, deps) => {
+  if (args.length > 0) throw new Error(USAGE);
+  // A bad value is refused now, with no connection.
+  const { apiHost: host, apiPort: port } = loadConfig(deps.env);
+  const { print, stopSignal } = deps.service!;
+  await withDatabase(deps, async (db) => {
+    const { done } = await startServer({
+      host,
+      port,
+      graph: createPostgresGraph(db),
+      search: createPostgresSearch(db),
+      checkDatabase: () => db.query('select 1'),
+      clock: deps.clock,
+      signal: stopSignal(),
+    }).catch((error: NodeJS.ErrnoException) => {
+      throw new Error(`cannot listen on API_HOST and API_PORT: ${error.code}`, { cause: error });
+    });
+    print({ stdout: `Listening on http://${host}:${port}\n`, stderr: '' });
+    await done;
+  });
+  return '';
+};
+
 // A name is one word or two.
 const COMMANDS = new Map<string, Command>([
   ['graph load', graphLoad],
@@ -595,6 +622,7 @@ const COMMANDS = new Map<string, Command>([
   ['watch boe', watchBoe],
   ['watch daily', watchDailyCommand],
   ['watch status', watchStatus],
+  ['serve', serve],
 ]);
 
 export async function runCli(argv: string[], deps: CliDeps): Promise<CliResult> {

@@ -81,6 +81,10 @@ export function createMemoryGraph(): GraphPort & { state: MemoryState } {
         .map((edge) => ({ edge: copy(edge), node: read(find(edge[far])!) }));
     },
 
+    async nodesOfType(type) {
+      return state.graph.nodes.filter((node) => node.type === type).map(read);
+    },
+
     async subgraph(procedureId) {
       const nodes = state.graph.nodes.map(read);
       return copy(subgraphFor({ ...state.graph, nodes }, procedureId));

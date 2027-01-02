@@ -207,3 +207,125 @@ describe('AC-4: the entry point with its real connection', () => {
     }
   });
 });
+
+// A database that answers every statement with no rows, until it is broken.
+function fakeDb() {
+  const state = { broken: false };
+  const answer = async () => {
+    if (state.broken) throw new Error('the database is gone');
+    return { rows: [] };
+  };
+  const db: Db = {
+    query: answer,
+    exec: async () => void (await answer()),
+    transaction: (run) => run(db),
+    session: (run) => run(answer),
+  };
+  return { db, state };
+}
+
+// A port that was free a moment ago.
+async function freePort(): Promise<number> {
+  const server = createServer();
+  await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
+  const { port } = server.address() as AddressInfo;
+  await new Promise((done) => server.close(done));
+  return port;
+}
+
+function serve(env: Record<string, string>) {
+  const { db, state } = fakeDb();
+  const stop = new AbortController();
+  const seen = { connections: 0, closed: 0, printed: '' };
+  let listening!: () => void;
+  const printed = new Promise<void>((done) => (listening = done));
+  const result = runCli(['serve'], {
+    transport: noTransport,
+    env,
+    clock: {
+      now: () => new Date(0),
+      // No time passes: a wait ends only when it is cancelled.
+      sleep: (_, signal) =>
+        new Promise<void>((_done, fail) => {
+          signal?.addEventListener('abort', () => fail(signal.reason), { once: true });
+        }),
+    },
+    connect: async () => {
+      seen.connections += 1;
+      return {
+        db,
+        close: async () => {
+          seen.closed += 1;
+        },
+      };
+    },
+    service: {
+      print: ({ stdout, stderr }) => {
+        seen.printed += stdout + stderr;
+        listening();
+      },
+      stopSignal: () => stop.signal,
+    },
+  });
+  return { result, printed, stop, seen, state };
+}
+
+describe('serve', () => {
+  test.each(['0', '65536', 'zq7x'])(
+    '#112 AC-1: the port "%s" ends serve before it connects',
+    async (value) => {
+      const { result, stop, seen } = serve({ API_PORT: value });
+      stop.abort();
+      const output = await result;
+      expect(output).toMatchObject({ exitCode: 1, stdout: '' });
+      expect(output.stderr).toContain('API_PORT');
+      if (value !== '0') expect(output.stderr).not.toContain(value);
+      expect(seen).toMatchObject({ connections: 0, printed: '' });
+    },
+  );
+
+  test('#112 AC-1: serve answers at its address until it is stopped, then exits 0', async () => {
+    const port = await freePort();
+    const { result, printed, stop, seen, state } = serve({
+      API_HOST: '127.0.0.1',
+      API_PORT: String(port),
+    });
+    try {
+      // Ends the wait also when the command ends without listening.
+      await Promise.race([
+        printed,
+        result.then((output) => Promise.reject(new Error(`serve ended: ${output.stderr}`))),
+      ]);
+      expect(seen.printed).toBe(`Listening on http://127.0.0.1:${port}\n`);
+
+      const health = await fetch(`http://127.0.0.1:${port}/health`);
+      expect(health.status).toBe(200);
+      expect(await health.json()).toEqual({ status: 'ok' });
+      state.broken = true;
+      const down = await fetch(`http://127.0.0.1:${port}/health`);
+      expect(down.status).toBe(503);
+      await down.arrayBuffer();
+      expect(seen.closed).toBe(0);
+    } finally {
+      stop.abort();
+    }
+    expect(await result).toEqual({ exitCode: 0, stdout: '', stderr: '' });
+    expect(seen).toMatchObject({ connections: 1, closed: 1 });
+    expect(seen.printed).toBe(`Listening on http://127.0.0.1:${port}\n`);
+  });
+
+  test('#112 AC-1: an address in use ends serve with the error code of the system', async () => {
+    const taken = createServer();
+    await new Promise<void>((done) => taken.listen(0, '127.0.0.1', done));
+    const { port } = taken.address() as AddressInfo;
+    try {
+      const { result, seen } = serve({ API_PORT: String(port) });
+      const output = await result;
+      expect(output).toMatchObject({ exitCode: 1, stdout: '' });
+      expect(output.stderr).toContain('EADDRINUSE');
+      expect(seen).toMatchObject({ closed: 1, printed: '' });
+    } finally {
+      await new Promise((done) => taken.close(done));
+    }
+  });
+});

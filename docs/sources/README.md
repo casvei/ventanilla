@@ -113,7 +113,7 @@ Every request, the BOE API included, follows these rules for its host.
 
 ## Configuration
 
-`loadConfig` reads the process environment. An empty variable means its default. A `SOURCE_*` value that is not a positive decimal integer is an error that names the variable.
+`loadConfig` reads the process environment. An empty variable means its default. A `SOURCE_*` value that is not a positive decimal integer is an error that names the variable. A wrong `API_PORT` also fails the commands that read this configuration.
 
 | Variable | Default | Meaning |
 |---|---|---|
@@ -123,3 +123,5 @@ Every request, the BOE API included, follows these rules for its host.
 | `SOURCE_MIN_INTERVAL_MS` | `1000` | Minimum milliseconds between two requests to one host. |
 | `SOURCE_MAX_BYTES` | `16777216` | Largest page or API body accepted, in bytes. |
 | `ASK_SOURCE_TIMEOUT_MS` | `3000` | Milliseconds the `read_source` tool waits for a source, waiting for its turn included. It is the tool's limit: the `read-source` command keeps `SOURCE_TIMEOUT_MS`. |
+| `API_HOST` | `127.0.0.1` | Address `serve` listens on, see the [API](../api/README.md). |
+| `API_PORT` | `8080` | Port `serve` listens on, from 1 to 65535. |

@@ -29,6 +29,8 @@ export interface NodeStatus {
 export interface GraphPort {
   getNode(id: string): Promise<ModelNode | undefined>;
   neighbors(id: string, relation?: string, direction?: Direction): Promise<Neighbor[]>;
+  // In the order of the load; an unknown type gives none.
+  nodesOfType(type: string): Promise<ModelNode[]>;
   subgraph(procedureId: string): Promise<PathGraph>;
   loadGraph(graph: PathGraph, directions: Readonly<Record<string, Propagation>>): Promise<void>;
   statusOf(id: string): Promise<NodeStatus | undefined>;

@@ -191,6 +191,7 @@ async function world(
   const port: GraphPort = {
     getNode: async (id) => (spend(), memory.getNode(id)),
     neighbors: async (id, relation, direction) => (spend(), memory.neighbors(id, relation, direction)),
+    nodesOfType: async (type) => (spend(), memory.nodesOfType(type)),
     subgraph: async (id) => (spend(), memory.subgraph(id)),
     statusOf: async (id) => (spend(), memory.statusOf(id)),
     loadGraph: (next, directions) => memory.loadGraph(next, directions),

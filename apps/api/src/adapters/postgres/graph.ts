@@ -173,6 +173,14 @@ export function createPostgresGraph(db: Db): GraphPort {
       return rows.map((row) => ({ edge: toEdge(row.edge), node: readNode(row.node) }));
     },
 
+    async nodesOfType(type) {
+      const { rows } = await db.query<{ node: ReadRow }>(
+        `select ${WITH_CAUSES} as node from nodes n where n.type = $1 order by n.position`,
+        [type],
+      );
+      return rows.map((row) => readNode(row.node));
+    },
+
     async subgraph(procedureId) {
       // One statement, so a load running at the same time cannot mix two graphs.
       const { rows } = await db.query<{
