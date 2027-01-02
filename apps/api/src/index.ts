@@ -33,6 +33,14 @@ export {
   type TraceEntry,
 } from './app/tools/index.ts';
 export type { Evidence } from './app/tools/evidence.ts';
+export {
+  validateAnswer,
+  type AcceptedClaim,
+  type Claim,
+  type Reason,
+  type Rule,
+  type Validation,
+} from './app/validate-answer.ts';
 export { createWatchLinks, type Change, type WatchResult } from './app/watch-links.ts';
 export type { Config, LlmConfig, LlmPrice } from './config.ts';
 export { loadConfig, loadLlmConfig } from './config.ts';
