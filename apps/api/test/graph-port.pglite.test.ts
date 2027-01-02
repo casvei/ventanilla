@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,9 +18,11 @@ import {
   createMemoryGraph,
   createMemoryHostAccess,
   createMemoryObservations,
+  createMemorySearch,
   createPostgresGraph,
   createPostgresHostAccess,
   createPostgresObservations,
+  createPostgresSearch,
   migrate,
   pgDb,
   pgliteDb,
@@ -28,6 +30,7 @@ import {
   type GraphPort,
   type HostAccess,
   type ObservationsPort,
+  type SearchPort,
   type SourceText,
   type Transport,
 } from '../src/index.ts';
@@ -997,7 +1000,405 @@ function graphLoad(openEmpty: () => Promise<Db>): void {
   });
 }
 
+interface SearchStore extends Store {
+  search: SearchPort;
+}
+
+const memorySearchStore = (): SearchStore => {
+  const graph = createMemoryGraph();
+  return {
+    graph,
+    observations: createMemoryObservations(graph),
+    search: createMemorySearch(graph),
+  };
+};
+
+const postgresSearchStore = (db: Db): SearchStore => ({
+  ...postgresStore(db),
+  search: createPostgresSearch(db),
+});
+
+type Hits = Awaited<ReturnType<SearchPort['search']>>;
+
+const ids = (hits: Hits): string[] => hits.map((hit) => hit.node.id);
+const idSet = (hits: Hits): string[] => ids(hits).sort();
+
+// By descending score, then by ascending id compared by character code.
+const ranked = (hits: Hits): string[] =>
+  ids([...hits].sort((p, q) => q.score - p.score || (p.node.id < q.node.id ? -1 : 1)));
+
+const said = (
+  id: string,
+  title: string,
+  description = 'Texto neutro',
+  extra: Record<string, string> = {},
+): ModelNode => node(id, 'Invented', { title, description, ...extra });
+
+// What every adapter of the search port shares. Words match without reducing them to a stem.
+function searchContract(open: () => Promise<SearchStore>): void {
+  describe('#111 AC-4: search contract', () => {
+    let graph: GraphPort;
+    let observations: ObservationsPort;
+    let search: SearchPort;
+    beforeEach(async () => {
+      ({ graph, observations, search } = await open());
+    });
+
+    const load = (nodes: ModelNode[], edges: ModelEdge[] = []) =>
+      graph.loadGraph(graphOf(nodes, edges), directions);
+    const find = async (query: string) => idSet(await search.search(query, { limit: 20 }));
+
+    test('#111 AC-1: gives at most limit nodes, each with a score, best first', async () => {
+      const nodes = [
+        said('e', 'faro'),
+        said('d', 'puerto', 'faro'),
+        said('c', 'faro puerto', 'faro'),
+        said('b', 'barco', 'faro'),
+        said('a', 'faro barco'),
+        said('z', 'molino'),
+      ];
+      await load(nodes);
+      const all = await search.search('faro', { limit: 20 });
+      expect(idSet(all)).toEqual(['a', 'b', 'c', 'd', 'e']);
+      expect(all.every((hit) => Number.isFinite(hit.score))).toBe(true);
+      expect(ids(all)).toEqual(ranked(all));
+      for (const hit of all) {
+        expect(hit.node).toStrictEqual(await graph.getNode(hit.node.id));
+      }
+      expect(await search.search('faro', { limit: 2 })).toStrictEqual(all.slice(0, 2));
+      expect(await search.search('faro', { limit: 1 })).toStrictEqual(all.slice(0, 1));
+    });
+
+    test('#111 AC-1: equal scores are ordered by id, by character code', async () => {
+      await load(['za', 'z2', 'z-b'].map((id) => said(id, 'faro')));
+      expect(ids(await search.search('faro', { limit: 20 }))).toEqual(['z-b', 'z2', 'za']);
+    });
+
+    test('#111 AC-1: each node has its effective status, and an observed one does not remove it', async () => {
+      const nodes = [said('o', 'faro'), said('b', 'faro'), said('x', 'faro')];
+      await load(nodes, [edge('b', 'needs', 'o')]);
+      await observations.record(seen(nodes[0]!));
+      await observations.record(
+        seen(nodes[2]!, { status: 'link_degraded', cause: '404', reason: '404' }),
+      );
+      const hits = await search.search('faro', { limit: 20 });
+      expect(Object.fromEntries(hits.map((hit) => [hit.node.id, hit.node.status]))).toEqual({
+        o: 'needs_review',
+        b: 'needs_review',
+        x: 'link_degraded',
+      });
+    });
+
+    test('#111 AC-1: types and scope are exact and applied before limit', async () => {
+      await load([
+        said('a', 'faro'),
+        said('b', 'faro'),
+        said('c', 'faro', 'Texto neutro', { type: 'Rare' }),
+        said('d', 'faro', 'Texto neutro', { scope: 'region-one' }),
+        said('e', 'faro', 'Texto neutro', { type: 'Rare', scope: 'region-one' }),
+        said('f', 'faro', 'Texto neutro', { type: 'Odd', scope: 'region' }),
+      ]);
+      const found = async (options: { types?: string[]; scope?: string; limit?: number }) =>
+        ids(await search.search('faro', { limit: 20, ...options }));
+
+      expect(await found({ types: ['Rare'], limit: 1 })).toEqual(['c']);
+      expect(await found({ scope: 'region-one', limit: 1 })).toEqual(['d']);
+      expect(await found({ types: ['Rare'], scope: 'region-one', limit: 1 })).toEqual(['e']);
+      expect(await found({ types: ['Rare', 'Odd'] })).toEqual(['c', 'e', 'f']);
+      expect(await found({ scope: 'region' })).toEqual(['f']);
+      expect(await found({ types: ['Nothing'] })).toEqual([]);
+      expect(await found({ scope: 'nowhere' })).toEqual([]);
+    });
+
+    test('#111 AC-1: a limit of 1 and of 20 are accepted, 0, 21 and 1.5 are refused', async () => {
+      await load(
+        Array.from({ length: 22 }, (_, i) => said(`n${String(i).padStart(2, '0')}`, 'faro')),
+      );
+      expect(await search.search('faro', { limit: 1 })).toHaveLength(1);
+      expect(await search.search('faro', { limit: 20 })).toHaveLength(20);
+      for (const limit of [0, 21, 1.5]) {
+        await expect(search.search('faro', { limit }), `limit ${limit}`).rejects.toThrow(
+          RangeError,
+        );
+      }
+    });
+
+    const CLAVE = [
+      said('title', 'Registro en Cl@ve'),
+      said('text', 'Identificarse', 'Sirve Cl@ve para entrar'),
+      said('other', 'molino'),
+    ];
+
+    test('#111 AC-3: clave and Cl@ve find the same, and one matching word is enough', async () => {
+      await load(CLAVE);
+      const plainWord = await search.search('clave', { limit: 20 });
+      expect(idSet(plainWord)).toEqual(['text', 'title']);
+      expect(await search.search('Cl@ve', { limit: 20 })).toStrictEqual(plainWord);
+      expect(await find('necesito ayuda urgente con mi clave')).toEqual(['text', 'title']);
+    });
+
+    test('#111 AC-3: operators and quotes are plain text', async () => {
+      await load([
+        said('both', 'clave seguro'),
+        said('key', 'clave'),
+        said('safe', 'seguro'),
+        said('other', 'molino'),
+      ]);
+      const all = ['both', 'key', 'safe'];
+      expect(await find('"clave" & !seguro | (x:*')).toEqual(all);
+      expect(await find('clave <-> seguro')).toEqual(all);
+      expect(await find('!clave')).toEqual(['both', 'key']);
+      expect(await find("'clave' \\")).toEqual(['both', 'key']);
+      expect(await find('cla:*')).toEqual([]);
+      expect(await find(INJECTION)).toEqual([]);
+      expect(await find('clave')).toEqual(['both', 'key']);
+    });
+
+    test('#111 AC-3: nothing to look for gives an empty list', async () => {
+      await load([
+        said('a', 'La casa de la que hablo', 'Lo que hay en el puerto, con @ y ¿? ...'),
+        ...CLAVE,
+      ]);
+      for (const query of ['', '   ', '¿?!... —, ;', '"&|!():*', '@', 'de la que', 'en el con']) {
+        expect(await search.search(query, { limit: 20 }), JSON.stringify(query)).toEqual([]);
+      }
+      expect(await find('de la que puerto')).toEqual(['a']);
+    });
+
+    test('#111 AC-5: a withdrawn node is never returned and takes no place within limit', async () => {
+      await load([
+        said('a', 'faro del puerto', 'Texto neutro', { status: 'withdrawn' }),
+        said('b', 'faro del puerto'),
+      ]);
+      expect(ids(await search.search('faro del puerto', { limit: 1 }))).toEqual(['b']);
+      expect(ids(await search.search('faro del puerto', { limit: 20 }))).toEqual(['b']);
+    });
+  });
+}
+
+const MIGRATION_DIR = new URL('../migrations/', import.meta.url);
+
+// Every object of the current schema, and the extensions of the database.
+const CATALOGUE = `
+  with here as (select current_schema()::regnamespace as ns)
+  select 'relation ' || c.relkind::text || ' ' || c.relname as item
+    from pg_class c, here where c.relnamespace = here.ns
+  union all
+  select 'column ' || c.relname || '.' || a.attname || ' ' || format_type(a.atttypid, a.atttypmod)
+    from pg_attribute a join pg_class c on c.oid = a.attrelid, here
+   where c.relnamespace = here.ns and c.relkind <> 'i' and a.attnum > 0 and not a.attisdropped
+  union all
+  select 'constraint ' || conname from pg_constraint, here where connamespace = here.ns
+  union all
+  select 'function ' || proname from pg_proc, here where pronamespace = here.ns
+  union all
+  select 'type ' || typname from pg_type, here where typnamespace = here.ns
+  union all
+  select 'operator ' || oprname from pg_operator, here where oprnamespace = here.ns
+  union all
+  select 'ts config ' || cfgname from pg_ts_config, here where cfgnamespace = here.ns
+  union all
+  select 'ts dictionary ' || dictname from pg_ts_dict, here where dictnamespace = here.ns
+  union all
+  select 'trigger ' || t.tgname
+    from pg_trigger t join pg_class c on c.oid = t.tgrelid, here where c.relnamespace = here.ns
+  union all
+  select 'extension ' || extname from pg_extension`;
+
+// Keeps every statement and its values, as the database receives them.
+const recording = (db: Db, log: { sql: string; params?: unknown[] }[]): Db => {
+  const query =
+    (run: Db['query']): Db['query'] =>
+    <T>(sql: string, params?: unknown[]) => {
+      log.push({ sql, params });
+      return run<T>(sql, params);
+    };
+  return {
+    query: query(db.query),
+    exec: (sql) => db.exec(sql),
+    transaction: (run) => db.transaction((tx) => run(recording(tx, log))),
+    session: (run) => db.session((inner) => run(query(inner))),
+  };
+};
+
+const LIFE_EVENTS_AND_PROCEDURES = ['LifeEvent', 'Procedure'];
+const OWN_WORK = ['becoming-self-employed', 'self-employed-registration'];
+const USED_CAR = ['buying-a-used-car', 'used-car-transfer'];
+
+// Questions as people ask them, each with the nodes of the seed that answer it.
+const QUESTIONS: [string, string[]][] = [
+  ['Quiero montar mi propio negocio como persona física, ¿qué hago?', OWN_WORK],
+  ['¿Cómo me doy de alta de autónomo?', OWN_WORK],
+  ['Voy a empezar a trabajar por mi cuenta', OWN_WORK],
+  ['¿Tengo que avisar a Hacienda de que comienzo una actividad?', OWN_WORK],
+  ['¿Dónde pido mi número de la Seguridad Social para ser autónomo?', OWN_WORK],
+  ['¿Puedo presentar el modelo 036 en papel?', ['self-employed-registration']],
+  ['Voy a comprar un coche de segunda mano', USED_CAR],
+  ['He comprado un vehículo a un vecino, ¿cómo lo pongo a mi nombre?', USED_CAR],
+  ['¿Qué impuesto pago al comprar un coche usado?', USED_CAR],
+  ['Vendo mi coche a un amigo, ¿tengo que comunicar la venta?', USED_CAR],
+  ['¿Es obligatorio asegurar el coche?', ['compulsory-motor-insurance']],
+  ['Necesito un seguro de responsabilidad civil para mi vehículo', ['compulsory-motor-insurance']],
+  ['No tengo clave, ¿cómo me registro?', ['clave-registration']],
+  ['¿Cómo consigo la Cl@ve para identificarme por internet?', ['clave-registration']],
+  ['Quiero darme de alta en el sistema de identificación electrónica', ['clave-registration']],
+  ['¿Cómo saco el certificado digital?', ['digital-certificate']],
+  ['Quiero obtener el certificado de la FNMT con mi DNI', ['digital-certificate']],
+  ['¿Se puede pedir el certificado electrónico por videollamada?', ['digital-certificate']],
+  ['¿Cuándo tengo que declarar el IVA?', ['vat-quarterly-return']],
+  ['¿Para qué sirve el modelo 303?', ['vat-quarterly-return']],
+  ['plazos de cada trimestre para el IVA', ['vat-quarterly-return']],
+  ['¿Tengo que hacer pagos fraccionados del IRPF?', ['income-tax-instalment']],
+  ['¿Quién tiene que presentar el modelo 130?', ['income-tax-instalment']],
+  ['pagos a cuenta de la renta por mi actividad económica', ['income-tax-instalment']],
+];
+
+// What only the PostgreSQL search shows. `open` gives a migrated database, `openEmpty` none.
+function searchPostgres(open: () => Promise<Db>, openEmpty: () => Promise<Db>): void {
+  describe('search', () => {
+    let db: Db;
+    let graph: GraphPort;
+    let search: SearchPort;
+    const start = async () => {
+      db = await open();
+      graph = createPostgresGraph(db);
+      search = createPostgresSearch(db);
+    };
+    const load = (nodes: ModelNode[]) => graph.loadGraph(graphOf(nodes), directions);
+
+    test('#111 AC-1: a limit out of range is refused before any query', async () => {
+      const untouchable = async (): Promise<never> => {
+        throw new Error('no query expected');
+      };
+      const closed = createPostgresSearch({
+        query: untouchable,
+        exec: untouchable,
+        transaction: untouchable,
+        session: untouchable,
+      });
+      for (const limit of [0, 21, 1.5]) {
+        await expect(closed.search('faro', { limit }), `limit ${limit}`).rejects.toThrow(
+          RangeError,
+        );
+      }
+    });
+
+    test('#111 AC-2: migration 0007 adds one expression index on nodes and nothing else', async () => {
+      const empty = await openEmpty();
+      const files = readdirSync(MIGRATION_DIR)
+        .filter((name) => name.endsWith('.sql'))
+        .sort();
+      const added = files.filter((name) => name.startsWith('0007_'));
+      expect(added).toHaveLength(1);
+      const apply = (name: string) =>
+        empty.exec(readFileSync(new URL(name, MIGRATION_DIR), 'utf8'));
+      const catalogue = async () =>
+        (await empty.query<{ item: string }>(CATALOGUE)).rows.map((row) => row.item).sort();
+
+      for (const name of files.filter((file) => file < '0007')) await apply(name);
+      const before = await catalogue();
+      await apply(added[0]!);
+      const after = await catalogue();
+
+      expect(before.filter((item) => !after.includes(item))).toEqual([]);
+      const created = after.filter((item) => !before.includes(item));
+      expect(created).toEqual([expect.stringMatching(/^relation i /)]);
+
+      const { rows } = await empty.query<{
+        on_table: string;
+        method: string;
+        keys: string;
+        definition: string;
+      }>(
+        `select t.relname as on_table, m.amname as method, i.indkey::text as keys,
+                pg_get_indexdef(i.indexrelid) as definition
+           from pg_index i
+           join pg_class c on c.oid = i.indexrelid
+           join pg_class t on t.oid = i.indrelid
+           join pg_am m on m.oid = c.relam
+          where c.relname = $1 and c.relnamespace = current_schema()::regnamespace`,
+        [created[0]!.replace('relation i ', '')],
+      );
+      // A key of 0 is an expression, not a column.
+      expect(rows).toMatchObject([{ on_table: 'nodes', method: 'gin', keys: '0' }]);
+      const definition = rows[0]!.definition;
+      expect(definition).toMatch(/'spanish'::regconfig/);
+      expect(definition).toMatch(/title.*'A'.*description.*'B'/s);
+    });
+
+    test('#111 AC-2: the search query can use the index', async () => {
+      await start();
+      await graph.loadGraph(seed, directions);
+      const log: { sql: string; params?: unknown[] }[] = [];
+      await createPostgresSearch(recording(db, log)).search('coche usado', { limit: 5 });
+      const statement = log.find(({ sql }) => sql.includes('ts_rank'));
+      expect(statement?.sql).toContain('to_tsvector');
+      const plan = await db.transaction(async (tx) => {
+        await tx.exec('set local enable_seqscan = off');
+        return (await tx.query(`explain ${statement!.sql}`, statement!.params)).rows;
+      });
+      const { rows } = await db.query<{ indexname: string }>(
+        `select indexname from pg_indexes
+          where schemaname = current_schema() and tablename = 'nodes'
+            and indexdef like '%to_tsvector%'`,
+      );
+      expect(rows).toHaveLength(1);
+      expect(JSON.stringify(plan)).toContain(rows[0]!.indexname);
+    });
+
+    test('#111 AC-2: after a second load the new title is found and the old one is not', async () => {
+      await start();
+      await load([said('a', 'faro')]);
+      expect(ids(await search.search('faro', { limit: 5 }))).toEqual(['a']);
+      await load([said('a', 'molino')]);
+      expect(ids(await search.search('molino', { limit: 5 }))).toEqual(['a']);
+      expect(await search.search('faro', { limit: 5 })).toEqual([]);
+    });
+
+    test('#111 AC-2: the title weighs more than the description, in Spanish', async () => {
+      await start();
+      await load([said('a', 'puerto', 'faro'), said('b', 'faro', 'puerto')]);
+      const hits = await search.search('faros', { limit: 5 });
+      expect(ids(hits)).toEqual(['b', 'a']);
+      expect(hits[0]!.score).toBeGreaterThan(hits[1]!.score);
+    });
+
+    test('#111 AC-3: what a person writes is only ever a bound value', async () => {
+      await start();
+      const log: { sql: string; params?: unknown[] }[] = [];
+      await createPostgresSearch(recording(db, log)).search('zzqx', { limit: 5 });
+      expect(log.filter(({ sql }) => sql.includes('zzqx'))).toEqual([]);
+      expect(log.some(({ params }) => JSON.stringify(params)?.includes('zzqx'))).toBe(true);
+    });
+
+    test('#111 AC-5: the questions about the seed find their life event or procedure', async () => {
+      await start();
+      await graph.loadGraph(seed, directions);
+      const answers = new Set(QUESTIONS.flatMap(([, expected]) => expected));
+      expect([...answers].sort()).toEqual(
+        seed.nodes
+          .filter((n) => LIFE_EVENTS_AND_PROCEDURES.includes(n.type))
+          .map((n) => n.id)
+          .sort(),
+      );
+      expect(QUESTIONS.length).toBeGreaterThanOrEqual(24);
+
+      const missed: string[] = [];
+      for (const [question, expected] of QUESTIONS) {
+        const found = ids(
+          await search.search(question, { types: LIFE_EVENTS_AND_PROCEDURES, limit: 5 }),
+        );
+        if (!expected.some((id) => found.includes(id))) {
+          missed.push(`${question} -> ${found.join(', ')}`);
+        }
+      }
+      expect(QUESTIONS.length - missed.length, missed.join('\n')).toBeGreaterThanOrEqual(23);
+    });
+  });
+}
+
 describe('AC-10: in-memory adapter', () => {
+  searchContract(async () => memorySearchStore());
   contract(async () => createMemoryGraph());
   observationContract(async () => {
     const graph = createMemoryGraph();
@@ -1014,6 +1415,11 @@ describe('AC-10: PostgreSQL adapter on PGlite', () => {
   };
   contract(async () => createPostgresGraph(await open()));
   observationContract(async () => postgresStore(await open()));
+  searchContract(async () => postgresSearchStore(await open()));
+  searchPostgres(open, async () => {
+    await emptySchema(pglite);
+    return pgliteDb(pglite);
+  });
   postgres(open);
   graphLoad(async () => {
     await emptySchema(pglite);
@@ -1054,6 +1460,12 @@ describe.skipIf(!SERVER)('AC-10: PostgreSQL adapter on a real server', () => {
   };
   contract(async () => createPostgresGraph(await open()));
   observationContract(async () => postgresStore(await open()));
+  searchContract(async () => postgresSearchStore(await open()));
+  searchPostgres(open, async () => {
+    await pool.query(`drop schema if exists ${schema} cascade`);
+    await pool.query(`create schema ${schema}`);
+    return pgDb(pool);
+  });
   postgres(open);
   sourceCache(async () => {
     const db = await open();

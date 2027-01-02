@@ -1,6 +1,7 @@
 export { createMemoryGraph } from './adapters/memory/graph.ts';
 export { createMemoryHostAccess, type HostAccess } from './adapters/memory/host-access.ts';
 export { createMemoryObservations } from './adapters/memory/observations.ts';
+export { createMemorySearch } from './adapters/memory/search.ts';
 export { createMemorySourceCache } from './adapters/memory/source-cache.ts';
 export { createMemoryWatchStore } from './adapters/memory/watch-store.ts';
 export { auditDatabase } from './adapters/postgres/audit.ts';
@@ -10,6 +11,7 @@ export { createPostgresGraph } from './adapters/postgres/graph.ts';
 export { createPostgresHostAccess } from './adapters/postgres/host-access.ts';
 export { migrate } from './adapters/postgres/migrate.ts';
 export { createPostgresObservations } from './adapters/postgres/observations.ts';
+export { createPostgresSearch } from './adapters/postgres/search.ts';
 export { createPostgresSourceCache, purgeExpired } from './adapters/postgres/source-cache.ts';
 export { createPostgresWatchStore } from './adapters/postgres/watch-store.ts';
 export { createBoeReader } from './adapters/sources/boe.ts';
@@ -29,6 +31,7 @@ export type {
   ObservedStatus,
   StoredObservation,
 } from './ports/observations.ts';
+export type { SearchHit, SearchOptions, SearchPort } from './ports/search.ts';
 export type { CachedSource, SourceCachePort } from './ports/source-cache.ts';
 export type {
   SourceError,
