@@ -207,6 +207,21 @@ function observationContract(open: () => Promise<Store>): void {
 
     const load = (next: PathGraph) => graph.loadGraph(next, directions);
 
+    test('#112 AC-7: nodesOfType gives each node with its effective status', async () => {
+      const next = chain({ x: { type: 'Other' }, f: { status: 'withdrawn' } });
+      await load(next);
+      await observations.record(seen(byId(next, 'o')));
+      const found = await graph.nodesOfType('Invented');
+      expect(found.map((n) => [n.id, n.status])).toEqual([
+        ['o', 'needs_review'],
+        ['b', 'needs_review'],
+        ['a', 'needs_review'],
+        ['f', 'withdrawn'],
+        ['m', 'ok'],
+      ]);
+      for (const one of found) expect(one).toStrictEqual(await graph.getNode(one.id));
+    });
+
     test('#81 AC-2: a recorded observation comes back, is read in the status and is lifted', async () => {
       await load(chain());
       const recorded = seen(byId(chain(), 'o'), { effective_date: '2026-07-01' });
@@ -573,6 +588,26 @@ function contract(open: () => Promise<GraphPort>): void {
     await port.loadGraph(small(), directions);
     expect(await port.getNode('b')).toStrictEqual(small().nodes[1]);
     expect(await port.getNode('nowhere')).toBeUndefined();
+  });
+
+  test('#112 AC-7: nodesOfType gives the nodes of one type, in the order of the load', async () => {
+    const graph = graphOf([
+      node('z', 'Invented'),
+      node('m', 'Other'),
+      node('b', 'Invented', { status: 'withdrawn' }),
+      node('a', 'Invented', { last_verified: '2026-01-01' }),
+    ]);
+    const [z, m, b, a] = graph.nodes;
+    expect(await port.nodesOfType('Invented')).toEqual([]);
+    await port.loadGraph(graph, directions);
+    expect(await port.nodesOfType('Invented')).toStrictEqual([z, b, a]);
+    expect(await port.nodesOfType('Other')).toStrictEqual([m]);
+    for (const type of ['Nowhere', 'invented', '', INJECTION]) {
+      expect(await port.nodesOfType(type), type).toEqual([]);
+    }
+    await port.loadGraph(graphOf([a, z]), directions);
+    expect(await port.nodesOfType('Invented')).toStrictEqual([a, z]);
+    expect(await port.nodesOfType('Other')).toEqual([]);
   });
 
   test('AC-7: neighbors filters by relation and direction, in the order of the edges', async () => {

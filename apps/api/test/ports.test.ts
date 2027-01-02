@@ -36,7 +36,13 @@ same<
   >
 >(true);
 same<Equals<ReturnType<GraphPort['loadGraph']>, Promise<void>>>(true);
-same<Equals<keyof GraphPort, 'getNode' | 'neighbors' | 'subgraph' | 'loadGraph' | 'statusOf'>>(true);
+same<Equals<GraphPort['nodesOfType'], (type: string) => Promise<ModelNode[]>>>(true);
+same<
+  Equals<
+    keyof GraphPort,
+    'getNode' | 'neighbors' | 'nodesOfType' | 'subgraph' | 'loadGraph' | 'statusOf'
+  >
+>(true);
 same<Equals<keyof ObservationsPort, 'record' | 'lift' | 'list'>>(true);
 same<Equals<SourcePointer, { url: string; locator: string }>>(true);
 same<
@@ -64,6 +70,7 @@ same<Equals<keyof ClockPort, 'now' | 'sleep'>>(true);
 const graph: GraphPort = {
   getNode: async () => undefined,
   neighbors: async () => [],
+  nodesOfType: async () => [],
   subgraph: async () => ({ nodes: [], edges: [], variables: [], graph_version: 'v0' }),
   loadGraph: async () => {},
   statusOf: async () => undefined,
