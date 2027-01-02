@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, test } from 'vitest';
-import { loadWatchConfig } from '../src/config.ts';
+import { loadLlmConfig, loadWatchConfig } from '../src/config.ts';
 import { loadConfig } from '../src/index.ts';
 
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
@@ -30,7 +30,7 @@ function block(lines: string[], key: string): string[] {
   return end < 0 ? rest : rest.slice(0, end);
 }
 
-// The variables that `loadConfig` and `loadWatchConfig` read, with the two that only the tools read.
+// The variables that `loadConfig`, `loadWatchConfig` and `loadLlmConfig` read, with the two that only the tools read.
 function variables(): string[] {
   const names = new Set<string>();
   const env = new Proxy<Record<string, string | undefined>>(
@@ -44,6 +44,7 @@ function variables(): string[] {
   );
   loadConfig(env);
   loadWatchConfig(env);
+  loadLlmConfig(env);
   return [...names, 'VENTANILLA_DB_PORT', 'TEST_DATABASE_URL'];
 }
 
@@ -102,6 +103,7 @@ describe('AC-5: .env.example', () => {
         const given = { [name]: value.split(/\s+#/)[0] };
         expect(loadConfig(given), name).toEqual(config);
         expect(loadWatchConfig(given), name).toEqual(loadWatchConfig({}));
+        expect(loadLlmConfig(given), name).toEqual(loadLlmConfig({}));
       }
     }
     for (const [, password] of read('.env.example').matchAll(/postgres(?:ql)?:\/\/[^:\s]+:([^@\s]+)@/g)) {
@@ -384,5 +386,19 @@ describe('#90 the notices as issues', () => {
     ]) {
       expect(part.test(section), String(part)).toBe(true);
     }
+  });
+});
+
+describe('#115 the model settings', () => {
+  test('#115 AC-15: .env.example and README.md have both variables with their defaults', () => {
+    const example = read('.env.example');
+    expect(example).toMatch(/^(# ?)?LLM_MONTHLY_LIMIT_EUR=0?$/m);
+    expect(example).toMatch(/^(# ?)?LLM_PRICES=$/m);
+    const readme = read('README.md').split('\n');
+    const cell = (name: string): string | undefined =>
+      readme.find((line) => line.startsWith(`| \`${name}\``))?.split('|')[2]?.trim();
+    expect(cell('LLM_MONTHLY_LIMIT_EUR')).toBe('`0`');
+    expect(cell('LLM_PRICES')).toMatch(/empty|none|^$|—|-/i);
+    expect(variables()).toEqual(expect.arrayContaining(['LLM_MONTHLY_LIMIT_EUR', 'LLM_PRICES']));
   });
 });

@@ -3,7 +3,16 @@ import type { PGlite } from '@electric-sql/pglite';
 import { parseVocabulary } from '@ventanilla/graph-schema';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import { runCli } from '../src/cli.ts';
-import { createPostgresObservations, migrate, pgliteDb, type Db } from '../src/index.ts';
+import {
+  createFakeLlm,
+  createLimitedLlm,
+  createPostgresLlmUsage,
+  createPostgresObservations,
+  loadLlmConfig,
+  migrate,
+  pgliteDb,
+  type Db,
+} from '../src/index.ts';
 import { setup } from './fetcher-fakes.ts';
 import { emptySchema, PGLITE_TIMEOUT_MS, startPglite } from './pglite.ts';
 
@@ -331,5 +340,63 @@ describe('#81: the observations', () => {
     const result = await run('db:audit');
     expect(result).toMatchObject({ exitCode: 0, stderr: '' });
     expect(lines(result.stdout).at(-1)).toBe('OK');
+  });
+});
+
+describe('#115: the model usage', () => {
+  const COLUMNS = [
+    'calls',
+    'cost_eur',
+    'day',
+    'input_tokens',
+    'model',
+    'output_tokens',
+    'reasoning_tokens',
+  ];
+
+  test('#115 AC-1: with usage stored, db:audit prints OK and lists llm_usage', async () => {
+    const { run, clock } = await loaded();
+    const question = 'Pregunta que no debe quedar guardada en ninguna columna.';
+    const answer = 'Respuesta que no debe quedar guardada en ninguna columna.';
+    const usage = createPostgresLlmUsage(db);
+    const config = loadLlmConfig({ LLM_PRICES: 'free-model=free,other-model=free' });
+    for (const model of ['free-model', 'free-model', 'other-model']) {
+      const llm = createFakeLlm([
+        {
+          events: [
+            { type: 'text', text: answer },
+            {
+              type: 'end',
+              usage: { input_tokens: 10, output_tokens: 5, reasoning_tokens: 2, cost_eur: null },
+              duration_ms: 1,
+              finish_reason: 'stop',
+            },
+          ],
+        },
+      ]);
+      const port = createLimitedLlm({ llm, model, usage, clock, config });
+      const given: string[] = [];
+      for await (const event of port.chat([{ role: 'user', content: question }], [])) given.push(event.type);
+      expect(given).toEqual(['text', 'end']);
+    }
+    expect(await count('llm_usage')).toBe(2);
+    const { rows } = await db.query<{ model: string; calls: string }>(
+      'select model, calls::text as calls from llm_usage order by model',
+    );
+    expect(rows).toEqual([
+      { model: 'free-model', calls: '2' },
+      { model: 'other-model', calls: '1' },
+    ]);
+
+    const columns = (await catalogue()).filter(({ table }) => table === 'llm_usage');
+    expect(columns.map(({ column }) => column).sort()).toEqual(COLUMNS);
+    expect(Object.keys((await policy()).llm_usage?.columns ?? {}).sort()).toEqual(COLUMNS);
+    expect(await holding([question, answer])).toEqual({ [question]: [], [answer]: [] });
+
+    const result = await run('db:audit');
+    expect(result).toMatchObject({ exitCode: 0, stderr: '' });
+    const output = lines(result.stdout);
+    expect(output.filter((line) => /\bllm_usage\b/.test(line))).toHaveLength(1);
+    expect(output.at(-1)).toBe('OK');
   });
 });

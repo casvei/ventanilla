@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { loadWatchConfig } from '../src/config.ts';
+import { loadLlmConfig, loadWatchConfig } from '../src/config.ts';
 import { loadConfig, type Config } from '../src/index.ts';
 
 const DATABASE_URL = 'postgres://ventanilla:ventanilla@localhost:55432/ventanilla';
@@ -204,4 +204,69 @@ describe('the API settings', () => {
       if (value !== '0') expect(message).not.toContain(value);
     },
   );
+});
+
+describe('#115: the model settings', () => {
+  const messageOf = (env: Record<string, string>): string => {
+    try {
+      loadLlmConfig(env);
+    } catch (error) {
+      return (error as Error).message;
+    }
+    return '';
+  };
+
+  test.each(['', '0', '7', '12.5', '0.000001'])('#115 AC-14: the limit "%s" is accepted', (value) => {
+    expect(messageOf({ LLM_MONTHLY_LIMIT_EUR: value })).toBe('');
+  });
+
+  test.each([
+    '',
+    'some-model=0.10/0.45,other-model=free',
+    ' some-model=0/1 , other-model=1/0 ',
+    'vendor/some-model:tag=0.000001/2',
+    'a=b=free',
+  ])('#115 AC-14: the prices "%s" are accepted', (value) => {
+    expect(messageOf({ LLM_PRICES: value })).toBe('');
+  });
+
+  test.each(['-7391', '+7391', '7391e1', '7391,5', '7391.1234567', 'zq7x'])(
+    '#115 AC-14: the limit "%s" is refused naming the variable and not the value',
+    (value) => {
+      const message = messageOf({ LLM_MONTHLY_LIMIT_EUR: value });
+      expect(message).toContain('LLM_MONTHLY_LIMIT_EUR');
+      expect(message).not.toContain(value);
+    },
+  );
+
+  test.each([
+    'zq7',
+    'zq7=',
+    '=1/2',
+    'zq7=7391',
+    'zq7=1/2/3',
+    'zq7=-7391/2',
+    'zq7=+7391/2',
+    'zq7=7391e1/2',
+    'zq7=1,5/2',
+    'zq7=7391.1234567/2',
+    'zq7=1/7391.1234567',
+    'zq7=0/0',
+    'zq7=0.0/0.000000',
+    'zq7=1/2,zq7=free',
+    'zq7=free,',
+    ',zq7=free',
+    'zq7=free,,zq8=free',
+  ])('#115 AC-14: the prices "%s" are refused naming the variable and not the value', (value) => {
+    const message = messageOf({ LLM_PRICES: value });
+    expect(message).toContain('LLM_PRICES');
+    expect(message).not.toContain(value);
+    expect(message).not.toMatch(/zq7|7391/);
+  });
+
+  test('#115 AC-14: loadConfig reads neither variable, loadLlmConfig refuses them', () => {
+    const env = { LLM_MONTHLY_LIMIT_EUR: 'zq7x', LLM_PRICES: 'zq7x' };
+    expect(loadConfig(env)).toEqual(loadConfig({}));
+    expect(messageOf(env)).toMatch(/LLM_(MONTHLY_LIMIT_EUR|PRICES)/);
+  });
 });
