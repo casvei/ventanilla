@@ -195,6 +195,7 @@ async function world(
     subgraph: async (id) => (spend(), memory.subgraph(id)),
     statusOf: async (id) => (spend(), memory.statusOf(id)),
     loadGraph: (next, directions) => memory.loadGraph(next, directions),
+    variables: async () => (spend(), memory.variables()),
   };
   const reader: Reader = options.reader ?? (async (pointer) => sourceText(pointer));
   const readSource = createReadSource({

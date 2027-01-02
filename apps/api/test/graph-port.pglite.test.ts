@@ -593,6 +593,20 @@ function contract(open: () => Promise<GraphPort>): void {
     expect(await port.getNode('nowhere')).toBeUndefined();
   });
 
+  test('#117 AC-13: variables gives every declared variable, in the order of the load', async () => {
+    const graph: PathGraph = {
+      ...small(),
+      variables: [
+        { id: 'zeta', question: 'Is it zeta?', type: 'boolean' },
+        { id: 'alpha', question: 'Which alpha?', type: 'enum', values: ['two', 'one'] },
+      ],
+    };
+    await port.loadGraph(graph, directions);
+    expect(await port.variables()).toStrictEqual(graph.variables);
+    await port.loadGraph(small(), directions);
+    expect(await port.variables()).toEqual([]);
+  });
+
   test('#112 AC-7: nodesOfType gives the nodes of one type, in the order of the load', async () => {
     const graph = graphOf([
       node('z', 'Invented'),

@@ -1,4 +1,4 @@
-import type { ModelEdge, ModelNode, Propagation } from '@ventanilla/graph-schema';
+import type { ModelEdge, ModelNode, Propagation, Variable } from '@ventanilla/graph-schema';
 import type { PathGraph } from '@ventanilla/path';
 import { expect, test } from 'vitest';
 import {
@@ -37,10 +37,11 @@ same<
 >(true);
 same<Equals<ReturnType<GraphPort['loadGraph']>, Promise<void>>>(true);
 same<Equals<GraphPort['nodesOfType'], (type: string) => Promise<ModelNode[]>>>(true);
+same<Equals<GraphPort['variables'], () => Promise<Variable[]>>>(true);
 same<
   Equals<
     keyof GraphPort,
-    'getNode' | 'neighbors' | 'nodesOfType' | 'subgraph' | 'loadGraph' | 'statusOf'
+    'getNode' | 'neighbors' | 'nodesOfType' | 'subgraph' | 'loadGraph' | 'statusOf' | 'variables'
   >
 >(true);
 same<Equals<keyof ObservationsPort, 'record' | 'lift' | 'list'>>(true);
@@ -74,6 +75,7 @@ const graph: GraphPort = {
   subgraph: async () => ({ nodes: [], edges: [], variables: [], graph_version: 'v0' }),
   loadGraph: async () => {},
   statusOf: async () => undefined,
+  variables: async () => [],
 };
 
 const reader: SourceReaderPort = {
