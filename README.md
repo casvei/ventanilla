@@ -106,6 +106,8 @@ The four `SOURCE_*` variables are read by `pnpm ventanilla read-source` and `mak
 | `ASK_SOURCE_TIMEOUT_MS` | `3000` | `read_source` tool | Milliseconds the tool waits for a source, waiting for its turn included. It is the tool's limit: the `read-source` command keeps `SOURCE_TIMEOUT_MS`. |
 | `API_HOST` | `127.0.0.1` | `serve` | Address the API listens on. |
 | `API_PORT` | `8080` | `serve` | Port the API listens on, from 1 to 65535. |
+| `LLM_MONTHLY_LIMIT_EUR` | `0` | `loadLlmConfig` | Monthly limit of the model in euros, by GMT month; at `0` no paid call is made. See [model spend](docs/api/README.md#model-spend). |
+| `LLM_PRICES` | empty | `loadLlmConfig` | Price of each model, or `free`; a model that is not listed is refused. See [model spend](docs/api/README.md#model-spend). |
 | `WATCH_DAILY_AT` | `01:30` | `watch` commands, Docker Compose | Time of the daily run of `watch daily`, as `HH:MM` GMT. |
 | `WATCH_REPORT_DIR` | unset | `watch` commands | Directory for the reports, outside the repository; unset, the summary goes to standard output only. |
 | `WATCH_GITHUB_REPO` | unset | `watch` commands, Docker Compose | Repository, as `owner/name`, where a run with news opens an issue; read only with a token. |

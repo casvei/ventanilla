@@ -17,10 +17,12 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest'
 import {
   createMemoryGraph,
   createMemoryHostAccess,
+  createMemoryLlmUsage,
   createMemoryObservations,
   createMemorySearch,
   createPostgresGraph,
   createPostgresHostAccess,
+  createPostgresLlmUsage,
   createPostgresObservations,
   createPostgresSearch,
   migrate,
@@ -40,6 +42,7 @@ import { dependentsOf } from '../src/app/propagation.ts';
 import { runCli } from '../src/cli.ts';
 import type { Observation } from '../src/ports/observations.ts';
 import type { SourceCachePort } from '../src/ports/source-cache.ts';
+import { usageContract, usageLock, usageRows } from './llm-usage-scenarios.ts';
 import { emptySchema, PGLITE_TIMEOUT_MS, startPglite } from './pglite.ts';
 
 const GRAPH = new URL('../../../graph/', import.meta.url);
@@ -2186,4 +2189,47 @@ describe.skipIf(!SERVER)('the lock of a watch job on a real server', () => {
     release();
     await holding;
   });
+});
+
+describe('#115 AC-5: in-memory usage store', () => {
+  usageContract(async () => createMemoryLlmUsage());
+});
+
+describe('#115 AC-5: PostgreSQL usage store on PGlite', () => {
+  const open = async (): Promise<Db> => {
+    await emptySchema(pglite);
+    const db = pgliteDb(pglite);
+    await migrate(db);
+    return db;
+  };
+  usageContract(async () => createPostgresLlmUsage(await open()));
+  usageRows(open);
+});
+
+describe.skipIf(!SERVER)('#115 AC-5: PostgreSQL usage store on a real server', () => {
+  const schema = `usage_${randomUUID().replaceAll('-', '')}`;
+  let pool: Pool;
+
+  beforeAll(() => {
+    pool = new Pool({ connectionString: SERVER, options: `-c search_path=${schema}` });
+  });
+
+  afterAll(async () => {
+    try {
+      await pool.query(`drop schema if exists ${schema} cascade`);
+    } finally {
+      await pool.end();
+    }
+  });
+
+  const open = async (): Promise<Db> => {
+    await pool.query(`drop schema if exists ${schema} cascade`);
+    await pool.query(`create schema ${schema}`);
+    const db = pgDb(pool);
+    await migrate(db);
+    return db;
+  };
+  usageContract(async () => createPostgresLlmUsage(await open()));
+  usageRows(open);
+  usageLock(open);
 });

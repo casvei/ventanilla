@@ -1,6 +1,7 @@
 export { createFakeLlm } from './adapters/llm/fake.ts';
 export { createMemoryGraph } from './adapters/memory/graph.ts';
 export { createMemoryHostAccess, type HostAccess } from './adapters/memory/host-access.ts';
+export { createMemoryLlmUsage } from './adapters/memory/llm-usage.ts';
 export { createMemoryObservations } from './adapters/memory/observations.ts';
 export { createMemorySearch } from './adapters/memory/search.ts';
 export { createMemorySourceCache } from './adapters/memory/source-cache.ts';
@@ -10,6 +11,7 @@ export type { Db } from './adapters/postgres/db.ts';
 export { pgDb, pgliteDb } from './adapters/postgres/db.ts';
 export { createPostgresGraph } from './adapters/postgres/graph.ts';
 export { createPostgresHostAccess } from './adapters/postgres/host-access.ts';
+export { createPostgresLlmUsage } from './adapters/postgres/llm-usage.ts';
 export { migrate } from './adapters/postgres/migrate.ts';
 export { createPostgresObservations } from './adapters/postgres/observations.ts';
 export { createPostgresSearch } from './adapters/postgres/search.ts';
@@ -20,6 +22,7 @@ export { createFetcher, type Fetched, type Transport } from './adapters/sources/
 export { createHtmlReader } from './adapters/sources/html.ts';
 export { transport } from './adapters/sources/transport.ts';
 export { contentHash, toText } from './adapters/sources/text.ts';
+export { createLimitedLlm } from './app/limited-llm.ts';
 export { createReadSource } from './app/read-source.ts';
 export {
   createTools,
@@ -31,8 +34,8 @@ export {
 } from './app/tools/index.ts';
 export type { Evidence } from './app/tools/evidence.ts';
 export { createWatchLinks, type Change, type WatchResult } from './app/watch-links.ts';
-export type { Config } from './config.ts';
-export { loadConfig } from './config.ts';
+export type { Config, LlmConfig, LlmPrice } from './config.ts';
+export { loadConfig, loadLlmConfig } from './config.ts';
 export type { ClockPort } from './ports/clock.ts';
 export type { Cause, Direction, GraphPort, Neighbor, NodeStatus } from './ports/graph.ts';
 export type {
@@ -44,6 +47,8 @@ export type {
   LlmTool,
 } from './ports/llm.ts';
 export { LLM_ERROR_CODES, LlmError } from './ports/llm.ts';
+export type { LlmReservation, LlmSettlement, LlmUsagePort } from './ports/llm-usage.ts';
+export { SpendLimitError } from './ports/llm-usage.ts';
 export type {
   Observation,
   ObservationsPort,

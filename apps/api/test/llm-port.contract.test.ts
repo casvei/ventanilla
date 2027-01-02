@@ -491,3 +491,33 @@ describe('errors', () => {
     expect(bodies.every((body) => body.includes(BODY_MARKER))).toBe(true);
   });
 });
+
+// The suite sends no max_output_tokens, so the wrapper runs it on a model declared free.
+const limitedAdapter: LlmAdapterFactory = async (scenario) =>
+  api.createLimitedLlm({
+    llm: await fakeAdapter(scenario),
+    model: 'free-model',
+    usage: api.createMemoryLlmUsage(),
+    clock: { now: () => new Date('2027-01-15T12:00:00.000Z'), sleep: async () => {} },
+    config: api.loadLlmConfig({ LLM_PRICES: 'free-model=free' }),
+  });
+
+describe('#115 AC-13: the contract suite on the spend limit wrapper', () => {
+  describeLlmPort('limited', limitedAdapter);
+
+  test('#115 AC-13: a refusal arrives while iterating, and spend_limit is no model error code', async () => {
+    const port = api.createLimitedLlm({
+      llm: createFakeLlm([{ events: [END] }]),
+      model: 'unpriced-model',
+      usage: api.createMemoryLlmUsage(),
+      clock: { now: () => new Date('2027-01-15T12:00:00.000Z'), sleep: async () => {} },
+      config: api.loadLlmConfig({}),
+    });
+    const stream = port.chat(MESSAGES, TOOLS);
+    const error = await failureOf(stream);
+    expect((error as { code?: string }).code).toBe('spend_limit');
+    expect(error instanceof api.SpendLimitError).toBe(true);
+    expect(error instanceof LlmError).toBe(false);
+    expect([...LLM_ERROR_CODES] as string[]).not.toContain('spend_limit');
+  });
+});

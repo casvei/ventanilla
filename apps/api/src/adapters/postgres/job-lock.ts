@@ -3,7 +3,7 @@
 import type { Db } from './db.ts';
 
 // The first key of the advisory locks of this project.
-const NAMESPACE = 1_986_359_924;
+export const NAMESPACE = 1_986_359_924;
 const JOBS = { 'watch links': 1, 'watch boe': 2 } as const;
 
 export type Job = keyof typeof JOBS;
